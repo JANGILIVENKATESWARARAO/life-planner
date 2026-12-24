@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, linkedSignal, signal } from
 import { Router } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { MoneyMask } from '../../shared/money-mask.service';
 import { PageDialogComponent } from '../../shell/page-dialog/page-dialog.component';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { DialogComponent } from '../../ui/dialog/dialog.component';
@@ -20,6 +21,7 @@ import { BlockSettingsComponent } from '../block-settings/block-settings.compone
   imports: [AddBlockComponent, BlockFrameComponent, BlockSettingsComponent, ButtonComponent, CdkDrag, CdkDragPlaceholder, CdkDropList, DialogComponent, EmptyStateComponent, IconComponent, PageDialogComponent],
   templateUrl: './page-view.component.html',
   styleUrl: './page-view.component.scss',
+  providers: [MoneyMask],
   host: { class: '@container/page block', '[class.finance-warning-open]': 'isMoneyPage() && moneyAccess() === "locked"' },
 })
 export class PageViewComponent {
@@ -41,14 +43,18 @@ export class PageViewComponent {
   // Re-lock on navigation even when Angular reuses this route component.
   readonly moneyAccess = linkedSignal({
     source: this.pageId,
-    computation: (): 'locked' | 'hidden' | 'visible' => 'locked',
+    computation: (): 'locked' | 'visible' => 'locked',
   });
   readonly canShowBlocks = computed(() => !this.isMoneyPage() || this.moneyAccess() === 'visible');
 
   readonly page = computed(() => this.store.page(this.pageId()));
   readonly blocks = computed(() => this.store.blocks(this.pageId()));
 
+  private readonly mask = inject(MoneyMask);
+
   constructor() {
+    // On a Money page every amount starts hidden behind its own eye button.
+    effect(() => this.mask.active.set(this.isMoneyPage()));
     // Leaving a page closes its editor.
     effect(() => {
       this.pageId();
@@ -62,23 +68,12 @@ export class PageViewComponent {
   }
 
   acceptMoneyWarning(): void {
-    if (this.isMoneyPage() && this.moneyAccess() === 'locked') this.moneyAccess.set('hidden');
+    if (this.isMoneyPage() && this.moneyAccess() === 'locked') this.moneyAccess.set('visible');
   }
   leaveMoneyPage(): void {
     const fallback = this.store.visiblePages().find((page) => page.id !== this.pageId());
     if (fallback) void this.router.navigate(['/p', fallback.id]);
     else void this.router.navigate(['/settings']);
-  }
-  toggleMoneyVisibility(): void {
-    if (!this.isMoneyPage() || this.moneyAccess() === 'locked') return;
-    if (this.moneyAccess() === 'visible') {
-      this.moneyAccess.set('hidden');
-      this.editing.set(false);
-      this.panel.set('none');
-      this.iconDialog.set(false);
-    } else {
-      this.moneyAccess.set('visible');
-    }
   }
   toggleEditing(): void {
     if (!this.canShowBlocks()) return;

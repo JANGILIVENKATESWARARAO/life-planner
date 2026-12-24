@@ -5,6 +5,8 @@ import { formatCell } from '../../core/domain/fields';
 import { Block, Field, PlannerRecord, fieldOf, firstField, pick } from '../../core/domain/model';
 import { queryRecords } from '../../core/domain/query';
 import { recordTitle } from '../../core/domain/record-text';
+import { MoneyMask } from '../../shared/money-mask.service';
+import { SecretComponent } from '../../ui/secret/secret.component';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
@@ -13,7 +15,7 @@ import { IconComponent } from '../../ui/icon/icon.component';
 /** Cards in columns, one column per choice. Drag a card to another column to change it. */
 @Component({
   selector: 'app-board-block',
-  imports: [CdkDrag, CdkDropList, CdkDropListGroup, EmptyStateComponent, IconComponent],
+  imports: [CdkDrag, CdkDropList, CdkDropListGroup, EmptyStateComponent, IconComponent, SecretComponent],
   templateUrl: './board-block.component.html',
   styleUrl: './board-block.component.scss',
   host: { class: 'block' },
@@ -43,6 +45,10 @@ export class BoardBlockComponent {
 
   title(record: PlannerRecord): string {
     return recordTitle(record, this.collection());
+  }
+  private readonly mask = inject(MoneyMask, { optional: true });
+  masked(field: Field): boolean {
+    return Boolean(this.mask?.active()) && field.type === 'money';
   }
   detail(record: PlannerRecord, field: Field): string {
     return formatCell(record.values[field.id], field, this.store.currency());

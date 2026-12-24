@@ -19,6 +19,9 @@
               <span class="flex-none text-sm tabular-nums text-ink-muted">{{ meta(record) }}</span>
             }
           </button>
+          @if (money(record); as amount) {
+            <ui-secret class="flex-none text-sm text-ink-muted" [text]="amount" [label]="'amount for ' + title(record)" />
+          }
           <button type="button" class="grid size-7 flex-none place-items-center rounded-full text-ink-faint hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/item:opacity-100 [@media(hover:hover)]:opacity-0" [attr.aria-label]="'Delete ' + title(record)" (click)="remove(record)"><ui-icon name="close" [size]="14" /></button>
         </li>
       }

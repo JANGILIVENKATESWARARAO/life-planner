@@ -12,39 +12,42 @@ describe('PageViewComponent', () => {
     store.start({ name: 'Test', currency: 'INR', theme: 'light' }, true);
   });
 
-  it('warns before opening Money and renders no details until the eye is clicked', () => {
+  it('warns before opening Money, then shows the page with every amount behind its own eye', () => {
     const fixture = TestBed.createComponent(PageViewComponent);
     fixture.componentRef.setInput('pageId', 'p-money');
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    const agree = () => Array.from(element.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'I agree')!;
-    const toggle = (label: string) => element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
+    const agree = () => Array.from(element.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'I agree');
     expect(element.querySelector('[role="dialog"]')?.textContent).toContain('Make sure no one nearby');
     expect(element.querySelector('app-block-frame')).toBeNull();
-    expect(element.querySelector('button[aria-label="Show financial details"]')).toBeNull();
-    agree().click();
+    agree()!.click();
     fixture.detectChanges();
     expect(element.querySelector('[role="dialog"]')).toBeNull();
-    expect(element.querySelector('app-block-frame')).toBeNull();
-    toggle('Show financial details');
-    fixture.detectChanges();
     expect(element.querySelectorAll('app-block-frame').length).toBe(store.blocks('p-money').length);
-    expect(element.querySelector('[role="toolbar"]')).toBeNull();
-    fixture.componentInstance.toggleEditing();
+    // Amounts are hidden; counts like "3 items" still show.
+    expect(element.textContent).not.toMatch(/₹\s?\d/);
+    expect(element.querySelectorAll('ui-secret').length).toBeGreaterThan(3);
+    const eye = element.querySelector<HTMLButtonElement>('ui-secret button')!;
+    eye.click();
     fixture.detectChanges();
-    expect(element.querySelectorAll('[role="toolbar"]').length).toBe(store.blocks('p-money').length);
-    toggle('Hide financial details');
+    expect(element.textContent).toMatch(/₹\s?\d/);
+    eye.click();
     fixture.detectChanges();
-    expect(element.querySelector('app-block-frame')).toBeNull();
-    toggle('Show financial details');
-    fixture.detectChanges();
-    expect(element.querySelector('[role="toolbar"]')).toBeNull();
+    expect(element.textContent).not.toMatch(/₹\s?\d/);
+    // Leaving and coming back asks again.
     fixture.componentRef.setInput('pageId', 'p-today');
     fixture.detectChanges();
     fixture.componentRef.setInput('pageId', 'p-money');
     fixture.detectChanges();
     expect(agree()).toBeTruthy();
     expect(element.querySelector('app-block-frame')).toBeNull();
+  });
+
+  it('shows amounts normally on other pages', () => {
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', 'p-today');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ui-secret')).toBeNull();
   });
 
   it('warns on a copy of the Money template even after the page and icon are changed', () => {

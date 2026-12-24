@@ -5,14 +5,18 @@
         <header class="flex items-center justify-between"><h4 class="text-sm font-semibold tracking-[0.02em]">{{ column.label }}</h4><span class="text-xs tabular-nums text-ink-faint">{{ column.cards.length }}</span></header>
         <div class="grid min-h-12 gap-2 rounded-sm transition-colors duration-150 [&.cdk-drop-list-receiving]:bg-drop" cdkDropList [cdkDropListData]="column.name" (cdkDropListDropped)="drop($event)">
           @for (record of column.cards; track record.id) {
-            <button type="button" class="grid cursor-grab gap-1 rounded-sm border border-line bg-surface p-3 text-left shadow-card transition-transform duration-100 active:cursor-grabbing" cdkDrag [cdkDragData]="record" (click)="open(record)">
-              <span class="text-base font-medium wrap-anywhere">{{ title(record) }}</span>
+            <div class="relative grid cursor-grab gap-1 rounded-sm border border-line bg-surface p-3 text-left shadow-card transition-transform duration-100 active:cursor-grabbing has-[button.card-open:focus-visible]:outline-2 has-[button.card-open:focus-visible]:outline-focus" cdkDrag [cdkDragData]="record">
+              <button type="button" class="card-open text-left text-base font-medium wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-sm" (click)="open(record)">{{ title(record) }}</button>
               @for (field of cardFields(); track field.id) {
                 @if (detail(record, field)) {
-                  <span class="text-sm text-ink-muted">{{ detail(record, field) }}</span>
+                  @if (masked(field)) {
+                    <ui-secret class="relative z-1 text-sm text-ink-muted" [text]="detail(record, field)" [label]="field.name" />
+                  } @else {
+                    <span class="text-sm text-ink-muted">{{ detail(record, field) }}</span>
+                  }
                 }
               }
-            </button>
+            </div>
           }
         </div>
         <button type="button" class="inline-flex items-center gap-1.5 self-start rounded-sm px-2 py-1.5 text-sm text-ink-faint hover:bg-surface hover:text-ink" (click)="add(column.name)"><ui-icon name="plus" [size]="14" /> Add</button>

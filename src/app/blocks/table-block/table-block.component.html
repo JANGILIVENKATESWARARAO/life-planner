@@ -37,6 +37,8 @@
                     </button>
                   } @else if (field.type === 'select' && record.values[field.id]) {
                     <span class="inline-block rounded-full bg-(--tone)/16 px-2.5 py-0.5 text-sm">{{ cell(record, field) }}</span>
+                  } @else if (masked(field)) {
+                    <ui-secret [text]="cell(record, field)" [label]="field.name" />
                   } @else {
                     {{ cell(record, field) }}
                   }
@@ -49,7 +51,7 @@
           <tfoot>
             <tr>
               @for (field of columns(); track field.id; let i = $index; let first = $first) {
-                <td class="px-2 py-2.5 font-semibold group-data-compact/table:py-1.5" [class.text-right]="isNumeric(field)" [class.tabular-nums]="isNumeric(field)">{{ first && sums[i] === null ? 'Total' : total(sums[i], field) }}</td>
+                <td class="px-2 py-2.5 font-semibold group-data-compact/table:py-1.5" [class.text-right]="isNumeric(field)" [class.tabular-nums]="isNumeric(field)">@if (masked(field) && sums[i] !== null) {<ui-secret [text]="total(sums[i], field)" [label]="'Total ' + field.name" />} @else {<ng-container>{{ first && sums[i] === null ? 'Total' : total(sums[i], field) }}</ng-container>}</td>
               }
             </tr>
           </tfoot>

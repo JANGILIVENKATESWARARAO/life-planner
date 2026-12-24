@@ -2,7 +2,9 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { DATE_RANGES, todayIso } from '../../core/domain/dates';
 import { Block, PlannerRecord, firstField, pick, titleField } from '../../core/domain/model';
 import { pageOf, queryRecords } from '../../core/domain/query';
-import { recordMeta, recordTitle } from '../../core/domain/record-text';
+import { recordMeta, recordMoney, recordTitle } from '../../core/domain/record-text';
+import { MoneyMask } from '../../shared/money-mask.service';
+import { SecretComponent } from '../../ui/secret/secret.component';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
@@ -12,7 +14,7 @@ import { PagerComponent } from '../../ui/pager/pager.component';
 /** Tick things off. A finished item checks itself and fades, then slides down the list. */
 @Component({
   selector: 'app-checklist-block',
-  imports: [EmptyStateComponent, IconComponent, PagerComponent],
+  imports: [EmptyStateComponent, IconComponent, PagerComponent, SecretComponent],
   templateUrl: './checklist-block.component.html',
   styleUrl: './checklist-block.component.scss',
   host: { class: 'block' },
@@ -45,8 +47,13 @@ export class ChecklistBlockComponent {
   title(record: PlannerRecord): string {
     return recordTitle(record, this.collection());
   }
+  private readonly mask = inject(MoneyMask, { optional: true });
+  /** On a Money page the amount is shown on its own, hidden behind an eye. */
+  money(record: PlannerRecord): string {
+    return this.mask?.active() ? recordMoney(record, this.collection(), this.store.currency()) : '';
+  }
   meta(record: PlannerRecord): string {
-    return recordMeta(record, this.collection(), this.store.currency(), this.showDate());
+    return recordMeta(record, this.collection(), this.store.currency(), this.showDate(), !this.mask?.active());
   }
   isDone(record: PlannerRecord): boolean {
     const done = this.doneField();

@@ -1,17 +1,22 @@
+@if (moneyMasked() && collection()) {
+  <div class="-mt-1 mb-2 flex justify-end">
+    <button ui-button type="button" size="sm" variant="ghost" [attr.aria-pressed]="revealed()" (click)="toggleAmounts()"><ui-icon [name]="revealed() ? 'eye-off' : 'eye'" [size]="15" /> {{ revealed() ? 'Hide amounts' : 'Show amounts' }}</button>
+  </div>
+}
 @if (!collection()) {
   <ui-empty-state message="Pick a list for this chart in its settings." />
 } @else if (type() === 'ring') {
-  <app-ring-chart [value]="total()" [target]="target()" [palette]="palette()" [unit]="unit()" [currency]="currency()" />
+  <app-ring-chart [value]="total()" [target]="target()" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" />
 } @else if (!rows().length) {
   <ui-empty-state message="No data in this date range yet." />
 } @else {
   @switch (type()) {
-    @case ('bar') { <app-bar-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" /> }
-    @case ('stackedBar') { <app-bar-chart [data]="data()" [stacked]="true" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" [showLegend]="flag('legend')" /> }
-    @case ('multiBar') { <app-bar-chart [data]="data()" [grouped]="true" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" [showLegend]="flag('legend')" /> }
-    @case ('horizontalBar') { <app-hbar-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [showValues]="settings()['values'] !== false" /> }
-    @case ('line') { <app-line-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [smooth]="settings()['smooth'] !== false" [fill]="settings()['fill'] !== false" [showLegend]="flag('legend')" /> }
-    @case ('doughnut') { <app-doughnut-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [showLegend]="settings()['legend'] !== false" /> }
-    @case ('progress') { <app-progress-chart [data]="data()" [grouped]="grouped()" [target]="target()" [palette]="palette()" [unit]="unit()" [currency]="currency()" /> }
+    @case ('bar') { <app-bar-chart [data]="data()" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" /> }
+    @case ('stackedBar') { <app-bar-chart [data]="data()" [stacked]="true" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" [showLegend]="flag('legend')" /> }
+    @case ('multiBar') { <app-bar-chart [data]="data()" [grouped]="true" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" [showLegend]="flag('legend')" /> }
+    @case ('horizontalBar') { <app-hbar-chart [data]="data()" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" [showValues]="settings()['values'] !== false" /> }
+    @case ('line') { <app-line-chart [data]="data()" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" [height]="height()" [smooth]="settings()['smooth'] !== false" [fill]="settings()['fill'] !== false" [showLegend]="flag('legend')" /> }
+    @case ('doughnut') { <app-doughnut-chart [data]="data()" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" [showLegend]="settings()['legend'] !== false" /> }
+    @case ('progress') { <app-progress-chart [data]="data()" [grouped]="grouped()" [target]="target()" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" /> }
   }
 }

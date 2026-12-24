@@ -12,7 +12,7 @@ export function recordTitle(record: PlannerRecord, collection: Collection | unde
 }
 
 /** A short second line: time, date, amount or a choice. */
-export function recordMeta(record: PlannerRecord, collection: Collection | undefined, currency: string, showDate: boolean): string {
+export function recordMeta(record: PlannerRecord, collection: Collection | undefined, currency: string, showDate: boolean, includeMoney = true): string {
   if (!collection) return '';
   const parts: string[] = [];
   const time = firstField(collection, 'time');
@@ -21,7 +21,13 @@ export function recordMeta(record: PlannerRecord, collection: Collection | undef
   const minutes = collection.fields.find((f) => f.type === 'number' && /min/i.test(f.name));
   if (showDate && date && record.values[date.id]) parts.push(formatDate(String(record.values[date.id]), { weekday: 'short', month: 'short', day: 'numeric' }));
   if (time && record.values[time.id]) parts.push(formatTime12(String(record.values[time.id])));
-  if (money && Number(record.values[money.id])) parts.push(formatCell(record.values[money.id], money, currency));
+  if (includeMoney && money && Number(record.values[money.id])) parts.push(formatCell(record.values[money.id], money, currency));
   if (minutes && Number(record.values[minutes.id])) parts.push(`${record.values[minutes.id]} min`);
   return parts.join(' · ');
+}
+
+/** The record's amount, when its list has a money field and the amount is not zero. */
+export function recordMoney(record: PlannerRecord, collection: Collection | undefined, currency: string): string {
+  const money = firstField(collection, 'money');
+  return money && Number(record.values[money.id]) ? formatCell(record.values[money.id], money, currency) : '';
 }

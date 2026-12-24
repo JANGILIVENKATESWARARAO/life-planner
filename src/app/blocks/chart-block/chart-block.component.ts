@@ -1,10 +1,13 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { CHART_TYPES, chartOptions, chartRows, chartUnit, isFieldKey } from '../../core/domain/chart-adapter';
 import { aggregate, buildChart } from '../../core/domain/chart-engine';
 import { DATE_RANGES, todayIso } from '../../core/domain/dates';
 import { Block, pick } from '../../core/domain/model';
 import { queryRecords } from '../../core/domain/query';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { MoneyMask } from '../../shared/money-mask.service';
+import { ButtonComponent } from '../../ui/button/button.component';
+import { IconComponent } from '../../ui/icon/icon.component';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { BarChartComponent } from '../charts/bar-chart/bar-chart.component';
 import { DoughnutChartComponent } from '../charts/doughnut-chart/doughnut-chart.component';
@@ -18,7 +21,7 @@ const HEIGHTS: Record<string, number> = { s: 160, m: 220, l: 300 };
 /** One chart over one list. The chart type, grouping and colours come from the block settings. */
 @Component({
   selector: 'app-chart-block',
-  imports: [EmptyStateComponent, BarChartComponent, DoughnutChartComponent, HbarChartComponent, LineChartComponent, ProgressChartComponent, RingChartComponent],
+  imports: [EmptyStateComponent, BarChartComponent, DoughnutChartComponent, HbarChartComponent, LineChartComponent, ProgressChartComponent, RingChartComponent, ButtonComponent, IconComponent],
   templateUrl: './chart-block.component.html',
   styleUrl: './chart-block.component.scss',
   host: { class: 'block' },
@@ -41,6 +44,14 @@ export class ChartBlockComponent {
     const u = chartUnit(this.collection(), this.settings());
     return u.unit === 'money' ? 'money' : u.suffix === 'min' ? 'min' : 'number';
   });
+  private readonly mask = inject(MoneyMask, { optional: true });
+  readonly revealed = signal(false);
+  /** On a Money page a money chart hides its amounts until the eye is clicked. */
+  readonly moneyMasked = computed(() => Boolean(this.mask?.active()) && this.unit() === 'money');
+  readonly shownUnit = computed(() => (this.moneyMasked() && !this.revealed() ? 'hidden' : this.unit()));
+  toggleAmounts(): void {
+    this.revealed.update((on) => !on);
+  }
   readonly total = computed(() => aggregate(this.rows().map((r) => r.amount), this.options().measure));
   readonly height = computed(() => HEIGHTS[String(this.settings()['height'])] ?? 220);
   readonly palette = computed(() => String(this.settings()['palette'] || 'calm'));
