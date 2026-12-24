@@ -1,16 +1,28 @@
 @if (insights(); as i) {
-  <div class="grid gap-4 @min-[700px]/insights:grid-cols-2 @min-[1080px]/insights:grid-cols-3">
+  <header class="mb-5 grid gap-5 rounded-lg border border-line bg-linear-to-br from-sage/15 via-surface to-teal/10 p-5 @min-[700px]/insights:grid-cols-[1fr_1fr] @min-[700px]/insights:p-7">
+    <div class="grid content-center gap-2">
+      <p class="flex items-center gap-2 text-xs font-semibold tracking-wide text-ink-muted"><ui-icon name="sparkle" [size]="16" /> DAILY OVERVIEW</p>
+      <p class="text-2xl font-bold tracking-tight @min-[700px]/insights:text-3xl">Your day at a glance</p>
+      <p class="text-sm text-ink-muted">See what needs attention, what’s coming up, and where your money went.</p>
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <a href="#ins-overdue" (click)="jump($event, 'ins-overdue')" class="grid content-center gap-1 rounded-lg border border-line bg-surface p-2 text-center hover:bg-surface-muted focus-visible:outline-focus"><span class="text-2xl font-bold tabular-nums" [class.text-danger]="i.overdue.length > 0">{{ i.overdue.length }}</span><span class="text-xs text-ink-muted">Overdue</span></a>
+      <a href="#ins-today" (click)="jump($event, 'ins-today')" class="grid content-center gap-1 rounded-lg border border-line bg-surface p-2 text-center hover:bg-surface-muted focus-visible:outline-focus"><span class="text-2xl font-bold tabular-nums">{{ i.dueToday.length }}</span><span class="text-xs text-ink-muted">Due today</span></a>
+      <a href="#ins-next" (click)="jump($event, 'ins-next')" class="grid content-center gap-1 rounded-lg border border-line bg-surface p-2 text-center hover:bg-surface-muted focus-visible:outline-focus"><span class="text-2xl font-bold tabular-nums">{{ i.upcoming.length }}</span><span class="text-xs text-ink-muted">Coming up</span></a>
+    </div>
+  </header>
+  <div class="grid items-start gap-4 @min-[700px]/insights:grid-cols-2 @min-[1080px]/insights:grid-cols-3">
     <!-- Top 3 expenses -->
-    <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 animate-pop @min-[700px]/insights:row-span-2" aria-labelledby="ins-top">
-      <header class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="ins-top" class="text-base font-semibold">Top 3 expenses</h2>
+    <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop" aria-labelledby="ins-top">
+      <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h2 id="ins-top" tabindex="-1" class="flex items-center gap-2.5 scroll-mt-8 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-rose/15 text-rose"><ui-icon name="receipt" [size]="17" /></span>Top 3 expenses</h2>
         <ui-segmented label="Period" [choices]="periods" [value]="period()" (valueChange)="setPeriod($event)" />
       </header>
       @if (i.topExpenses.length) {
         <ol class="grid gap-1">
           @for (item of i.topExpenses; track item.recordId; let n = $index) {
             <li>
-              <button type="button" class="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors duration-150 hover:bg-surface-muted" (click)="open(item)">
+              <button type="button" class="flex w-full items-center gap-3 rounded-md border border-line p-2.5 text-left transition-colors duration-150 hover:bg-surface-muted" (click)="open(item)">
                 <span class="grid size-8 flex-none place-items-center rounded-full bg-rose/15 text-sm font-bold tabular-nums text-rose">{{ n + 1 }}</span>
                 <span class="grid min-w-0 flex-1">
                   <span class="truncate font-medium">{{ item.title }}</span>
@@ -28,8 +40,8 @@
 
     <!-- Spending this month -->
     @if (i.spent.hasData) {
-      <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 animate-pop [animation-delay:40ms]" aria-labelledby="ins-spent">
-        <h2 id="ins-spent" class="text-base font-semibold">Spent this month</h2>
+      <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:40ms]" aria-labelledby="ins-spent">
+        <h2 id="ins-spent" tabindex="-1" class="flex items-center gap-2.5 scroll-mt-8 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-teal/15 text-teal"><ui-icon name="wallet" [size]="17" /></span>Spent this month</h2>
         <p class="text-[length:clamp(28px,3cqi_+_12px,40px)] font-bold leading-none tracking-[-0.035em] tabular-nums"><ui-secret [text]="i.spent.now" label="spent this month" /></p>
         <p class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
           @if (i.spent.change !== null) {
@@ -41,9 +53,9 @@
     }
 
     <!-- Overdue -->
-    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 animate-pop [animation-delay:80ms]" aria-labelledby="ins-overdue">
+    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:80ms]" aria-labelledby="ins-overdue">
       <header class="flex items-center justify-between gap-2">
-        <h2 id="ins-overdue" class="text-base font-semibold">Overdue</h2>
+        <h2 id="ins-overdue" tabindex="-1" class="flex items-center gap-2.5 scroll-mt-8 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-danger/15 text-danger"><ui-icon name="clock" [size]="17" /></span>Overdue</h2>
         <span class="rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums" [class.bg-danger-soft]="i.overdue.length" [class.text-danger]="i.overdue.length" [class.bg-surface-muted]="!i.overdue.length" [class.text-ink-muted]="!i.overdue.length">{{ i.overdue.length }}</span>
       </header>
       @if (i.overdue.length) {
@@ -58,9 +70,9 @@
     </section>
 
     <!-- Due today -->
-    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 animate-pop [animation-delay:120ms]" aria-labelledby="ins-today">
+    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:120ms]" aria-labelledby="ins-today">
       <header class="flex items-center justify-between gap-2">
-        <h2 id="ins-today" class="text-base font-semibold">Due today</h2>
+        <h2 id="ins-today" tabindex="-1" class="flex items-center gap-2.5 scroll-mt-8 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-sage/15 text-sage"><ui-icon name="check" [size]="17" /></span>Due today</h2>
         <span class="rounded-full bg-surface-muted px-2.5 py-0.5 text-sm font-semibold tabular-nums text-ink-muted">{{ i.dueToday.length }}</span>
       </header>
       @if (i.dueToday.length) {
@@ -75,8 +87,8 @@
     </section>
 
     <!-- Bills -->
-    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 animate-pop [animation-delay:160ms]" aria-labelledby="ins-bills">
-      <h2 id="ins-bills" class="text-base font-semibold">Bills to pay (next 7 days)</h2>
+    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:160ms]" aria-labelledby="ins-bills">
+      <h2 id="ins-bills" tabindex="-1" class="flex items-center gap-2.5 scroll-mt-8 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-amber/15 text-amber"><ui-icon name="coins" [size]="17" /></span>Bills to pay (next 7 days)</h2>
       @if (i.billsDue.length) {
         <ul class="grid gap-0.5">
           @for (item of i.billsDue; track item.recordId) {
@@ -89,8 +101,8 @@
     </section>
 
     <!-- Next 7 days -->
-    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 animate-pop [animation-delay:200ms]" aria-labelledby="ins-next">
-      <h2 id="ins-next" class="text-base font-semibold">Coming up (next 7 days)</h2>
+    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:200ms]" aria-labelledby="ins-next">
+      <h2 id="ins-next" tabindex="-1" class="flex items-center gap-2.5 scroll-mt-8 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-blue/15 text-blue"><ui-icon name="calendar" [size]="17" /></span>Coming up (next 7 days)</h2>
       @if (i.upcoming.length) {
         <ul class="grid gap-0.5">
           @for (item of i.upcoming; track item.recordId) {
@@ -103,8 +115,8 @@
     </section>
 
     <!-- Diary -->
-    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 animate-pop [animation-delay:240ms]" aria-labelledby="ins-diary">
-      <h2 id="ins-diary" class="text-base font-semibold">Diary</h2>
+    <section class="grid content-start gap-2 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:240ms]" aria-labelledby="ins-diary">
+      <h2 id="ins-diary" tabindex="-1" class="flex items-center gap-2.5 scroll-mt-8 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-plum/15 text-plum"><ui-icon name="book" [size]="17" /></span>Diary</h2>
       <p class="text-[length:clamp(28px,3cqi_+_12px,40px)] font-bold leading-none tracking-[-0.035em] tabular-nums">{{ i.diaryStreak }} <span class="text-base font-medium tracking-normal text-ink-muted">{{ i.diaryStreak === 1 ? 'day' : 'days' }} in a row</span></p>
       @if (!i.wroteToday) {
         <button ui-button type="button" size="sm" class="justify-self-start" (click)="writeDiary()"><ui-icon name="edit" [size]="15" /> Write today</button>

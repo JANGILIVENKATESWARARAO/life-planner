@@ -11,7 +11,7 @@ export function joinSpoken(text: string, spoken: string): string {
 
 let nextId = 0;
 
-/** A microphone button. Speak, and each finished sentence is sent out as text. Hidden when the browser cannot do it. */
+/** A microphone button. Speak, and each finished sentence is sent out as text. Shows help when the browser cannot do it. */
 @Component({
   selector: 'ui-voice-button',
   imports: [IconComponent],
@@ -27,11 +27,13 @@ export class VoiceButtonComponent implements OnDestroy {
   private readonly id = `voice-${++nextId}`;
   readonly listening = computed(() => this.speech.listeningId() === this.id);
 
+  readonly ownsStatus = computed(() => this.speech.statusId() === this.id);
+
   toggle(): void {
     if (this.listening()) this.speech.stop();
     else this.speech.start(this.id, (text) => this.heard.emit(text));
   }
   ngOnDestroy(): void {
-    if (this.listening()) this.speech.stop();
+    this.speech.cancel(this.id);
   }
 }

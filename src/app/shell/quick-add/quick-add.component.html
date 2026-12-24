@@ -1,5 +1,5 @@
 <ui-dialog [width]="600" heading="Quick add" (closed)="closed.emit()">
-  <form class="flex items-center gap-2 border-b border-line px-1 pb-3.5 pt-1 text-(--tone) transition-colors duration-[250ms]" [style.--tone]="tone()" (submit)="save($event)">
+  <form class="flex flex-wrap items-center gap-2 border-b border-line px-1 pb-3.5 pt-1 text-(--tone) transition-colors duration-[250ms]" [style.--tone]="tone()" (submit)="save($event)">
     <ui-icon name="sparkle" [size]="20" />
     <input #box class="min-w-0 flex-1 bg-transparent text-2xl font-medium tracking-[-0.01em] text-ink outline-none placeholder:font-normal placeholder:text-ink-faint" aria-label="Quick add" placeholder="What would you like to add?" enterkeyhint="done" autocomplete="off" spellcheck="false" [value]="text()" (input)="onInput($event)" />
     <ui-voice-button target="quick add" (heard)="dictate($event)" />

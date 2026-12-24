@@ -1,4 +1,3 @@
-@if (speech.supported) {
   <button type="button"
     class="relative grid h-8 min-w-8 flex-none place-items-center rounded-[8px] px-1.5 text-ink-muted transition-[background-color,color,scale] duration-150 hover:bg-surface hover:text-ink active:scale-90 aria-pressed:bg-danger-soft aria-pressed:text-danger max-nav:h-10 max-nav:min-w-10"
     [attr.aria-pressed]="listening()"
@@ -11,9 +10,15 @@
     }
     <ui-icon class="relative" name="mic" [size]="16" />
   </button>
-  @if (listening()) {
-    <span class="sr-only" aria-live="polite">Listening</span>
-  } @else if (speech.error()) {
-    <span class="sr-only" aria-live="polite">{{ speech.error() }}</span>
+  @if (ownsStatus()) {
+    @if (speech.error()) {
+      <div class="order-last basis-full rounded-sm bg-surface-muted p-2 text-xs text-ink-muted" role="status">
+        <p>{{ speech.error() }}</p>
+        <p>On Windows, click the text box and press <kbd>Win + H</kbd>.</p>
+      </div>
+    } @else if (listening()) {
+      <span class="order-last basis-full text-xs text-ink-muted" role="status">
+        {{ speech.preview() || (speech.state() === 'starting' ? 'Starting microphone…' : speech.state() === 'finishing' ? 'Finishing…' : 'Listening… speak a phrase, then pause.') }}
+      </span>
+    }
   }
-}

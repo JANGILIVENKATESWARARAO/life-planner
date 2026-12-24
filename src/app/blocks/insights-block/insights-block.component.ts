@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { todayIso } from '../../core/domain/dates';
 import { INSIGHT_PERIODS, InsightItem, InsightPeriod, buildInsights } from '../../core/domain/insights';
@@ -25,6 +25,7 @@ export class InsightsBlockComponent {
   private readonly store = inject(PlannerStore);
   private readonly dialog = inject(RecordDialogService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly periods = INSIGHT_PERIODS;
   readonly period = signal<InsightPeriod>('month');
   readonly today = todayIso();
@@ -34,6 +35,13 @@ export class InsightsBlockComponent {
     return data ? buildInsights(data, this.today, this.period(), this.store.currency()) : null;
   });
   readonly periodLabel = computed(() => (this.period() === 'day' ? 'today' : this.period() === 'week' ? 'this week' : 'this month'));
+
+  jump(event: MouseEvent, id: string): void {
+    event.preventDefault();
+    const heading = this.host.nativeElement.querySelector<HTMLElement>(`#${id}`);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  }
 
   setPeriod(value: string): void {
     if (value === 'day' || value === 'week' || value === 'month') this.period.set(value);
