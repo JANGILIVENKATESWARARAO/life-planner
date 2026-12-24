@@ -1,6 +1,7 @@
 import { Component, ElementRef, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { todayIso } from '../../core/domain/dates';
 import { parseQuickAdd } from '../../core/domain/quick-add';
+import { newRecordError } from '../../core/domain/record-validation';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { DialogComponent } from '../../ui/dialog/dialog.component';
@@ -39,6 +40,10 @@ export class QuickAddComponent {
     const pool = forced ? [{ ...forced, quickWords: [...forced.quickWords, '*'] }] : this.collections();
     return parseQuickAdd(this.text(), pool, todayIso(), this.store.currency());
   });
+  readonly saveError = computed(() => {
+    const result = this.parsed();
+    return result ? newRecordError(result.collection, result.values) : '';
+  });
   readonly tone = computed(() => `var(--color-${this.parsed()?.collection.tone ?? 'sage'})`);
 
   constructor() {
@@ -64,8 +69,7 @@ export class QuickAddComponent {
   save(event: Event): void {
     event.preventDefault();
     const result = this.parsed();
-    if (!result || !this.text().trim()) return;
-    this.store.addRecord(result.collection.id, result.values);
+    if (!result || this.saveError() || !this.store.addRecord(result.collection.id, result.values)) return;
     this.saved.update((list) => [`${result.collection.name}: ${this.text().trim()}`, ...list].slice(0, 4));
     this.text.set('');
     const box = this.box()?.nativeElement;
