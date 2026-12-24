@@ -1,11 +1,21 @@
 <fieldset class="grid min-w-0 gap-1.5">
   <legend class="mb-1.5 text-sm font-medium text-ink-muted">{{ label() }}</legend>
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5">
-    @for (icon of icons(); track icon) {
-      <label class="group/icon relative grid aspect-square cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted transition-[background-color,border-color,color,scale] duration-150 hover:border-line-strong hover:text-ink active:scale-90 has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" [attr.title]="title(icon)">
-        <input type="radio" class="sr-only" [name]="name" [value]="icon" [checked]="icon === value()" [attr.aria-label]="title(icon)" (change)="valueChange.emit(icon)" />
-        <ui-icon [name]="icon" [size]="20" />
-      </label>
+  <ui-input class="mb-1.5" type="search" label="Search icons" (keydown.enter)="$event.preventDefault()" [hideLabel]="true" placeholder="Search 1,700 icons: car, dog, gym, money…" [value]="query()" (valueChange)="search($event)" />
+  @if (loading()) {
+    <p class="py-3 text-center text-sm text-ink-muted" role="status">Loading icons…</p>
+  } @else if (query().trim() && !shown().length) {
+    <p class="py-3 text-center text-sm text-ink-muted" role="status">No icon matches "{{ query() }}". Try another word.</p>
+  } @else {
+    @if (query().trim()) {
+      <p class="text-xs text-ink-faint" role="status">{{ matches().length }} {{ matches().length === 1 ? 'icon' : 'icons' }}{{ matches().length > shown().length ? ', showing the first ' + shown().length : '' }}</p>
     }
-  </div>
+    <div class="grid max-h-64 grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5 overflow-y-auto p-0.5">
+      @for (icon of shown(); track icon) {
+        <label class="group/icon relative grid aspect-square cursor-pointer place-items-center rounded-sm border border-line bg-surface text-ink-muted transition-[background-color,border-color,color,scale] duration-150 hover:border-line-strong hover:text-ink active:scale-90 has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus" [attr.title]="title(icon)">
+          <input type="radio" class="sr-only" [name]="name" [value]="icon" [checked]="icon === value()" [attr.aria-label]="title(icon)" (change)="valueChange.emit(icon)" />
+          <ui-icon [name]="icon" [size]="20" />
+        </label>
+      }
+    </div>
+  }
 </fieldset>
