@@ -1,1 +1,4 @@
-/* Styled with Tailwind classes in the template and host. Add rules here only for what utility classes cannot do. */
+/* Let the fixed privacy dialog cover the viewport instead of being contained by the page grid. */
+:host(.finance-warning-open) {
+  container-type: normal;
+}

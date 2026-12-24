@@ -57,6 +57,7 @@ export function coreCollections(): Collection[] {
       f('picture', 'Picture', 'url'), f('note', 'Why it matters', 'text'), f('done', 'Achieved', 'checkbox'),
     ]),
     notesCollection(),
+    diaryCollection(),
   ];
 }
 
@@ -67,17 +68,32 @@ export function notesCollection(): Collection {
   ]);
 }
 
+/** The Diary list: one entry per day. The rich text is kept as HTML in the "Entry" column. */
+export function diaryCollection(): Collection {
+  return col('c-diary', 'Diary', 'book', 'plum', ['diary', 'journal', 'dear diary'], [
+    f('date', 'Date', 'date'), f('title', 'Title', 'text'), f('entry', 'Entry', 'richtext'),
+    f('mood', 'Mood', 'select', ['Great', 'Good', 'Okay', 'Low', 'Hard']),
+  ]);
+}
+
+/** Your own Hydra site, shown inside the planner. Change the address in the block settings. */
+export const HYDRA_URL = 'https://jangilihydraa.netlify.app/';
+
 const NOTEBOOK_PAGE: Page = { id: 'p-notebook', title: 'Notebook', icon: 'notebook', locked: true, hidden: false, order: 3 };
 const ASSISTANT_PAGE: Page = { id: 'p-assistant', title: 'Assistant', icon: 'bot', locked: true, hidden: false, order: 4 };
+const DIARY_PAGE: Page = { id: 'p-diary', title: 'Diary', icon: 'book', locked: true, hidden: false, order: 5 };
+const HYDRA_PAGE: Page = { id: 'p-hydra', title: 'Hydra', icon: 'drop', locked: true, hidden: false, order: 6 };
 
 function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
-  const [tasks, schedule, events, habits, daily, goals, notes] = c;
+  const [tasks, schedule, events, habits, daily, goals, notes, diary] = c;
   const pages: Page[] = [
     { id: 'p-today', title: 'Today', icon: 'sun', locked: true, hidden: false, order: 0 },
     { id: 'p-calendar', title: 'Calendar', icon: 'calendar', locked: true, hidden: false, order: 1 },
     { id: 'p-vision', title: 'Vision Board', icon: 'star', locked: true, hidden: false, order: 2 },
     NOTEBOOK_PAGE,
     ASSISTANT_PAGE,
+    DIARY_PAGE,
+    HYDRA_PAGE,
   ];
   const blocks = [
     ...blocksFor('p-today', [
@@ -94,27 +110,31 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
       { type: 'checklist', title: 'Next up', collection: events, w: 4, settings: { range: 'upcoming', showAdd: true, pageSize: '8' } },
     ]),
     ...blocksFor('p-vision', [
-      { type: 'note', title: '2027', w: 12, settings: { text: 'Small steps, every day. Pick one goal and move it forward this week.', size: 'large' } },
+      { type: 'note', title: 'This year', w: 12, settings: { text: 'Small steps, every day. Pick one goal and move it forward this week.', size: 'large' } },
       { type: 'gallery', title: 'My vision', collection: goals, w: 12 },
       { type: 'chart', title: 'Goals by area', collection: goals, w: 6, settings: { chartType: 'doughnut', groupBy: 'field:area', valueFieldId: '', palette: 'vivid' } },
       { type: 'chart', title: 'Achieved so far', collection: goals, w: 6, settings: { chartType: 'ring', valueFieldId: '', target: 6, range: 'all', palette: 'cool' } },
     ]),
     ...notebookBlocks(notes),
     ...assistantBlocks(),
+    ...diaryBlocks(diary),
+    ...hydraBlocks(),
   ];
   return { pages, blocks };
 }
 
 const notebookBlocks = (notes: Collection) => blocksFor(NOTEBOOK_PAGE.id, [{ type: 'notebook', title: '', collection: notes, w: 12 }]);
 const assistantBlocks = () => blocksFor(ASSISTANT_PAGE.id, [{ type: 'assistant', title: '', w: 12 }]);
+const diaryBlocks = (diary: Collection) => blocksFor(DIARY_PAGE.id, [{ type: 'diary', title: '', collection: diary, w: 12 }]);
+const hydraBlocks = () => blocksFor(HYDRA_PAGE.id, [{ type: 'embed', title: '', w: 12, settings: { url: HYDRA_URL } }]);
 
 /**
- * Older planners were made before Notebook and Assistant existed. This adds the two pages
+ * Older planners were made before Notebook, Assistant, Diary and Hydra existed. This adds those pages
  * (and the Notebook list) once, right after the other fixed pages. Nothing else is changed.
  */
 export function ensureCorePages(data: PlannerData): PlannerData {
   if (!data.pages.some((p) => p.id === 'p-today')) return data;
-  const missing = [NOTEBOOK_PAGE, ASSISTANT_PAGE].filter((page) => !data.pages.some((p) => p.id === page.id));
+  const missing = [NOTEBOOK_PAGE, ASSISTANT_PAGE, DIARY_PAGE, HYDRA_PAGE].filter((page) => !data.pages.some((p) => p.id === page.id));
   if (!missing.length) return data;
   const collections = [...data.collections];
   let notes = collections.find((c) => c.id === 'c-notes');
@@ -122,18 +142,32 @@ export function ensureCorePages(data: PlannerData): PlannerData {
     notes = { ...notesCollection(), order: collections.length };
     collections.push(notes);
   }
+  let diary = collections.find((c) => c.id === 'c-diary');
+  if (!diary && missing.includes(DIARY_PAGE)) {
+    diary = { ...diaryCollection(), order: collections.length };
+    collections.push(diary);
+  }
   const sorted = [...data.pages].sort((a, b) => a.order - b.order);
   const lastLocked = sorted.reduce((at, p, i) => (p.locked ? i : at), -1);
   sorted.splice(lastLocked + 1, 0, ...missing.map((p) => ({ ...p })));
   const blocks = [...data.blocks];
   if (missing.includes(NOTEBOOK_PAGE) && notes) blocks.push(...notebookBlocks(notes));
   if (missing.includes(ASSISTANT_PAGE)) blocks.push(...assistantBlocks());
+  if (missing.includes(DIARY_PAGE) && diary) blocks.push(...diaryBlocks(diary));
+  if (missing.includes(HYDRA_PAGE)) blocks.push(...hydraBlocks());
   return { ...data, collections, pages: sorted.map((p, order) => ({ ...p, order })), blocks };
 }
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  return ensureCorePages(unifyStarterCalendar(data));
+  return renameYearNote(ensureCorePages(unifyStarterCalendar(data)));
+}
+
+/** The starter Vision Board used to say "2027". The planner works for every year, so it now says "This year". */
+function renameYearNote(data: PlannerData): PlannerData {
+  const old = data.blocks.find((b) => b.pageId === 'p-vision' && b.type === 'note' && b.title === '2027');
+  if (!old) return data;
+  return { ...data, blocks: data.blocks.map((b) => (b === old ? { ...b, title: 'This year' } : b)) };
 }
 
 /* ---------------- Templates you can add from Settings ---------------- */
@@ -259,7 +293,7 @@ export const TEMPLATES: Template[] = [
 ];
 
 function coreSample(c: Collection[], today: string): PlannerRecord[] {
-  const [tasks, schedule, events, habits, daily, goals, notes] = c;
+  const [tasks, schedule, events, habits, daily, goals, notes, diary] = c;
   const hour = new Date().getHours();
   const blocks: [string, string][] = [['07:30', 'Wake up and stretch'], ['08:30', 'Breakfast'], ['09:30', 'Deep work'], ['12:30', 'Lunch'], ['14:00', 'Meetings'], ['18:00', 'Evening walk'], ['20:00', 'Dinner'], ['22:30', 'Lights out']];
   const week = startOfWeek(today);
@@ -306,6 +340,9 @@ function coreSample(c: Collection[], today: string): PlannerRecord[] {
           + '<blockquote><p>Each note is one row in the Notebook sheet of your Excel file.</p></blockquote>',
       },
       { title: 'Trip ideas', updated: addDays(today, -2), pinned: false, content: '<h2>Japan in spring</h2><ol><li><p>Kyoto for the cherry blossoms</p></li><li><p>Two days in Nara</p></li><li><p>Book the rail pass early</p></li></ol>' },
+    ], today),
+    ...rows(diary, [
+      { date: addDays(today, -1), title: 'A calm day', mood: 'Good', entry: '<p>Finished the slides early and went for a long walk. <strong>Small win:</strong> no phone after 10 pm.</p>' },
     ], today),
   ];
 }

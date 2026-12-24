@@ -39,7 +39,7 @@
   }
   @case ('pages') {
     <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
-      <p class="text-base text-ink-muted">Rename, reorder or hide pages, and tap an icon to change it. Today, Calendar, Vision Board, Notebook and Assistant are always kept.</p>
+      <p class="text-base text-ink-muted">Rename, reorder or hide pages, and tap an icon to change it. Today, Calendar, Vision Board, Notebook, Assistant, Diary and Hydra are always kept.</p>
       <ol class="grid gap-1.5">
         @for (page of store.pages(); track page.id; let first = $first; let last = $last) {
           <li class="grid grid-cols-[auto_minmax(0,1fr)_repeat(4,auto)] items-center gap-x-2 gap-y-1 max-[480px]:grid-cols-4 rounded-md bg-surface-muted px-2 py-1.5 text-ink-muted" [class.opacity-60]="page.hidden">

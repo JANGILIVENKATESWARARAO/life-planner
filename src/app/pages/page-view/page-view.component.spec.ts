@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { PageViewComponent } from './page-view.component';
 
@@ -12,16 +12,64 @@ describe('PageViewComponent', () => {
     store.start({ name: 'Test', currency: 'INR', theme: 'light' }, true);
   });
 
-  it('renders the page blocks and turns on editing tools', () => {
+  it('warns before opening Money and renders no details until the eye is clicked', () => {
     const fixture = TestBed.createComponent(PageViewComponent);
     fixture.componentRef.setInput('pageId', 'p-money');
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
+    const agree = () => Array.from(element.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'I agree')!;
+    const toggle = (label: string) => element.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
+    expect(element.querySelector('[role="dialog"]')?.textContent).toContain('Make sure no one nearby');
+    expect(element.querySelector('app-block-frame')).toBeNull();
+    expect(element.querySelector('button[aria-label="Show financial details"]')).toBeNull();
+    agree().click();
+    fixture.detectChanges();
+    expect(element.querySelector('[role="dialog"]')).toBeNull();
+    expect(element.querySelector('app-block-frame')).toBeNull();
+    toggle('Show financial details');
+    fixture.detectChanges();
     expect(element.querySelectorAll('app-block-frame').length).toBe(store.blocks('p-money').length);
     expect(element.querySelector('[role="toolbar"]')).toBeNull();
     fixture.componentInstance.toggleEditing();
     fixture.detectChanges();
     expect(element.querySelectorAll('[role="toolbar"]').length).toBe(store.blocks('p-money').length);
+    toggle('Hide financial details');
+    fixture.detectChanges();
+    expect(element.querySelector('app-block-frame')).toBeNull();
+    toggle('Show financial details');
+    fixture.detectChanges();
+    expect(element.querySelector('[role="toolbar"]')).toBeNull();
+    fixture.componentRef.setInput('pageId', 'p-today');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('pageId', 'p-money');
+    fixture.detectChanges();
+    expect(agree()).toBeTruthy();
+    expect(element.querySelector('app-block-frame')).toBeNull();
+  });
+
+  it('warns on a copy of the Money template even after the page and icon are changed', () => {
+    store.addTemplate('money', true);
+    const copy = store.pages().find((page) => page.title === 'Money' && page.id !== 'p-money')!;
+    expect(copy).toBeTruthy();
+    store.updatePage(copy.id, { title: 'Personal budget', icon: 'list' });
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', copy.id);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(element.querySelector('app-block-frame')).toBeNull();
+  });
+
+  it('keeps details hidden and leaves the page when the warning is declined', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', 'p-money');
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    Array.from(element.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Go back')!.click();
+    fixture.detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/p', 'p-today']);
+    expect(element.querySelector('app-block-frame')).toBeNull();
   });
 
   it('saves a new order after a drop', () => {

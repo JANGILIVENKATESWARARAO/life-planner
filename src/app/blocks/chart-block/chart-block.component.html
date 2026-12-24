@@ -8,6 +8,7 @@
   @switch (type()) {
     @case ('bar') { <app-bar-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" /> }
     @case ('stackedBar') { <app-bar-chart [data]="data()" [stacked]="true" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" [showLegend]="flag('legend')" /> }
+    @case ('multiBar') { <app-bar-chart [data]="data()" [grouped]="true" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [showValues]="flag('values')" [showLegend]="flag('legend')" /> }
     @case ('horizontalBar') { <app-hbar-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [showValues]="settings()['values'] !== false" /> }
     @case ('line') { <app-line-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [height]="height()" [smooth]="settings()['smooth'] !== false" [fill]="settings()['fill'] !== false" [showLegend]="flag('legend')" /> }
     @case ('doughnut') { <app-doughnut-chart [data]="data()" [palette]="palette()" [unit]="unit()" [currency]="currency()" [showLegend]="settings()['legend'] !== false" /> }

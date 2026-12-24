@@ -21,5 +21,7 @@ export class SideNavComponent {
   readonly layout = inject(LayoutService);
   readonly quickAdd = output<void>();
   readonly newPage = output<void>();
+  /** The planner works for every year; the name shows the current one. */
+  readonly year = new Date().getFullYear();
   readonly isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
 }

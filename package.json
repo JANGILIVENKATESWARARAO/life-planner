@@ -2,7 +2,7 @@
   "name": "life-planner",
   "version": "2.0.0",
   "private": true,
-  "description": "Life Planner 2027: pages made of blocks, your data in collections, saved in your browser and synced to your own Excel file.",
+  "description": "Life Planner: pages made of blocks, your data in collections, saved in your browser and synced to your own Excel file.",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

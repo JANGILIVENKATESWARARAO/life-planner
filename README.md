@@ -1,4 +1,4 @@
-# Life Planner 2027 (v2)
+# Life Planner (v2)
 
 Pages made of blocks. Your data in lists you shape yourself. Saved in your browser and in an Excel file you own.
 
@@ -116,3 +116,9 @@ See `docs/ADD-A-BLOCK-TYPE.md` to add a new block type, and `docs/V1-TO-V2.md` f
 - **Assistant**: an AI chat using a free key (Groq, Gemini, OpenRouter or Ollama). It answers about your pending tasks and can create notes, add items and mark things done, each with Undo. See `docs/free-ai-assistant.md`.
 - **Side menu**: collapse it to icons with the arrow button. It is remembered in this browser.
 - **Page icons**: pick an icon when you create a page, or change it in Edit page or Settings, Pages.
+
+## Every year, Diary and Hydra
+
+- **Every year**: the planner is not tied to 2027. Dates, charts and ranges follow today's date, and the name shows the current year. Keep using the same Excel file year after year.
+- **Diary**: one page per day with a mood and rich text. "On this day" shows what you wrote on the same date in earlier years. A day is only saved once you write something.
+- **Hydra**: shows https://jangilihydraa.netlify.app/ inside the planner. Change the address in the block settings, or add a "Web page" block to any page.

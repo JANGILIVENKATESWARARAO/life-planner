@@ -143,7 +143,7 @@ export function buildChatRequest(settings: AssistantSettings, system: string, hi
   if (key) headers['Authorization'] = `Bearer ${key}`;
   if (def.id === 'openrouter') {
     if (origin) headers['HTTP-Referer'] = origin;
-    headers['X-Title'] = 'Life Planner 2027';
+    headers['X-Title'] = 'Life Planner';
   }
   return {
     url: `${baseUrlFor(settings)}/chat/completions`,
@@ -249,7 +249,7 @@ export function errorText(status: number, body: string, provider: ProviderDef): 
 export function systemPrompt(name: string, today: string, context: string, actions = ''): string {
   const weekday = new Date(`${today}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' });
   const lines = [
-    'You are the personal assistant inside Life Planner 2027, a personal planner.',
+    'You are the personal assistant inside Life Planner, a personal planner that works for every year.',
     `Today is ${weekday}, ${today}.${name ? ` The user's name is ${name}.` : ''}`,
     'Answer in plain English with short sentences and common words. Use bullet points for lists. Use **bold** only for key words. Never use italic text.',
     'Be practical and kind. If you are not sure, say so.',

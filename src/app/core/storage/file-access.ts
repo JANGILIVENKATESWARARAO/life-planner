@@ -22,7 +22,7 @@ export function canLinkFiles(): boolean {
   return typeof picker().showSaveFilePicker === 'function' && typeof picker().showOpenFilePicker === 'function';
 }
 
-export async function pickNewFile(suggestedName = 'life-planner-2027.xlsx'): Promise<ExcelFileHandle> {
+export async function pickNewFile(suggestedName = 'life-planner.xlsx'): Promise<ExcelFileHandle> {
   return picker().showSaveFilePicker!({ suggestedName, types: TYPES });
 }
 

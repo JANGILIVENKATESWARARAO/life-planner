@@ -2,10 +2,10 @@ import { ChartOptions, ChartSort, DataRow, GroupBy, Measure, MEASURES, SORTS } f
 import { CellValue, Collection, Field, PlannerRecord, fieldOf, firstField, pick } from './model';
 
 /** Chart kinds a chart block can draw. */
-export const CHART_TYPES = ['bar', 'stackedBar', 'horizontalBar', 'line', 'doughnut', 'progress', 'ring'] as const;
+export const CHART_TYPES = ['bar', 'stackedBar', 'multiBar', 'horizontalBar', 'line', 'doughnut', 'progress', 'ring'] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 export const CHART_TYPE_LABELS: Record<ChartType, string> = {
-  bar: 'Bar', stackedBar: 'Stacked bar', horizontalBar: 'Horizontal bar', line: 'Line',
+  bar: 'Bar', stackedBar: 'Stacked bar', multiBar: 'Multi bar', horizontalBar: 'Horizontal bar', line: 'Line',
   doughnut: 'Doughnut', progress: 'Progress bars', ring: 'Spinning ring',
 };
 
@@ -71,7 +71,7 @@ export function chartOptions(collection: Collection | undefined, settings: Recor
   const groupField = fieldFromKey(collection, groupKey);
   const splitField = fieldFromKey(collection, settings['splitBy']);
   const type = pick(settings['chartType'], CHART_TYPES, 'bar');
-  const canSplit = type === 'stackedBar' || type === 'line';
+  const canSplit = type === 'stackedBar' || type === 'multiBar' || type === 'line';
   let groupBy: GroupBy;
   if (groupField) groupBy = 'category';
   else groupBy = groupKey === 'week' ? 'week' : groupKey === 'day' ? 'date' : groupKey === 'month' ? 'month' : 'category';
