@@ -1,3 +1,4 @@
+import { newRecordError } from '../domain/record-validation';
 import { readValue } from '../domain/fields';
 import { CellValue, Collection, PlannerData, PlannerRecord, byOrder, firstField } from '../domain/model';
 import { MdBlock, MdInline, parseMarkdown } from './assistant';
@@ -127,18 +128,22 @@ export function resolveAction(data: PlannerData, action: PlannerAction, today: s
     const content = firstField(notes, 'richtext');
     const updated = notes.fields.find((f) => f.id === 'updated' && f.type === 'date') ?? firstField(notes, 'date');
     const pinned = firstField(notes, 'checkbox');
-    const name = action.title || 'Untitled note';
+    const name = action.title.trim();
     if (title) values[title.id] = name;
     if (content) values[content.id] = markdownToHtml(action.content);
     if (updated) values[updated.id] = today;
     if (pinned && action.pinned) values[pinned.id] = true;
-    return { ok: true, mode: 'add', kind: 'note', collectionId: notes.id, values, label: `Created the note "${name}"` };
+    const error = newRecordError(notes, values);
+    if (error) return { ok: false, label: error };
+    return { ok: true, mode: 'add', kind: 'note', collectionId: notes.id, values, label: `Created the note "${name || 'Untitled note'}"` };
   }
   if (action.type === 'add_item') {
     const list = findList(data, action.list);
     if (!list) return { ok: false, label: `There is no list called "${action.list}".` };
     const { values, unknown } = readValues(list, action.values);
     if (!Object.keys(values).length) return { ok: false, label: `Nothing to add to ${list.name}: no field names matched.` };
+    const error = newRecordError(list, values);
+    if (error) return { ok: false, label: error };
     const title = firstField(list, 'text');
     const name = title ? String(values[title.id] ?? '').trim() : '';
     const extra = unknown.length ? ` (skipped ${unknown.join(', ')})` : '';
