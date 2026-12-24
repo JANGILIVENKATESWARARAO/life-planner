@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { BLOCK_DEFS } from '../domain/blocks';
 import { readValue } from '../domain/fields';
+import { newRecordError } from '../domain/record-validation';
 import {
   Block, BlockType, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, TONES,
   blankValues, byOrder, createId,
@@ -120,7 +121,7 @@ export class PlannerStore {
 
   addRecord(collectionId: string, values: Record<string, CellValue> = {}): string {
     const collection = this.collection(collectionId);
-    if (!collection) return '';
+    if (!collection || newRecordError(collection, values)) return '';
     const record: PlannerRecord = {
       id: createId('r'), collectionId, created: new Date().toISOString().slice(0, 19), values: { ...blankValues(collection), ...values },
     };
