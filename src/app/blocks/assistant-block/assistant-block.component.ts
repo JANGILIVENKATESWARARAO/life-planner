@@ -17,9 +17,11 @@ import { ToggleComponent } from '../../ui/toggle/toggle.component';
  * A chat with the AI service you picked. Enter sends, Shift+Enter adds a line.
  * It can also create notes and items and mark things done; each change shows with Open and Undo.
  */
+import { VoiceButtonComponent, joinSpoken } from '../../ui/voice-button/voice-button.component';
+
 @Component({
   selector: 'app-assistant-block',
-  imports: [AssistantSettingsComponent, ButtonComponent, IconComponent, MarkdownViewComponent, RouterLink, TextareaComponent, ToggleComponent],
+  imports: [AssistantSettingsComponent, ButtonComponent, IconComponent, MarkdownViewComponent, RouterLink, TextareaComponent, ToggleComponent, VoiceButtonComponent],
   templateUrl: './assistant-block.component.html',
   styleUrl: './assistant-block.component.scss',
   host: { class: 'block' },
@@ -48,6 +50,9 @@ export class AssistantBlockComponent {
     });
   }
 
+  dictate(spoken: string): void {
+    this.draft.update((text) => joinSpoken(text, spoken));
+  }
   send(text = this.draft()): void {
     if (!text.trim() || this.assistant.busy() || !this.assistant.ready()) return;
     this.draft.set('');
@@ -71,6 +76,6 @@ export class AssistantBlockComponent {
 
   time(iso: string): string {
     const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   }
 }

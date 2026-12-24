@@ -146,6 +146,10 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     settings: [{ key: 'text', label: 'Text', kind: 'textarea' }, { key: 'size', label: 'Text size', kind: 'select', choices: [{ value: 'body', label: 'Normal' }, { value: 'large', label: 'Large' }] }],
     defaults: () => ({ text: 'Write anything here.', size: 'body' }),
   },
+  insights: {
+    type: 'insights', label: 'Insights', description: 'Top expenses, overdue tasks, bills, the week ahead and your diary streak.',
+    icon: 'sparkle', needsCollection: false, defaultWidth: 12, settings: [], defaults: () => ({}),
+  },
   notebook: {
     type: 'notebook', label: 'Notebook', description: 'Notes with headings, lists, checklists and links.',
     icon: 'notebook', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),

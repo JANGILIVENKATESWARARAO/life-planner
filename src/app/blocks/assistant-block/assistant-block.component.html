@@ -119,6 +119,7 @@
           (valueChange)="draft.set($event)"
           (submitted)="send($event)"
         />
+        <ui-voice-button target="your question" (heard)="dictate($event)" />
         @if (assistant.busy()) {
           <button ui-button type="button" size="icon" aria-label="Stop the answer" title="Stop" (click)="assistant.stop()"><ui-icon name="stop" [size]="16" /></button>
         } @else {

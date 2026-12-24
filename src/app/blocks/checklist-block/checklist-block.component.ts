@@ -36,7 +36,13 @@ export class ChecklistBlockComponent {
       sortFieldId: String(s['sortFieldId'] ?? ''), sortDir: s['sortDir'] === 'desc' ? 'desc' : 'asc',
     }, this.today);
   });
-  readonly slice = computed(() => pageOf(this.items(), this.page(), Number(this.block().settings['pageSize']) || 8));
+  readonly pageSize = computed(() => Number(this.block().settings['pageSize']) || 8);
+  /** The rows drop-down under the list saves into the block, so it is remembered. */
+  setPageSize(size: number): void {
+    this.store.updateBlockSettings(this.block().id, { pageSize: String(size) });
+    this.page.set(1);
+  }
+  readonly slice = computed(() => pageOf(this.items(), this.page(), this.pageSize()));
   readonly doneCount = computed(() => {
     const done = this.doneField();
     return done ? this.items().filter((r) => r.values[done.id]).length : 0;

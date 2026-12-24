@@ -50,7 +50,13 @@ export class TableBlockComponent {
     const { fieldId, dir } = this.sort();
     return fieldId ? [...list].sort((a, b) => compareValues(a.values[fieldId], b.values[fieldId]) * (dir === 'desc' ? -1 : 1)) : list;
   });
-  readonly slice = computed(() => pageOf(this.rows(), this.page(), Number(this.block().settings['pageSize']) || 5));
+  readonly pageSize = computed(() => Number(this.block().settings['pageSize']) || 5);
+  /** The rows drop-down under the list saves into the block, so it is remembered. */
+  setPageSize(size: number): void {
+    this.store.updateBlockSettings(this.block().id, { pageSize: String(size) });
+    this.page.set(1);
+  }
+  readonly slice = computed(() => pageOf(this.rows(), this.page(), this.pageSize()));
   readonly striped = computed(() => this.block().settings['striped'] !== false);
   readonly compact = computed(() => this.block().settings['density'] === 'compact');
   readonly searchable = computed(() => Boolean(this.block().settings['searchable']));

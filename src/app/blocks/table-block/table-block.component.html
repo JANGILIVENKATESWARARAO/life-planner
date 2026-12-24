@@ -58,7 +58,7 @@
         }
       </table>
     </div>
-    <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" (pageChange)="page.set($event)" />
+    <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" [pageSize]="pageSize()" (pageChange)="page.set($event)" (pageSizeChange)="setPageSize($event)" />
   } @else {
     <ui-empty-state [message]="search() ? 'No rows match your search.' : 'No rows yet.'" />
   }

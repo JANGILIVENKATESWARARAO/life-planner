@@ -20,6 +20,8 @@
       }
     </button>
   }
+  <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
+  <ui-voice-button [target]="label()" (heard)="dictate($event)" />
 </div>
 
 @if (linkOpen()) {

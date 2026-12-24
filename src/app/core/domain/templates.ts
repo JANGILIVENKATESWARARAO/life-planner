@@ -83,11 +83,13 @@ const NOTEBOOK_PAGE: Page = { id: 'p-notebook', title: 'Notebook', icon: 'notebo
 const ASSISTANT_PAGE: Page = { id: 'p-assistant', title: 'Assistant', icon: 'bot', locked: true, hidden: false, order: 4 };
 const DIARY_PAGE: Page = { id: 'p-diary', title: 'Diary', icon: 'book', locked: true, hidden: false, order: 5 };
 const HYDRA_PAGE: Page = { id: 'p-hydra', title: 'Hydra', icon: 'drop', locked: true, hidden: false, order: 6 };
+const INSIGHTS_PAGE: Page = { id: 'p-insights', title: 'Insights', icon: 'sparkle', locked: true, hidden: false, order: 1 };
 
 function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
   const [tasks, schedule, events, habits, daily, goals, notes, diary] = c;
   const pages: Page[] = [
     { id: 'p-today', title: 'Today', icon: 'sun', locked: true, hidden: false, order: 0 },
+    INSIGHTS_PAGE,
     { id: 'p-calendar', title: 'Calendar', icon: 'calendar', locked: true, hidden: false, order: 1 },
     { id: 'p-vision', title: 'Vision Board', icon: 'star', locked: true, hidden: false, order: 2 },
     NOTEBOOK_PAGE,
@@ -119,13 +121,16 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
     ...assistantBlocks(),
     ...diaryBlocks(diary),
     ...hydraBlocks(),
+    ...insightsBlocks(),
   ];
-  return { pages, blocks };
+  // Insights sits right after Today; the rest keep their order.
+  return { pages: pages.map((p, order) => ({ ...p, order })), blocks };
 }
 
 const notebookBlocks = (notes: Collection) => blocksFor(NOTEBOOK_PAGE.id, [{ type: 'notebook', title: '', collection: notes, w: 12 }]);
 const assistantBlocks = () => blocksFor(ASSISTANT_PAGE.id, [{ type: 'assistant', title: '', w: 12 }]);
 const diaryBlocks = (diary: Collection) => blocksFor(DIARY_PAGE.id, [{ type: 'diary', title: '', collection: diary, w: 12 }]);
+const insightsBlocks = () => blocksFor(INSIGHTS_PAGE.id, [{ type: 'insights', title: '', w: 12 }]);
 const hydraBlocks = () => blocksFor(HYDRA_PAGE.id, [{ type: 'embed', title: '', w: 12, settings: { url: HYDRA_URL } }]);
 
 /**
@@ -134,7 +139,7 @@ const hydraBlocks = () => blocksFor(HYDRA_PAGE.id, [{ type: 'embed', title: '', 
  */
 export function ensureCorePages(data: PlannerData): PlannerData {
   if (!data.pages.some((p) => p.id === 'p-today')) return data;
-  const missing = [NOTEBOOK_PAGE, ASSISTANT_PAGE, DIARY_PAGE, HYDRA_PAGE].filter((page) => !data.pages.some((p) => p.id === page.id));
+  const missing = [NOTEBOOK_PAGE, ASSISTANT_PAGE, DIARY_PAGE, HYDRA_PAGE, INSIGHTS_PAGE].filter((page) => !data.pages.some((p) => p.id === page.id));
   if (!missing.length) return data;
   const collections = [...data.collections];
   let notes = collections.find((c) => c.id === 'c-notes');
@@ -149,12 +154,15 @@ export function ensureCorePages(data: PlannerData): PlannerData {
   }
   const sorted = [...data.pages].sort((a, b) => a.order - b.order);
   const lastLocked = sorted.reduce((at, p, i) => (p.locked ? i : at), -1);
-  sorted.splice(lastLocked + 1, 0, ...missing.map((p) => ({ ...p })));
+  sorted.splice(lastLocked + 1, 0, ...missing.filter((p) => p !== INSIGHTS_PAGE).map((p) => ({ ...p })));
+  // Insights goes right after Today.
+  if (missing.includes(INSIGHTS_PAGE)) sorted.splice(Math.max(0, sorted.findIndex((p) => p.id === 'p-today')) + 1, 0, { ...INSIGHTS_PAGE });
   const blocks = [...data.blocks];
   if (missing.includes(NOTEBOOK_PAGE) && notes) blocks.push(...notebookBlocks(notes));
   if (missing.includes(ASSISTANT_PAGE)) blocks.push(...assistantBlocks());
   if (missing.includes(DIARY_PAGE) && diary) blocks.push(...diaryBlocks(diary));
   if (missing.includes(HYDRA_PAGE)) blocks.push(...hydraBlocks());
+  if (missing.includes(INSIGHTS_PAGE)) blocks.push(...insightsBlocks());
   return { ...data, collections, pages: sorted.map((p, order) => ({ ...p, order })), blocks };
 }
 

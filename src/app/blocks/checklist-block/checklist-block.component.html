@@ -29,7 +29,7 @@
   } @else {
     <ui-empty-state [message]="range() === 'today' ? 'Nothing for today yet.' : 'Nothing here yet.'" />
   }
-  <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" (pageChange)="page.set($event)" />
+  <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" [pageSize]="pageSize()" (pageChange)="page.set($event)" [sizes]="[5, 8, 12, 20]" (pageSizeChange)="setPageSize($event)" />
   @if (showAdd()) {
     <form class="mt-2 flex items-center gap-2.5 rounded-sm px-2 text-ink-faint focus-within:bg-surface-muted focus-within:text-ink" (submit)="add($event)">
       <ui-icon name="plus" [size]="16" />

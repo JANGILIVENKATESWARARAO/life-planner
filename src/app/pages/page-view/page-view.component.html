@@ -25,7 +25,7 @@
           >{{ p.title }}</h1>
         </div>
         <div class="flex flex-wrap gap-2">
-          @if (isMoneyPage()) {
+          @if (hasAmounts()) {
             <button ui-button type="button" variant="ghost" size="icon" [attr.aria-label]="mask.revealed() ? 'Hide all amounts' : 'Show all amounts'" [attr.title]="mask.revealed() ? 'Hide all amounts' : 'Show all amounts'" [attr.aria-pressed]="mask.revealed()" (click)="toggleMoneyVisibility()"><ui-icon [name]="mask.revealed() ? 'eye-off' : 'eye'" [size]="18" /></button>
           }
           @if (canShowBlocks()) {

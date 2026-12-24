@@ -1,4 +1,4 @@
-import { addDays, formatTime12, monthGrid, pad, parseIso, toIsoDate } from '../domain/dates';
+import { addDays, formatTime, monthGrid, pad, parseIso, toIsoDate } from '../domain/dates';
 import { TONES, Tone } from '../domain/model';
 
 /* ----------------------------------------------------------------------------
@@ -156,13 +156,13 @@ export function compareItems(a: GoogleItem, b: GoogleItem): number {
   return Number(b.allDay) - Number(a.allDay) || a.time.localeCompare(b.time) || a.title.localeCompare(b.title);
 }
 
-/** "All day", "Due", "9:00 AM – 10:30 AM", or "From 9:00 PM" when it runs into the next day. */
+/** "All day", "Due", "09:00 – 10:30", or "From 21:00" when it runs into the next day. */
 export function timeLabel(item: GoogleItem, day: string): string {
   if (item.kind === 'task') return 'Due';
   if (item.allDay) return 'All day';
-  if (item.start !== day) return item.end === day && item.endTime !== '00:00' ? `Until ${formatTime12(item.endTime)}` : 'All day';
-  if (item.end !== day) return `From ${formatTime12(item.time)}`;
-  return item.endTime && item.endTime !== item.time ? `${formatTime12(item.time)} – ${formatTime12(item.endTime)}` : formatTime12(item.time);
+  if (item.start !== day) return item.end === day && item.endTime !== '00:00' ? `Until ${formatTime(item.endTime)}` : 'All day';
+  if (item.end !== day) return `From ${formatTime(item.time)}`;
+  return item.endTime && item.endTime !== item.time ? `${formatTime(item.time)} – ${formatTime(item.endTime)}` : formatTime(item.time);
 }
 
 /** Saved settings from an older version or a bad value fall back to safe defaults. */

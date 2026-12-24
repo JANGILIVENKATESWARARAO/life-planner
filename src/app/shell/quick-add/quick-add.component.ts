@@ -13,9 +13,11 @@ const EXAMPLES = ['spent 450 food', 'yoga 30 min', 'call mom tomorrow 5pm', 'mee
  * Type one line, see it understood as you type, press Enter.
  * The chips show exactly what will be saved, so nothing is a surprise.
  */
+import { VoiceButtonComponent, joinSpoken } from '../../ui/voice-button/voice-button.component';
+
 @Component({
   selector: 'app-quick-add',
-  imports: [ButtonComponent, DialogComponent, IconComponent, SelectComponent],
+  imports: [ButtonComponent, DialogComponent, IconComponent, SelectComponent, VoiceButtonComponent],
   templateUrl: './quick-add.component.html',
   styleUrl: './quick-add.component.scss',
   host: { class: 'contents' },
@@ -45,6 +47,9 @@ export class QuickAddComponent {
     });
   }
 
+  dictate(spoken: string): void {
+    this.text.update((text) => joinSpoken(text, spoken));
+  }
   onInput(event: Event): void {
     this.text.set((event.target as HTMLInputElement).value);
   }

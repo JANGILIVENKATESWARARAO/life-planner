@@ -1,5 +1,5 @@
 import { compactNumber } from './chart-engine';
-import { formatDate, formatTime12, pad, toIsoDate } from './dates';
+import { formatDate, formatTime, pad, toIsoDate } from './dates';
 import { CellValue, Field, FieldType } from './model';
 
 export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
@@ -41,7 +41,7 @@ export function formatCell(value: CellValue | undefined, field: Field, currency:
     case 'money': return formatMoney(Number(value) || 0, currency);
     case 'number': return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(value) || 0);
     case 'date': return formatDate(String(value), { month: 'short', day: 'numeric', year: 'numeric' });
-    case 'time': return formatTime12(String(value));
+    case 'time': return formatTime(String(value));
     case 'checkbox': return value ? 'Yes' : 'No';
     case 'rating': return Number(value) > 0 ? '★'.repeat(Math.min(5, Number(value))) : '';
     case 'richtext': {

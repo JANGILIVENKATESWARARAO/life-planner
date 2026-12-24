@@ -1,4 +1,4 @@
-import { formatDate, formatTime12 } from './dates';
+import { formatDate, formatTime } from './dates';
 import { formatCell } from './fields';
 import { Collection, PlannerRecord, firstField, titleField } from './model';
 
@@ -20,7 +20,7 @@ export function recordMeta(record: PlannerRecord, collection: Collection | undef
   const money = firstField(collection, 'money');
   const minutes = collection.fields.find((f) => f.type === 'number' && /min/i.test(f.name));
   if (showDate && date && record.values[date.id]) parts.push(formatDate(String(record.values[date.id]), { weekday: 'short', month: 'short', day: 'numeric' }));
-  if (time && record.values[time.id]) parts.push(formatTime12(String(record.values[time.id])));
+  if (time && record.values[time.id]) parts.push(formatTime(String(record.values[time.id])));
   if (includeMoney && money && Number(record.values[money.id])) parts.push(formatCell(record.values[money.id], money, currency));
   if (minutes && Number(record.values[minutes.id])) parts.push(`${record.values[minutes.id]} min`);
   return parts.join(' · ');

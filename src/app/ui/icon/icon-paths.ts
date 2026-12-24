@@ -38,6 +38,7 @@ export const ICON_PATHS: Record<string, string[]> = {
   coins: ['M9 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M15.5 9.5a6 6 0 1 1-6 9'],
   receipt: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  mic: ['M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z', 'M5.5 11a6.5 6.5 0 0 0 13 0', 'M12 17.5V21', 'M9 21h6'],
   resize: ['M15 19l4-4', 'M9 19 19 9'],
   upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M5 20h14'],
   download: ['M12 4v12', 'M7 11l5 5 5-5', 'M5 20h14'],

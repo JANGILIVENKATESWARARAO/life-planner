@@ -5,6 +5,7 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
 import { ButtonComponent } from '../button/button.component';
 import { IconComponent } from '../icon/icon.component';
+import { VoiceButtonComponent } from '../voice-button/voice-button.component';
 import { InputComponent } from '../input/input.component';
 
 export interface RichTextTool {
@@ -76,7 +77,7 @@ export function safeLink(raw: string): string {
  */
 @Component({
   selector: 'ui-rich-text',
-  imports: [ButtonComponent, IconComponent, InputComponent],
+  imports: [ButtonComponent, IconComponent, InputComponent, VoiceButtonComponent],
   templateUrl: './rich-text.component.html',
   styleUrl: './rich-text.component.scss',
   host: { class: 'grid min-w-0 content-start gap-2' },
@@ -177,6 +178,15 @@ export class RichTextComponent implements OnDestroy {
   }
   tooltip(tool: RichTextTool): string {
     return tool.keys ? `${tool.label} (${tool.keys})` : tool.label;
+  }
+
+  /** Voice typing: puts the spoken words at the cursor as plain text. */
+  dictate(text: string): void {
+    const words = text.trim();
+    if (!this.editor || !words) return;
+    const before = this.editor.state.doc.textBetween(Math.max(0, this.editor.state.selection.from - 1), this.editor.state.selection.from, ' ', ' ');
+    const spaced = (before && !/\s/.test(before) ? ' ' : '') + words + ' ';
+    this.editor.chain().focus().insertContent({ type: 'text', text: spaced }).run();
   }
 
   run(id: string): void {

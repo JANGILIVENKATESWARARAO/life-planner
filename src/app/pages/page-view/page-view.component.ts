@@ -44,6 +44,8 @@ export class PageViewComponent {
     source: this.pageId,
     computation: (): 'locked' | 'visible' => 'locked',
   });
+  /** Pages that show amounts get the eye: Money pages and Insights. Only Money pages ask first. */
+  readonly hasAmounts = computed(() => this.isMoneyPage() || this.blocks().some((block) => block.type === 'insights'));
   readonly canShowBlocks = computed(() => !this.isMoneyPage() || this.moneyAccess() === 'visible');
 
   readonly page = computed(() => this.store.page(this.pageId()));
@@ -56,7 +58,7 @@ export class PageViewComponent {
     effect(() => {
       this.pageId();
       this.mask.revealed.set(false);
-      this.mask.active.set(this.isMoneyPage());
+      this.mask.active.set(this.hasAmounts());
     });
     // Leaving a page closes its editor.
     effect(() => {

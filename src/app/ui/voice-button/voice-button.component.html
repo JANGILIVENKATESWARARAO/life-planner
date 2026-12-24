@@ -1,0 +1,19 @@
+@if (speech.supported) {
+  <button type="button"
+    class="relative grid h-8 min-w-8 flex-none place-items-center rounded-[8px] px-1.5 text-ink-muted transition-[background-color,color,scale] duration-150 hover:bg-surface hover:text-ink active:scale-90 aria-pressed:bg-danger-soft aria-pressed:text-danger max-nav:h-10 max-nav:min-w-10"
+    [attr.aria-pressed]="listening()"
+    [attr.aria-label]="listening() ? 'Stop voice typing' : 'Voice typing into ' + target()"
+    [attr.title]="listening() ? 'Stop voice typing' : 'Speak to type'"
+    (mousedown)="$event.preventDefault()"
+    (click)="toggle()">
+    @if (listening()) {
+      <span class="absolute inset-1 rounded-[6px] bg-danger/15 animate-breathe motion-reduce:animate-none" aria-hidden="true"></span>
+    }
+    <ui-icon class="relative" name="mic" [size]="16" />
+  </button>
+  @if (listening()) {
+    <span class="sr-only" aria-live="polite">Listening</span>
+  } @else if (speech.error()) {
+    <span class="sr-only" aria-live="polite">{{ speech.error() }}</span>
+  }
+}
