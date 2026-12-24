@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { unifyStarterCalendar } from '../domain/calendar-view';
 import { BLOCK_DEFS } from '../domain/blocks';
 import { readValue } from '../domain/fields';
 import {
@@ -74,7 +75,7 @@ export class PlannerStore {
   async load(): Promise<void> {
     try {
       const saved = await idbGet<PlannerData>(STORAGE_KEY);
-      if (saved && saved.version === 2) this.data.set(saved);
+      if (saved && saved.version === 2) this.data.set(unifyStarterCalendar(saved));
     } catch (error) {
       console.error('Could not read the saved planner', error);
     } finally {

@@ -61,6 +61,10 @@ src/app/
 
 Every component has its own `.ts`, `.html`, `.scss` and `.spec.ts`. Inter is the only font.
 
+## Calendar views
+
+The Calendar tab puts dated planner events and tasks in one calendar, alongside connected Google items. Use the Calendar view menu to switch between Day, Work week (Monday to Friday), Week (Monday to Sunday), and Month. Day can show one to seven days. The hourly views show timed items in their starting hour and put due-date-only and all-day items in the No time row. The original Events and Tasks by day blocks merge when the old default layout opens; their Excel sheets and records stay separate.
+
 ## Google Calendar (read-only)
 
 Your Google Calendar events and Google Tasks with a due date show in every calendar block, next to your own items. Click one to open it in Google.
