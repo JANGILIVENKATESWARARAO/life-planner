@@ -76,9 +76,8 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
       { type: 'checklist', title: 'Overdue', collection: tasks, w: 6, settings: { range: 'overdue', hideDone: true, showAdd: false, pageSize: '5' } },
     ]),
     ...blocksFor('p-calendar', [
-      { type: 'calendar', title: 'Events', collection: events, w: 8 },
+      { type: 'calendar', title: 'Calendar', collection: events, w: 12, settings: { includePlannerTasks: true } },
       { type: 'checklist', title: 'Next up', collection: events, w: 4, settings: { range: 'upcoming', showAdd: true, pageSize: '8' } },
-      { type: 'calendar', title: 'Tasks by day', collection: tasks, w: 12 },
     ]),
     ...blocksFor('p-vision', [
       { type: 'note', title: '2027', w: 12, settings: { text: 'Small steps, every day. Pick one goal and move it forward this week.', size: 'large' } },
