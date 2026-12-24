@@ -21,7 +21,6 @@ import { BlockSettingsComponent } from '../block-settings/block-settings.compone
   imports: [AddBlockComponent, BlockFrameComponent, BlockSettingsComponent, ButtonComponent, CdkDrag, CdkDragPlaceholder, CdkDropList, DialogComponent, EmptyStateComponent, IconComponent, PageDialogComponent],
   templateUrl: './page-view.component.html',
   styleUrl: './page-view.component.scss',
-  providers: [MoneyMask],
   host: { class: '@container/page block', '[class.finance-warning-open]': 'isMoneyPage() && moneyAccess() === "locked"' },
 })
 export class PageViewComponent {
@@ -50,11 +49,15 @@ export class PageViewComponent {
   readonly page = computed(() => this.store.page(this.pageId()));
   readonly blocks = computed(() => this.store.blocks(this.pageId()));
 
-  private readonly mask = inject(MoneyMask);
+  readonly mask = inject(MoneyMask);
 
   constructor() {
-    // On a Money page every amount starts hidden behind its own eye button.
-    effect(() => this.mask.active.set(this.isMoneyPage()));
+    // Navigation hides amounts again, even if the router reuses this component.
+    effect(() => {
+      this.pageId();
+      this.mask.revealed.set(false);
+      this.mask.active.set(this.isMoneyPage());
+    });
     // Leaving a page closes its editor.
     effect(() => {
       this.pageId();
@@ -69,6 +72,13 @@ export class PageViewComponent {
 
   acceptMoneyWarning(): void {
     if (this.isMoneyPage() && this.moneyAccess() === 'locked') this.moneyAccess.set('visible');
+  }
+  toggleMoneyVisibility(): void {
+    this.mask.revealed.update((visible) => !visible);
+  }
+  ngOnDestroy(): void {
+    this.mask.revealed.set(false);
+    this.mask.active.set(false);
   }
   leaveMoneyPage(): void {
     const fallback = this.store.visiblePages().find((page) => page.id !== this.pageId());

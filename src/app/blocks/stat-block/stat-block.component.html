@@ -1,4 +1,4 @@
-<p class="text-[length:clamp(30px,4.2cqi_+_10px,46px)] font-bold leading-none tracking-[-0.035em] tabular-nums">@if (masked()) {<ui-secret [text]="display()" [label]="block().title || 'amount'" (revealedChange)="revealed.set($event)" />} @else {<ng-container>{{ display() }}</ng-container>}</p>
+<p class="text-[length:clamp(30px,4.2cqi_+_10px,46px)] font-bold leading-none tracking-[-0.035em] tabular-nums">@if (masked()) {<ui-secret [text]="display()" [label]="block().title || 'amount'" />} @else {<ng-container>{{ display() }}</ng-container>}</p>
 @if (target()) {
   <ui-progress-bar [value]="percent()" tone="var(--tone, var(--color-primary))" [label]="block().title + ' progress'" />
 }

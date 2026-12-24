@@ -3,6 +3,7 @@ import { CellValue, Field, blankValues } from '../../core/domain/model';
 import { readValue, richTextToPlain } from '../../core/domain/fields';
 import { recordTitle } from '../../core/domain/record-text';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { MoneyMask } from '../money-mask.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { DialogComponent } from '../../ui/dialog/dialog.component';
 import { InputComponent } from '../../ui/input/input.component';
@@ -21,6 +22,7 @@ import { RecordDialogService } from './record-dialog.service';
 export class RecordDialogComponent {
   private readonly store = inject(PlannerStore);
   readonly dialog = inject(RecordDialogService);
+  readonly moneyMask = inject(MoneyMask);
   readonly starList = [1, 2, 3, 4, 5];
 
   readonly collection = computed(() => this.store.collection(this.dialog.state()?.collectionId ?? ''));

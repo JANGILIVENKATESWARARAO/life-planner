@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { chartUnit } from '../../core/domain/chart-adapter';
 import { MEASURES, aggregate } from '../../core/domain/chart-engine';
 import { DATE_RANGES, addDays, addMonths, inRange, monthKey, startOfWeek, todayIso } from '../../core/domain/dates';
@@ -23,7 +23,6 @@ export class StatBlockComponent {
   readonly block = input.required<Block>();
   private readonly today = todayIso();
   private readonly mask = inject(MoneyMask, { optional: true });
-  readonly revealed = signal(false);
 
   readonly collection = computed(() => this.store.collection(this.block().collectionId));
   readonly s = computed(() => this.block().settings);
@@ -39,10 +38,10 @@ export class StatBlockComponent {
   readonly unit = computed(() => chartUnit(this.collection(), this.s()));
   readonly display = computed(() => formatAmount(this.value(), this.unit().unit, this.store.currency(), this.unit().suffix));
   readonly target = computed(() => Number(this.s()['target']) || 0);
-  /** On a Money page, an amount stays hidden until its eye is clicked. */
+  /** Money amounts follow the page-level eye button. */
   readonly masked = computed(() => Boolean(this.mask?.active()) && this.unit().unit === 'money');
   readonly percent = computed(() => (this.target() ? Math.round((this.value() / this.target()) * 100) : 0));
-  readonly caption = computed(() => String(this.s()['caption'] ?? '') || (this.target() ? `${this.percent()}% of ${this.masked() && !this.revealed() ? '••••' : formatAmount(this.target(), this.unit().unit, this.store.currency(), this.unit().suffix)}` : `${this.records().length} ${this.records().length === 1 ? 'item' : 'items'}`));
+  readonly caption = computed(() => String(this.s()['caption'] ?? '') || (this.target() ? `${this.percent()}% of ${this.masked() && !this.mask?.revealed() ? '••••' : formatAmount(this.target(), this.unit().unit, this.store.currency(), this.unit().suffix)}` : `${this.records().length} ${this.records().length === 1 ? 'item' : 'items'}`));
 
   /** Change against last week or last month, for those ranges only. */
   readonly change = computed(() => {

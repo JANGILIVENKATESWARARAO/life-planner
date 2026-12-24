@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { MoneyMask } from '../money-mask.service';
 import { RecordDialogComponent } from './record-dialog.component';
 import { RecordDialogService } from './record-dialog.service';
 
@@ -9,6 +10,24 @@ describe('RecordDialogComponent', () => {
   beforeEach(() => {
     store = TestBed.inject(PlannerStore);
     store.start({ name: 'Test', currency: 'INR', theme: 'light' }, true);
+  });
+
+  it('keeps a money field hidden in the editor until amounts are revealed', () => {
+    const mask = TestBed.inject(MoneyMask);
+    mask.active.set(true);
+    mask.revealed.set(false);
+    const fixture = TestBed.createComponent(RecordDialogComponent);
+    const dialog = TestBed.inject(RecordDialogService);
+    dialog.create('c-expenses', { amount: 5678 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[type="number"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('••••');
+    mask.revealed.set(true);
+    fixture.detectChanges();
+    const amount: HTMLInputElement = fixture.nativeElement.querySelector('input[type="number"]');
+    expect(amount.value).toBe('5678');
+    dialog.close();
+    mask.active.set(false);
   });
 
   it('builds one control per field and saves a new record', () => {

@@ -12,7 +12,7 @@ describe('PageViewComponent', () => {
     store.start({ name: 'Test', currency: 'INR', theme: 'light' }, true);
   });
 
-  it('warns before opening Money, then shows the page with every amount behind its own eye', () => {
+  it('warns before opening Money, then one eye shows and hides all amounts', () => {
     const fixture = TestBed.createComponent(PageViewComponent);
     fixture.componentRef.setInput('pageId', 'p-money');
     fixture.detectChanges();
@@ -27,20 +27,30 @@ describe('PageViewComponent', () => {
     // Amounts are hidden; counts like "3 items" still show.
     expect(element.textContent).not.toMatch(/₹\s?\d/);
     expect(element.querySelectorAll('ui-secret').length).toBeGreaterThan(3);
-    const eye = element.querySelector<HTMLButtonElement>('ui-secret button')!;
+    expect(element.querySelectorAll('ui-secret button').length).toBe(0);
+    expect(element.querySelectorAll('button[aria-label="Show all amounts"]').length).toBe(1);
+    const eye = element.querySelector<HTMLButtonElement>('button[aria-label="Show all amounts"]')!;
     eye.click();
     fixture.detectChanges();
+    expect(element.querySelectorAll('ui-secret .sr-only').length).toBe(0);
     expect(element.textContent).toMatch(/₹\s?\d/);
     eye.click();
     fixture.detectChanges();
     expect(element.textContent).not.toMatch(/₹\s?\d/);
-    // Leaving and coming back asks again.
+    // Leave while revealed: returning must ask again and start hidden.
+    eye.click();
+    fixture.detectChanges();
+    expect(element.textContent).toMatch(/₹\s?\d/);
     fixture.componentRef.setInput('pageId', 'p-today');
     fixture.detectChanges();
     fixture.componentRef.setInput('pageId', 'p-money');
     fixture.detectChanges();
     expect(agree()).toBeTruthy();
     expect(element.querySelector('app-block-frame')).toBeNull();
+    agree()!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('button[aria-label="Show all amounts"]')).not.toBeNull();
+    expect(element.textContent).not.toMatch(/₹\s?\d/);
   });
 
   it('shows amounts normally on other pages', () => {

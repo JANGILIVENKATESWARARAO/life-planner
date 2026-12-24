@@ -1,8 +1,3 @@
-@if (moneyMasked() && collection()) {
-  <div class="-mt-1 mb-2 flex justify-end">
-    <button ui-button type="button" size="sm" variant="ghost" [attr.aria-pressed]="revealed()" (click)="toggleAmounts()"><ui-icon [name]="revealed() ? 'eye-off' : 'eye'" [size]="15" /> {{ revealed() ? 'Hide amounts' : 'Show amounts' }}</button>
-  </div>
-}
 @if (!collection()) {
   <ui-empty-state message="Pick a list for this chart in its settings." />
 } @else if (type() === 'ring') {

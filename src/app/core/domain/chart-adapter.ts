@@ -35,7 +35,7 @@ export interface ChartUnit { unit: 'money' | 'number'; suffix: string; }
 /** What the chart's numbers mean: money, minutes, or a plain count. */
 export function chartUnit(collection: Collection | undefined, settings: Record<string, CellValue>): ChartUnit {
   const valueField = fieldOf(collection, String(settings['valueFieldId'] ?? ''));
-  if (!valueField) return { unit: 'number', suffix: '' };
+  if (!valueField || settings['measure'] === 'count') return { unit: 'number', suffix: '' };
   if (valueField.type === 'money') return { unit: 'money', suffix: '' };
   return { unit: 'number', suffix: /min/i.test(valueField.name) ? 'min' : '' };
 }

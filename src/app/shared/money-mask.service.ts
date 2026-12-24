@@ -1,10 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
-/**
- * Provided by a page. When active, money amounts on that page start hidden and each one
- * has its own eye button. Other numbers (counts, minutes, percentages) still show.
- */
-@Injectable()
+/** Shared with the page and its record dialog. Only monetary amounts are masked. */
+@Injectable({ providedIn: 'root' })
 export class MoneyMask {
   readonly active = signal(false);
+  readonly revealed = signal(false);
 }

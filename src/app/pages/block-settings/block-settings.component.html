@@ -25,7 +25,11 @@
           <ui-textarea [label]="setting.label" [value]="text(setting.key)" [rows]="5" (committed)="set(setting.key, $event)" />
         }
         @case ('number') {
-          <ui-input [label]="setting.label" type="number" [value]="text(setting.key)" [hint]="setting.hint ?? ''" (committed)="setNumber(setting.key, $event)" />
+          @if (hiddenMoneyTarget(setting.key)) {
+            <div class="grid gap-1.5"><span class="text-sm font-medium text-ink-muted">{{ setting.label }}</span><span class="text-ink-muted">••••</span><p class="text-xs text-ink-faint">Close settings and use the page eye to show or edit the target.</p></div>
+          } @else {
+            <ui-input [label]="setting.label" type="number" [value]="text(setting.key)" [hint]="setting.hint ?? ''" (committed)="setNumber(setting.key, $event)" />
+          }
         }
         @case ('palette') {
           <div class="grid gap-2">

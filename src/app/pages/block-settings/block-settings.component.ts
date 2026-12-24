@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { BLOCK_DEFS, Choice, HEIGHT_CHOICES, PALETTE_LABELS, PALETTES, SettingDef, fieldChoices, groupChoices, visibleSettings } from '../../core/domain/blocks';
 import { BLOCK_WIDTHS, CellValue, Field } from '../../core/domain/model';
+import { chartUnit } from '../../core/domain/chart-adapter';
+import { MoneyMask } from '../../shared/money-mask.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { colorAt } from '../../blocks/chart-format';
 import { ButtonComponent } from '../../ui/button/button.component';
@@ -27,7 +29,14 @@ const WIDTH_LABELS: Record<number, string> = { 3: '¼', 4: '⅓', 6: '½', 8: '�
 })
 export class BlockSettingsComponent {
   private readonly store = inject(PlannerStore);
+  private readonly moneyMask = inject(MoneyMask);
   readonly blockId = input.required<string>();
+
+  hiddenMoneyTarget(key: string): boolean {
+    const block = this.block();
+    return key === 'target' && this.moneyMask.active() && !this.moneyMask.revealed()
+      && !!block && chartUnit(this.collection(), block.settings).unit === 'money';
+  }
   readonly closed = output<void>();
 
   readonly block = computed(() => this.store.data()?.blocks.find((b) => b.id === this.blockId()));

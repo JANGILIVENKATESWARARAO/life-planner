@@ -1,31 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { MoneyMask } from '../../shared/money-mask.service';
 import { SecretComponent } from './secret.component';
 
 describe('SecretComponent', () => {
-  it('hides the value until its eye is clicked, then hides it again', () => {
+  it('follows the shared visibility setting without an individual button', () => {
+    const mask = TestBed.inject(MoneyMask);
+    mask.active.set(true);
+    mask.revealed.set(false);
     const fixture = TestBed.createComponent(SecretComponent);
     fixture.componentRef.setInput('text', '₹2,450');
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent).not.toContain('2,450');
-    const eye = element.querySelector('button')!;
-    expect(eye.getAttribute('aria-label')).toBe('Show amount');
-    eye.click();
+    expect(element.querySelector('button')).toBeNull();
+    mask.revealed.set(true);
     fixture.detectChanges();
     expect(element.textContent).toContain('₹2,450');
-    eye.click();
+    mask.revealed.set(false);
     fixture.detectChanges();
     expect(element.textContent).not.toContain('2,450');
-  });
-
-  it('does not open the row it sits in', () => {
-    const fixture = TestBed.createComponent(SecretComponent);
-    fixture.componentRef.setInput('text', '₹1');
-    fixture.detectChanges();
-    let opened = 0;
-    fixture.nativeElement.addEventListener('click', () => opened++);
-    fixture.nativeElement.querySelector('button').click();
-    expect(opened).toBe(0);
   });
 });
