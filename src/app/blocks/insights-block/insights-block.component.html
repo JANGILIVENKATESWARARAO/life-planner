@@ -11,6 +11,45 @@
       <a href="#ins-next" (click)="jump($event, 'ins-next')" class="grid content-center gap-1 rounded-lg border border-line bg-surface p-2 text-center hover:bg-surface-muted focus-visible:outline-focus"><span class="text-2xl font-bold tabular-nums">{{ i.upcoming.length }}</span><span class="text-xs text-ink-muted">Coming up</span></a>
     </div>
   </header>
+  @if (charts(); as c) {
+    <div class="mb-4 grid items-start gap-4 @min-[700px]/insights:grid-cols-2">
+      <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop" aria-labelledby="ins-chart-cat">
+        <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <h2 id="ins-chart-cat" class="flex items-center gap-2.5 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-rose/15 text-rose"><ui-icon name="chart" [size]="17" /></span>Where your money went</h2>
+          <ui-segmented label="Spending period" [choices]="periods" [value]="period()" (valueChange)="setPeriod($event)" />
+        </header>
+        @if (hasData(c.byCategory)) {
+          <app-doughnut-chart [data]="c.byCategory" palette="calm" [unit]="moneyUnit()" [currency]="currency()" />
+        } @else {
+          <p class="py-6 text-center text-ink-muted">No spending {{ periodLabel() }} yet.</p>
+        }
+      </section>
+      <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:40ms]" aria-labelledby="ins-chart-days">
+        <h2 id="ins-chart-days" class="flex items-center gap-2.5 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-teal/15 text-teal"><ui-icon name="wallet" [size]="17" /></span>Spending, last 14 days</h2>
+        @if (hasData(c.dailySpend)) {
+          <app-bar-chart [data]="c.dailySpend" palette="calm" [unit]="moneyUnit()" [currency]="currency()" [height]="220" />
+        } @else {
+          <p class="py-6 text-center text-ink-muted">No spending in the last 14 days.</p>
+        }
+      </section>
+      <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:80ms]" aria-labelledby="ins-chart-tasks">
+        <h2 id="ins-chart-tasks" class="flex items-center gap-2.5 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-sage/15 text-sage"><ui-icon name="check" [size]="17" /></span>To-dos this week</h2>
+        @if (hasData(c.tasksWeek)) {
+          <app-bar-chart [data]="c.tasksWeek" [grouped]="true" palette="calm" unit="number" [currency]="currency()" [height]="220" [showLegend]="true" />
+        } @else {
+          <p class="py-6 text-center text-ink-muted">No dated to-dos in the last 7 days.</p>
+        }
+      </section>
+      <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:120ms]" aria-labelledby="ins-chart-energy">
+        <h2 id="ins-chart-energy" class="flex items-center gap-2.5 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-amber/15 text-amber"><ui-icon name="zap" [size]="17" /></span>Energy, last 14 days</h2>
+        @if (hasData(c.energy)) {
+          <app-line-chart [data]="c.energy" palette="calm" unit="number" [currency]="currency()" [height]="220" />
+        } @else {
+          <p class="py-6 text-center text-ink-muted">Set your energy on Today to see it here.</p>
+        }
+      </section>
+    </div>
+  }
   <div class="grid items-start gap-4 @min-[700px]/insights:grid-cols-2 @min-[1080px]/insights:grid-cols-3">
     <!-- Top 3 expenses -->
     <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop" aria-labelledby="ins-top">

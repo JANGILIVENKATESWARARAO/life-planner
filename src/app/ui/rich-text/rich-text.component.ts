@@ -43,7 +43,7 @@ export const RICH_TEXT_TOOLS: RichTextTool[] = [
  * from the outside with Tailwind arbitrary variants. Colours are theme tokens only.
  */
 export const RICH_TEXT_CONTENT_CLASS = [
-  'min-h-[inherit] max-w-[72ch] text-md leading-[1.65] text-ink outline-none wrap-anywhere',
+  'min-h-[inherit] max-w-[72ch] in-data-wide:max-w-none text-md leading-[1.65] text-ink outline-none wrap-anywhere',
   '[&>*+*]:mt-3',
   '[&_h1]:text-[1.75rem] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_h1]:tracking-[-0.025em]',
   '[&_h2]:text-[1.3rem] [&_h2]:font-[650] [&_h2]:leading-[1.25] [&_h2]:tracking-[-0.015em]',

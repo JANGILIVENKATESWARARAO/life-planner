@@ -1,4 +1,5 @@
 import { addDays, monthKey, startOfWeek } from './dates';
+import { ChartData } from './chart-engine';
 import { formatAmount } from './fields';
 import { Collection, Field, PlannerData, PlannerRecord, firstField, titleField } from './model';
 
@@ -30,6 +31,14 @@ export interface Insights {
   billsDue: InsightItem[];
   diaryStreak: number;
   wroteToday: boolean;
+}
+
+/** Charts for the Insights page. Each one is empty (no series values) when there is nothing to draw. */
+export interface InsightCharts {
+  byCategory: ChartData;
+  dailySpend: ChartData;
+  tasksWeek: ChartData;
+  energy: ChartData;
 }
 
 const INCOME = /income|earn|salary|revenue/i;
@@ -162,4 +171,101 @@ export function buildInsights(data: PlannerData, today: string, period: InsightP
     billsDue: byDate(billsDue).slice(0, 6),
     diaryStreak, wroteToday,
   };
+}
+
+function chart(keys: string[], labels: string[], series: { key: string; label: string; values: number[] }[]): ChartData {
+  const totals = keys.map((_, i) => series.reduce((sum, s) => sum + (s.values[i] ?? 0), 0));
+  const max = Math.max(0, ...series.flatMap((s) => s.values), ...totals);
+  return { keys, labels, series, totals, grandTotal: totals.reduce((a, b) => a + b, 0), max };
+}
+function dayLabel(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+function weekdayLabel(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { weekday: 'short' });
+}
+/** True when a chart has at least one value above zero. */
+export function hasChartData(data: ChartData): boolean {
+  return data.series.some((s) => s.values.some((v) => v > 0));
+}
+
+/**
+ * Spending by category in the chosen period, spending per day for the last 14 days,
+ * to-dos done and still open for the last 7 days, and energy from the daily log for 14 days.
+ */
+export function buildInsightCharts(data: PlannerData, today: string, period: InsightPeriod): InsightCharts {
+  const records = (c: Collection) => data.records.filter((r) => r.collectionId === c.id);
+  const spending = spendingLists(data);
+  const from = periodStart(period, today);
+
+  // Spending by category (largest first, top 6, the rest in "Other").
+  const byCat = new Map<string, number>();
+  for (const c of spending) {
+    const date = firstField(c, 'date');
+    const amount = firstField(c, 'money')!;
+    const category = c.fields.find((f) => f.type === 'select' && /categ|type|kind/i.test(`${f.id} ${f.name}`)) ?? firstField(c, 'select');
+    for (const r of records(c)) {
+      const d = dateOf(r, date);
+      const v = Number(r.values[amount.id]) || 0;
+      if (!d || d < from || d > today || v <= 0) continue;
+      const name = (category ? String(r.values[category.id] ?? '').trim() : '') || c.name;
+      byCat.set(name, (byCat.get(name) ?? 0) + v);
+    }
+  }
+  const sorted = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+  const top = sorted.slice(0, 6);
+  const rest = sorted.slice(6).reduce((sum, [, v]) => sum + v, 0);
+  if (rest > 0) top.push(['Other', rest]);
+  const byCategory = chart(top.map(([k]) => k), top.map(([k]) => k), [{ key: 'spent', label: 'Spent', values: top.map(([, v]) => Math.round(v)) }]);
+
+  // Spending per day, last 14 days.
+  const days14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
+  const perDay = new Map(days14.map((d) => [d, 0]));
+  for (const c of spending) {
+    const date = firstField(c, 'date');
+    const amount = firstField(c, 'money')!;
+    for (const r of records(c)) {
+      const d = dateOf(r, date);
+      if (perDay.has(d)) perDay.set(d, perDay.get(d)! + (Number(r.values[amount.id]) || 0));
+    }
+  }
+  const dailySpend = chart(days14, days14.map(dayLabel), [{ key: 'spent', label: 'Spent', values: days14.map((d) => Math.round(perDay.get(d) ?? 0)) }]);
+
+  // To-dos: done and still open per day, last 7 days.
+  const days7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const done7 = days7.map(() => 0);
+  const open7 = days7.map(() => 0);
+  for (const c of data.collections) {
+    const date = firstField(c, 'date');
+    const check = doneField(c);
+    if (!date || !check || !titleField(c) || firstField(c, 'money') || c.fields.some((f) => f.type === 'richtext')) continue;
+    for (const r of records(c)) {
+      const i = days7.indexOf(dateOf(r, date));
+      if (i < 0) continue;
+      if (r.values[check.id]) done7[i]++;
+      else open7[i]++;
+    }
+  }
+  const tasksWeek = chart(days7, days7.map(weekdayLabel), [
+    { key: 'done', label: 'Done', values: done7 },
+    { key: 'open', label: 'Still open', values: open7 },
+  ]);
+
+  // Energy from the daily log, last 14 days (0 means not logged).
+  const log = data.collections.find((c) => c.id === 'c-daily') ?? data.collections.find((c) => firstField(c, 'date') && c.fields.some((f) => /energy/i.test(`${f.id} ${f.name}`)));
+  const energyField = log?.fields.find((f) => (f.type === 'rating' || f.type === 'number') && /energy/i.test(`${f.id} ${f.name}`));
+  const energyByDay = new Map<string, number>();
+  if (log && energyField) {
+    const date = firstField(log, 'date');
+    for (const r of records(log)) {
+      const d = dateOf(r, date);
+      const v = Number(r.values[energyField.id]) || 0;
+      if (v > 0) energyByDay.set(d, v);
+    }
+  }
+  const energy = chart(days14, days14.map(dayLabel), [{ key: 'energy', label: 'Energy', values: days14.map((d) => energyByDay.get(d) ?? 0) }]);
+
+  return { byCategory, dailySpend, tasksWeek, energy };
 }
