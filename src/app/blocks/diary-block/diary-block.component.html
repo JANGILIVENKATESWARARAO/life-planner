@@ -3,7 +3,7 @@
 } @else if (!fields().date || !fields().entry) {
   <ui-empty-state message="A diary list needs a Date field and a Rich text field. Add them in Settings, Lists." />
 } @else {
-  <div class="grid min-h-[560px] gap-4 @min-[720px]/block:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] @min-[720px]/block:gap-6">
+  <div class="grid min-h-[max(560px,calc(100dvh-11rem))] gap-4 @min-[720px]/block:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] @min-[720px]/block:gap-6">
     <aside class="grid min-w-0 content-start gap-3 @min-[720px]/block:border-r @min-[720px]/block:border-line @min-[720px]/block:pr-5 @max-[720px]/block:data-hidden:hidden" [attr.data-hidden]="editorOpen() || null" aria-label="Diary entries">
       <div class="flex items-center gap-2">
         <h2 class="flex-1 text-lg font-[650] tracking-[-0.015em]">Entries <span class="text-sm font-normal text-ink-faint tabular-nums">{{ days().length }}</span></h2>
@@ -50,7 +50,7 @@
       @if (fields().title) {
         <ui-input size="title" label="Title for this day" [hideLabel]="true" placeholder="A title for the day (optional)" [value]="current()?.title ?? ''" (committed)="setTitle($event)" />
       }
-      <ui-rich-text class="min-h-[380px]" label="Diary entry" placeholder="Dear diary… What happened today? What are you grateful for?" [docKey]="day()" [value]="entryHtml()" (valueChange)="edit($event)" />
+      <ui-rich-text data-wide class="min-h-[max(420px,calc(100dvh-22rem))]" label="Diary entry" placeholder="Dear diary… What happened today? What are you grateful for?" [docKey]="day()" [value]="entryHtml()" (valueChange)="edit($event)" />
       @if (current()) {
         <div class="flex justify-end">
           <button ui-button variant="ghost" size="sm" (click)="remove()"><ui-icon name="trash" [size]="14" /> Delete this day</button>

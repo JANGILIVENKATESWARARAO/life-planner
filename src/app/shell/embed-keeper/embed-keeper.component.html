@@ -1,0 +1,17 @@
+@for (frame of frames(); track frame.url) {
+  <iframe
+    class="fixed z-20 block rounded-md border border-line bg-surface"
+    [class.hidden]="frame.url !== activeUrl() || !box()"
+    [style.top.px]="frame.url === activeUrl() ? box()?.top : null"
+    [style.left.px]="frame.url === activeUrl() ? box()?.left : null"
+    [style.width.px]="frame.url === activeUrl() ? box()?.width : null"
+    [style.height.px]="frame.url === activeUrl() ? box()?.height : null"
+    [src]="frame.src"
+    [title]="frame.url === activeUrl() ? activeTitle() : 'Website loading in the background'"
+    [attr.aria-hidden]="frame.url !== activeUrl() || null"
+    [attr.tabindex]="frame.url === activeUrl() ? null : -1"
+    referrerpolicy="strict-origin-when-cross-origin"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+    allow="clipboard-write; fullscreen"
+  ></iframe>
+}

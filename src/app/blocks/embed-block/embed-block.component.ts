@@ -1,5 +1,5 @@
-import { Component, computed, inject, input } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { Component, ElementRef, OnDestroy, computed, effect, inject, input, viewChild } from '@angular/core';
+import { EmbedKeeperService } from '../../shell/embed-keeper/embed-keeper.service';
 import { Block } from '../../core/domain/model';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -22,7 +22,11 @@ export function safeEmbedUrl(raw: unknown): string {
 
 const HEIGHTS: Record<string, string> = { screen: 'calc(100dvh - 13rem)', tall: '900px', medium: '600px' };
 
-/** Shows another website inside the page, for example your own Hydra app. */
+/**
+ * Shows another website inside the page, for example your own Hydra app.
+ * The live frame is kept loaded by the app (see EmbedKeeperService) and drawn over this placeholder,
+ * so switching back to the page is instant.
+ */
 @Component({
   selector: 'app-embed-block',
   imports: [EmptyStateComponent, IconComponent],
@@ -30,13 +34,24 @@ const HEIGHTS: Record<string, string> = { screen: 'calc(100dvh - 13rem)', tall: 
   styleUrl: './embed-block.component.scss',
   host: { class: 'block' },
 })
-export class EmbedBlockComponent {
-  private readonly sanitizer = inject(DomSanitizer);
+export class EmbedBlockComponent implements OnDestroy {
+  private readonly keeper = inject(EmbedKeeperService);
+  private readonly slot = viewChild<ElementRef<HTMLElement>>('slot');
   readonly block = input.required<Block>();
 
   readonly url = computed(() => safeEmbedUrl(this.block().settings['url']));
   readonly host = computed(() => (this.url() ? new URL(this.url()).host : ''));
-  /** Safe to trust: the address was checked by safeEmbedUrl just above. */
-  readonly frameUrl = computed<SafeResourceUrl | null>(() => (this.url() ? this.sanitizer.bypassSecurityTrustResourceUrl(this.url()) : null));
   readonly height = computed(() => HEIGHTS[String(this.block().settings['height'] ?? 'screen')] ?? HEIGHTS['screen']);
+
+  constructor() {
+    effect(() => {
+      const el = this.slot()?.nativeElement;
+      const url = this.url();
+      if (el && url) this.keeper.show({ url, el, title: `Website: ${this.host()}` });
+    });
+  }
+  ngOnDestroy(): void {
+    const el = this.slot()?.nativeElement;
+    if (el) this.keeper.hide(el);
+  }
 }

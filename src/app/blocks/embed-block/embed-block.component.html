@@ -1,20 +1,13 @@
-@if (frameUrl(); as src) {
+@if (url()) {
   <div class="grid gap-2">
     <div class="flex items-center gap-2 text-sm text-ink-muted">
       <ui-icon name="globe" [size]="14" />
       <span class="min-w-0 flex-1 truncate">{{ host() }}</span>
       <a class="inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium text-ink-muted no-underline transition-colors duration-150 hover:bg-surface-muted hover:text-ink" [href]="url()" target="_blank" rel="noopener noreferrer">Open in a new tab <ui-icon name="link" [size]="13" /></a>
     </div>
-    <iframe
-      class="block w-full min-h-[480px] rounded-md border border-line bg-surface"
-      [style.height]="height()"
-      [src]="src"
-      [title]="'Website: ' + host()"
-      loading="lazy"
-      referrerpolicy="strict-origin-when-cross-origin"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
-      allow="clipboard-write; fullscreen"
-    ></iframe>
+    <div #slot class="relative grid min-h-[480px] place-items-center overflow-hidden rounded-md border border-line bg-surface-muted" [style.height]="height()" aria-hidden="true">
+      <span class="flex items-center gap-2 text-sm text-ink-muted"><span class="size-2 rounded-full bg-ink-faint animate-blink"></span> Loading {{ host() }}…</span>
+    </div>
     <p class="text-xs text-ink-faint">Blank? Some sites block being shown inside other sites. Use "Open in a new tab".</p>
   </div>
 } @else {

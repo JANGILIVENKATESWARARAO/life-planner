@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { EmbedKeeperService } from '../../shell/embed-keeper/embed-keeper.service';
 import { EmbedBlockComponent, safeEmbedUrl } from './embed-block.component';
 
 describe('EmbedBlockComponent', () => {
@@ -20,8 +21,11 @@ describe('EmbedBlockComponent', () => {
     const fixture = TestBed.createComponent(EmbedBlockComponent);
     fixture.componentRef.setInput('block', store.blocks('p-hydra')[0]);
     fixture.detectChanges();
-    const frame: HTMLIFrameElement = fixture.nativeElement.querySelector('iframe');
-    expect(frame.src).toBe('https://jangilihydraa.netlify.app/');
-    expect(frame.getAttribute('sandbox')).toContain('allow-scripts');
+    const keeper = TestBed.inject(EmbedKeeperService);
+    expect(keeper.active()?.url).toBe('https://jangilihydraa.netlify.app/');
+    expect(keeper.kept()).toContain('https://jangilihydraa.netlify.app/');
+    fixture.destroy();
+    expect(keeper.active()).toBeNull();
+    expect(keeper.kept()).toContain('https://jangilihydraa.netlify.app/');
   });
 });

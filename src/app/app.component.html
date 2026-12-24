@@ -11,6 +11,7 @@
     <app-side-nav (quickAdd)="quickAdd.set(true)" (newPage)="newPage.set(true)" />
     <main class="w-full min-w-0 max-w-full px-[clamp(16px,3vw,40px)] pb-16 pt-8 max-nav:pl-[max(0.875rem,env(safe-area-inset-left))] max-nav:pr-[max(0.875rem,env(safe-area-inset-right))] max-nav:pb-[calc(5.5rem_+_env(safe-area-inset-bottom))] max-nav:pt-[max(1.25rem,env(safe-area-inset-top))]"><router-outlet /></main>
   </div>
+  <app-embed-keeper />
   <app-record-dialog />
   @if (newPage()) {
     <app-page-dialog (closed)="newPage.set(false)" />
