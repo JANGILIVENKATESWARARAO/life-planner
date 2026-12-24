@@ -38,7 +38,24 @@
     </aside>
 
     <section class="grid min-w-0 content-start gap-2 @max-[720px]/block:data-hidden:hidden" [attr.data-hidden]="!editorOpen() || null" aria-label="Note">
-      @if (current(); as note) {
+      @if (creating()) {
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-semibold">New note</h2>
+          <div class="flex items-center gap-2">
+            <button ui-button variant="ghost" size="sm" (click)="cancelNew()">Cancel</button>
+            <button ui-button variant="primary" size="sm" [disabled]="!canSaveNew()" (click)="saveNew()">Save note</button>
+          </div>
+        </div>
+        @if (newOverLimit()) {
+          <p class="text-sm text-danger" role="alert">This note is too long for one Excel cell (32,767 characters). Please split it into two notes.</p>
+        } @else {
+          <p class="text-sm text-ink-muted">Add a title or write something to save this note.</p>
+        }
+        @if (fields().title) {
+          <ui-input size="title" label="Note title" [hideLabel]="true" placeholder="Untitled note" [value]="newTitle()" (valueChange)="newTitle.set($event)" />
+        }
+        <ui-rich-text class="min-h-[420px]" label="Note" placeholder="Start writing." [value]="newContent()" (valueChange)="newContent.set($event)" />
+      } @else if (current(); as note) {
         <div class="flex items-center gap-1">
           <button ui-button variant="ghost" size="sm" class="@min-[720px]/block:hidden" (click)="back()"><ui-icon name="left" [size]="16" /> All notes</button>
           <span class="flex-1 truncate px-1 text-xs text-ink-faint">Edited {{ date(note.updated) || 'just now' }}</span>

@@ -26,10 +26,29 @@ describe('NotebookBlockComponent', () => {
     expect(notebook.notes()[0].preview).toContain('Write anything here');
   });
 
+  it('does not create notes with only whitespace or empty formatting', () => {
+    const notebook = create().componentInstance;
+    const count = store.records('c-notes').length;
+    notebook.newNote();
+    notebook.newTitle.set('  ');
+    notebook.newContent.set('<p>&nbsp;<br></p>');
+    expect(notebook.canSaveNew()).toBe(false);
+    notebook.saveNew();
+    notebook.cancelNew();
+    expect(store.records('c-notes').length).toBe(count);
+    notebook.newNote();
+    notebook.newContent.set('<p>Body without a title</p>');
+    notebook.saveNew();
+    expect(store.records('c-notes').length).toBe(count + 1);
+    expect(notebook.content()).toBe('<p>Body without a title</p>');
+  });
+
   it('saves typing a moment later and stamps the date', () => {
     vi.useFakeTimers();
     const notebook = create().componentInstance;
     notebook.newNote();
+    notebook.newTitle.set('Shopping');
+    notebook.saveNew();
     const id = notebook.current()!.record.id;
     notebook.edit('<p>Buy <strong>milk</strong></p>');
     expect(store.records('c-notes').find((r) => r.id === id)?.values['content']).toBe('');

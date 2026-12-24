@@ -1,7 +1,8 @@
 import { Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { todayIso } from '../../core/domain/dates';
 import { richTextToPlain } from '../../core/domain/fields';
-import { Block, PlannerRecord, firstField } from '../../core/domain/model';
+import { Block, CellValue, PlannerRecord, firstField } from '../../core/domain/model';
+import { newRecordError } from '../../core/domain/record-validation';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
@@ -48,6 +49,21 @@ export class NotebookBlockComponent implements OnDestroy {
   readonly selectedId = signal('');
   /** Phones: the editor is open instead of the list. */
   readonly editorOpen = signal(false);
+  readonly creating = signal(false);
+  readonly newTitle = signal('');
+  readonly newContent = signal('');
+  private readonly newValues = computed(() => {
+    const { title, content } = this.fields();
+    const values: Record<string, CellValue> = {};
+    if (title) values[title.id] = this.newTitle().trim();
+    if (content) values[content.id] = this.newContent();
+    return values;
+  });
+  readonly newOverLimit = computed(() => this.newContent().length > EXCEL_CELL_LIMIT);
+  readonly canSaveNew = computed(() => {
+    const collection = this.collection();
+    return !!collection && !newRecordError(collection, this.newValues()) && !this.newOverLimit();
+  });
   /** Size of the note being edited, as it will be saved. */
   readonly size = signal(0);
 
@@ -108,6 +124,7 @@ export class NotebookBlockComponent implements OnDestroy {
 
   open(id: string): void {
     this.flush();
+    this.creating.set(false);
     this.selectedId.set(id);
     this.editorOpen.set(true);
   }
@@ -117,14 +134,28 @@ export class NotebookBlockComponent implements OnDestroy {
   }
 
   newNote(): void {
-    const c = this.collection();
-    const f = this.fields();
-    if (!c) return;
+    if (!this.collection() || !this.fields().content) return;
     this.flush();
     this.search.set('');
-    const values: Record<string, string> = {};
-    if (f.updated) values[f.updated.id] = todayIso();
-    this.open(this.store.addRecord(c.id, values));
+    this.creating.set(true);
+    this.editorOpen.set(true);
+  }
+
+  cancelNew(): void {
+    this.newTitle.set('');
+    this.newContent.set('');
+    this.creating.set(false);
+    this.editorOpen.set(false);
+  }
+
+  saveNew(): void {
+    const collection = this.collection();
+    if (!collection || !this.creating() || !this.canSaveNew()) return;
+    const id = this.store.addRecord(collection.id, { ...this.newValues(), ...this.stamp() });
+    if (id) {
+      this.cancelNew();
+      this.open(id);
+    }
   }
 
   rename(title: string): void {
