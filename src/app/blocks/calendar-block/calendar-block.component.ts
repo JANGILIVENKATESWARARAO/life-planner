@@ -6,6 +6,7 @@ import { CALENDAR_VIEWS, CalendarView, calendarDates, shiftCalendar } from '../.
 import { Block, PlannerRecord, fieldOf, firstField } from '../../core/domain/model';
 import { ShownGoogleItem, timeLabel } from '../../core/google/google-calendar';
 import { GoogleCalendarService } from '../../core/google/google-calendar.service';
+import { MicrosoftCalendarService } from '../../core/microsoft/microsoft-calendar.service';
 import { recordTitle } from '../../core/domain/record-text';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
@@ -27,6 +28,7 @@ export interface DayEntry {
   kind: 'task' | 'event';
   record?: PlannerRecord;
   google?: ShownGoogleItem;
+  microsoft?: ShownGoogleItem;
 }
 
 /** One calendar for planner records and read-only Google items. */
@@ -42,6 +44,7 @@ export class CalendarBlockComponent {
   private readonly dialog = inject(RecordDialogService);
   private readonly router = inject(Router);
   readonly google = inject(GoogleCalendarService);
+  readonly microsoft = inject(MicrosoftCalendarService);
   readonly block = input.required<Block>();
   readonly today = todayIso();
   readonly selected = signal(this.today);
@@ -97,6 +100,14 @@ export class CalendarBlockComponent {
         }
       });
     }
+    const months = this.monthForDate();
+    const outlook = new Map([...new Set(months.values())].map((month) => [month, this.microsoft.byDay(month)]));
+    months.forEach((month, day) => {
+      for (const item of outlook.get(month)?.get(day) ?? []) {
+        append(day, { key: `m:${item.id}`, title: item.title, tone: `var(--color-${item.tone})`,
+          done: item.done, microsoft: item, time: item.allDay || item.start !== day ? '' : item.time, source: item.source, kind: item.kind });
+      }
+    });
     map.forEach((entries) => entries.sort((a, b) => a.time.localeCompare(b.time) || a.title.localeCompare(b.title)));
     return map;
   });
@@ -129,6 +140,11 @@ export class CalendarBlockComponent {
       this.google.version();
       if (ready) untracked(() => { for (const month of months) void this.google.load(month); });
     });
+    effect(() => {
+      const months = new Set(this.monthForDate().values());
+      this.microsoft.version();
+      untracked(() => { for (const month of months) this.microsoft.load(month); });
+    });
   }
 
   setView(value: string): void {
@@ -156,11 +172,14 @@ export class CalendarBlockComponent {
     this.selected.set(range.includes(date) ? date : range[0]);
   }
   when(entry: DayEntry, day: string): string {
-    if (entry.google) return timeLabel(entry.google, day);
+    if (entry.google || entry.microsoft) return timeLabel((entry.google || entry.microsoft)!, day);
     return formatTime12(entry.time) || (entry.kind === 'task' ? 'Due' : 'All day');
   }
   setUpGoogle(): void {
     void this.router.navigate(['/settings'], { queryParams: { section: 'google' } });
+  }
+  setUpMicrosoft(): void {
+    void this.router.navigate(['/settings'], { queryParams: { section: 'microsoft' } });
   }
   open(record: PlannerRecord): void {
     this.dialog.edit(record.collectionId, record.id);

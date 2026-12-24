@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { PageDialogComponent } from '../../shell/page-dialog/page-dialog.component';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -15,7 +16,7 @@ import { BlockSettingsComponent } from '../block-settings/block-settings.compone
  */
 @Component({
   selector: 'app-page-view',
-  imports: [AddBlockComponent, BlockFrameComponent, BlockSettingsComponent, ButtonComponent, CdkDrag, CdkDragPlaceholder, CdkDropList, EmptyStateComponent, IconComponent],
+  imports: [AddBlockComponent, BlockFrameComponent, BlockSettingsComponent, ButtonComponent, CdkDrag, CdkDragPlaceholder, CdkDropList, EmptyStateComponent, IconComponent, PageDialogComponent],
   templateUrl: './page-view.component.html',
   styleUrl: './page-view.component.scss',
   host: { class: '@container/page block' },
@@ -29,6 +30,7 @@ export class PageViewComponent {
   readonly editing = signal(false);
   readonly panel = signal<'none' | 'add' | 'settings'>('none');
   readonly selectedBlock = signal('');
+  readonly iconDialog = signal(false);
 
   readonly page = computed(() => this.store.page(this.pageId()));
   readonly blocks = computed(() => this.store.blocks(this.pageId()));
@@ -39,6 +41,7 @@ export class PageViewComponent {
       this.pageId();
       this.editing.set(false);
       this.panel.set('none');
+      this.iconDialog.set(false);
     });
     effect(() => {
       if (this.store.loaded() && this.store.data() && !this.page()) void this.router.navigate(['/p', this.store.visiblePages()[0]?.id ?? 'p-today']);

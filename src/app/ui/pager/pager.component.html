@@ -1,16 +1,16 @@
 @if (pages() > 1) {
   <nav class="mt-3 flex flex-wrap items-center justify-between gap-2" aria-label="Pages">
     <span class="text-sm tabular-nums text-ink-muted">{{ from() }} to {{ to() }} of {{ total() }}</span>
-    <div class="flex items-center gap-0.5">
-      <button type="button" class="inline-grid h-8 min-w-8 place-items-center rounded-full bg-transparent px-2 text-sm text-ink-muted transition-colors duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:cursor-default disabled:opacity-35" aria-label="Previous page" [disabled]="page() <= 1" (click)="pageChange.emit(page() - 1)"><ui-icon name="left" [size]="16" /></button>
+    <div class="flex flex-wrap items-center gap-0.5">
+      <button type="button" class="inline-grid h-8 min-w-8 max-nav:h-11 max-nav:min-w-11 place-items-center rounded-full bg-transparent px-2 text-sm text-ink-muted transition-colors duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:cursor-default disabled:opacity-35" aria-label="Previous page" [disabled]="page() <= 1" (click)="pageChange.emit(page() - 1)"><ui-icon name="left" [size]="16" /></button>
       @for (n of list(); track $index) {
         @if (n === 0) {
           <span class="px-1 text-ink-faint" aria-hidden="true">…</span>
         } @else {
-          <button type="button" class="inline-grid h-8 min-w-8 place-items-center rounded-full bg-transparent px-2 text-sm text-ink-muted transition-colors duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:cursor-default disabled:opacity-35 tabular-nums aria-[current=page]:bg-primary aria-[current=page]:text-on-primary" [attr.aria-current]="n === page() ? 'page' : null" (click)="pageChange.emit(n)">{{ n }}</button>
+          <button type="button" class="inline-grid h-8 min-w-8 max-nav:h-11 max-nav:min-w-11 place-items-center rounded-full bg-transparent px-2 text-sm text-ink-muted transition-colors duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:cursor-default disabled:opacity-35 tabular-nums aria-[current=page]:bg-primary aria-[current=page]:text-on-primary" [attr.aria-current]="n === page() ? 'page' : null" (click)="pageChange.emit(n)">{{ n }}</button>
         }
       }
-      <button type="button" class="inline-grid h-8 min-w-8 place-items-center rounded-full bg-transparent px-2 text-sm text-ink-muted transition-colors duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:cursor-default disabled:opacity-35" aria-label="Next page" [disabled]="page() >= pages()" (click)="pageChange.emit(page() + 1)"><ui-icon name="right" [size]="16" /></button>
+      <button type="button" class="inline-grid h-8 min-w-8 max-nav:h-11 max-nav:min-w-11 place-items-center rounded-full bg-transparent px-2 text-sm text-ink-muted transition-colors duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:cursor-default disabled:opacity-35" aria-label="Next page" [disabled]="page() >= pages()" (click)="pageChange.emit(page() + 1)"><ui-icon name="right" [size]="16" /></button>
     </div>
   </nav>
 }

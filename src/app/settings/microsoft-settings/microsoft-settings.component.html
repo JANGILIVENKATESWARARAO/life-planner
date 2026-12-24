@@ -1,0 +1,52 @@
+<header class="grid gap-1">
+  <h2 class="text-xl font-semibold">Microsoft 365 calendars</h2>
+  <p class="text-base text-ink-muted">Connect each work account separately. The default Outlook calendar for each account appears in your planner, alongside Google and planner items.</p>
+</header>
+<p class="rounded-sm bg-surface-muted p-3 text-base text-ink-muted">Read-only. Your events are loaded into this tab, not written to Excel. Company approval may be required.</p>
+@if (microsoft.storageMessage()) {
+  <p class="rounded-sm bg-danger-soft p-3 text-base text-ink" role="alert">{{ microsoft.storageMessage() }}</p>
+}
+@for (account of microsoft.connections(); track account.id; let index = $index) {
+  <section class="grid gap-3 rounded-md border border-line p-4" [attr.aria-label]="account.label || 'Microsoft account ' + (index + 1)">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="grid gap-0.5">
+        <h3 class="text-md font-semibold">{{ account.label || 'Microsoft account ' + (index + 1) }}</h3>
+        @if (account.username) { <p class="text-sm text-ink-muted">{{ account.username }}</p> }
+        <p class="text-sm text-ink-muted" role="status">{{ microsoft.status(account.id).message || (microsoft.status(account.id).state === 'on' ? 'Connected' : 'Not connected') }}</p>
+      </div>
+      <ui-toggle label="Show calendar" [checked]="account.enabled" (checkedChange)="microsoft.update(account.id, { enabled: $event })" />
+    </div>
+    <ui-input label="Account label" placeholder="e.g. eDynamix" [value]="account.label" (committed)="microsoft.update(account.id, { label: $event })" />
+    <ui-input label="Microsoft application (client) ID" placeholder="00000000-0000-0000-0000-000000000000" [value]="account.clientId" (committed)="microsoft.update(account.id, { clientId: $event })" />
+    <ui-input label="Tenant" hint="Use organizations for a multitenant app, or enter your company tenant ID." [value]="account.tenant" (committed)="microsoft.update(account.id, { tenant: $event })" />
+    <div class="grid gap-2">
+      <span class="text-sm font-medium text-ink-muted">Calendar colour</span>
+      <div class="flex flex-wrap gap-1.5" role="radiogroup" [attr.aria-label]="'Colour for ' + (account.label || 'Microsoft account ' + (index + 1))">
+        @for (tone of tones; track tone) {
+          <button type="button" role="radio" class="size-5 rounded-full p-0 transition-transform duration-150 ease-spring hover:scale-110 aria-checked:ring-2 aria-checked:ring-ink aria-checked:ring-offset-2 aria-checked:ring-offset-surface" [attr.aria-checked]="account.tone === tone" [attr.aria-label]="tone" [style.background]="toneOf(tone)" (click)="microsoft.update(account.id, { tone: tone })"></button>
+        }
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      @if (microsoft.status(account.id).state === 'on') {
+        <button ui-button (click)="microsoft.refresh()"><ui-icon name="undo" [size]="16" /> Refresh</button>
+        <button ui-button variant="ghost" (click)="microsoft.disconnect(account.id)">Disconnect</button>
+      } @else {
+        <button ui-button variant="primary" [disabled]="microsoft.connecting()" (click)="microsoft.connect(account.id)">{{ microsoft.status(account.id).state === 'connecting' ? 'Connecting…' : 'Sign in with Microsoft' }}</button>
+      }
+      <button ui-button variant="ghost" [disabled]="microsoft.connecting()" (click)="microsoft.remove(account.id)">Remove</button>
+    </div>
+  </section>
+}
+<button ui-button [disabled]="!microsoft.readyState()" (click)="microsoft.add()"><ui-icon name="plus" [size]="16" /> Add Microsoft account</button>
+<details class="text-base text-ink-muted">
+  <summary class="cursor-pointer font-medium text-ink">Microsoft 365 setup</summary>
+  <ol class="mt-3 grid list-decimal gap-2 pl-5">
+    <li>Ask your IT administrator whether this planner is allowed to access your work calendar.</li>
+    <li>In Microsoft Entra, register a single-page application (SPA). For accounts in two organisations, use a multitenant app if both organisations allow it; otherwise use a separate approved registration and tenant for each.</li>
+    <li>Add the delegated Microsoft Graph permission <code>Calendars.ReadBasic</code>. Your organisation may require administrator approval.</li>
+    <li>Under Authentication, add this exact SPA redirect URI (including the path): <code class="block select-all rounded-xs bg-surface-muted px-2 py-1 text-sm text-ink">{{ microsoft.redirectUri }}</code> Also add each local or Netlify test/production URL you use, ending in <code>/msal-bridge</code>.</li>
+    <li>Paste the Application (client) ID and tenant above. No client secret is needed. Sign in to each account separately and check the displayed email.</li>
+  </ol>
+  <p class="mt-3">Disconnect clears this planner's session cache for that account; it does not revoke Microsoft permissions or sign you out of other apps. You can revoke app access in your Microsoft account or ask your administrator.</p>
+</details>

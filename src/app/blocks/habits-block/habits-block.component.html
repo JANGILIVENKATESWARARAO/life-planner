@@ -5,7 +5,8 @@
     <button type="button" class="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-surface-muted" aria-label="Next week" (click)="shift(1)"><ui-icon name="right" [size]="16" /></button>
   </div>
   @if (rows().length) {
-    <div class="grid gap-1.5" role="table" [attr.aria-label]="block().title">
+    <div class="overflow-x-auto overscroll-x-contain pb-1" role="region" aria-label="Scrollable habit grid" tabindex="0">
+    <div class="grid min-w-[23rem] gap-1.5" role="table" [attr.aria-label]="block().title">
       <div class="grid grid-cols-[minmax(96px,1.6fr)_repeat(7,minmax(26px,1fr))_40px] items-center gap-1.5" role="row">
         <span role="columnheader"><span class="sr-only">Habit</span></span>
         @for (day of days(); track day.date) {
@@ -24,6 +25,7 @@
           <span role="cell" class="text-right text-sm tabular-nums text-ink-muted">{{ row.count }}/7</span>
         </div>
       }
+    </div>
     </div>
   } @else {
     <ui-empty-state [message]="'Add habits as choices of the ' + field.name + ' field in Settings.'" />

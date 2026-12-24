@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CellValue, Field, blankValues } from '../../core/domain/model';
-import { readValue } from '../../core/domain/fields';
+import { readValue, richTextToPlain } from '../../core/domain/fields';
 import { recordTitle } from '../../core/domain/record-text';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { ButtonComponent } from '../../ui/button/button.component';
@@ -58,6 +58,9 @@ export class RecordDialogComponent {
   }
   text(field: Field): string {
     return String(this.valueOf(field) ?? '');
+  }
+  plain(field: Field): string {
+    return richTextToPlain(this.text(field));
   }
 
   set(field: Field, raw: unknown): void {

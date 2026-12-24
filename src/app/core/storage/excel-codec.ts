@@ -1,4 +1,4 @@
-import { unifyStarterCalendar } from '../domain/calendar-view';
+import { upgradePlanner } from '../domain/templates';
 import type { WorkBook, WorkSheet } from 'xlsx';
 import { BLOCK_HEIGHTS, BLOCK_TYPES, BLOCK_WIDTHS, Block, CellValue, Collection, FIELD_TYPES, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, TONES, createId, pick } from '../domain/model';
 import { normalizeName, readValue } from '../domain/fields';
@@ -135,7 +135,7 @@ export function decodeWorkbook(X: XlsxLib, workbook: WorkBook, fallbackProfile: 
     });
   });
 
-  return { data: unifyStarterCalendar({ version: 2, profile, collections: collections.map(({ sheet: _sheet, ...c }) => c), records, pages, blocks }), notes };
+  return { data: upgradePlanner({ version: 2, profile, collections: collections.map(({ sheet: _sheet, ...c }) => c), records, pages, blocks }), notes };
 }
 
 /** Any workbook: each sheet becomes a collection, column types are guessed, and a page shows them as tables. */

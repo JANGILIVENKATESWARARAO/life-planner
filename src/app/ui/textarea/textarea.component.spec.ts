@@ -14,4 +14,18 @@ describe('TextareaComponent', () => {
     box.dispatchEvent(new Event('change'));
     expect(text).toBe('Small steps');
   });
+
+  it('sends on Enter and keeps Shift+Enter for a new line', () => {
+    const fixture = TestBed.createComponent(TextareaComponent);
+    fixture.componentRef.setInput('submitOnEnter', true);
+    fixture.detectChanges();
+    const sent: string[] = [];
+    fixture.componentInstance.submitted.subscribe((v) => sent.push(v));
+    const box: HTMLTextAreaElement = fixture.nativeElement.querySelector('textarea');
+    box.value = 'Hello';
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true }));
+    expect(sent).toEqual([]);
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(sent).toEqual(['Hello']);
+  });
 });

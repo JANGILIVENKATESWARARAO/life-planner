@@ -1,12 +1,11 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { unifyStarterCalendar } from '../domain/calendar-view';
 import { BLOCK_DEFS } from '../domain/blocks';
 import { readValue } from '../domain/fields';
 import {
   Block, BlockType, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, TONES,
   blankValues, byOrder, createId,
 } from '../domain/model';
-import { addTemplate, starterPlanner } from '../domain/templates';
+import { addTemplate, starterPlanner, upgradePlanner } from '../domain/templates';
 import { todayIso } from '../domain/dates';
 import { idbGet, idbSet } from './idb';
 
@@ -75,7 +74,7 @@ export class PlannerStore {
   async load(): Promise<void> {
     try {
       const saved = await idbGet<PlannerData>(STORAGE_KEY);
-      if (saved && saved.version === 2) this.data.set(unifyStarterCalendar(saved));
+      if (saved && saved.version === 2) this.data.set(upgradePlanner(saved));
     } catch (error) {
       console.error('Could not read the saved planner', error);
     } finally {
@@ -147,8 +146,8 @@ export class PlannerStore {
 
   /* ---------------- Pages ---------------- */
 
-  addPage(title: string): string {
-    const page: Page = { id: createId('p'), title: title.trim() || 'New page', icon: 'list', locked: false, hidden: false, order: this.pages().length };
+  addPage(title: string, icon = 'list'): string {
+    const page: Page = { id: createId('p'), title: title.trim() || 'New page', icon: icon || 'list', locked: false, hidden: false, order: this.pages().length };
     this.commit((d) => ({ ...d, pages: [...d.pages, page] }));
     return page.id;
   }

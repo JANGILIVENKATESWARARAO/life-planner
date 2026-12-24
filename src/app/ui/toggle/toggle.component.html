@@ -1,4 +1,4 @@
-<button type="button" role="switch" class="group flex w-full items-center gap-3 bg-transparent py-1.5 text-left text-base text-ink" [attr.aria-checked]="checked()" (click)="checkedChange.emit(!checked())">
+<button type="button" role="switch" class="group flex w-full max-nav:min-h-11 items-center gap-3 bg-transparent py-1.5 text-left text-base text-ink" [attr.aria-checked]="checked()" (click)="checkedChange.emit(!checked())">
   <span class="relative h-[22px] w-[38px] flex-none rounded-full bg-track transition-colors duration-200 group-aria-checked:bg-primary">
     <span class="absolute left-[3px] top-[3px] size-4 rounded-full bg-surface shadow-card transition-transform duration-[260ms] ease-spring group-aria-checked:translate-x-4 group-aria-checked:bg-on-primary"></span>
   </span>

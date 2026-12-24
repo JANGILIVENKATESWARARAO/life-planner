@@ -1,12 +1,15 @@
 <label class="text-sm font-medium text-ink-muted" [for]="id" [class.sr-only]="hideLabel()">{{ label() }}</label>
 <input
-  class="w-full min-h-10 rounded-sm border border-line bg-surface text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-drop px-3 placeholder:text-ink-faint"
+  class="w-full min-w-0 min-h-10 max-nav:min-h-11 max-nav:text-lg rounded-sm border border-line bg-surface text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-drop px-3 placeholder:text-ink-faint data-[size=title]:min-h-12 data-[size=title]:border-transparent data-[size=title]:bg-transparent data-[size=title]:px-1 data-[size=title]:text-[length:clamp(22px,2.2vw,28px)] data-[size=title]:font-bold data-[size=title]:tracking-[-0.025em] data-[size=title]:hover:border-line"
   [id]="id"
   [type]="type()"
   [value]="value()"
   [placeholder]="placeholder()"
   [attr.autofocus]="autofocus() ? '' : null"
   [attr.inputmode]="type() === 'number' ? 'decimal' : null"
+  [attr.autocomplete]="type() === 'password' ? 'off' : null"
+  [attr.spellcheck]="type() === 'password' ? 'false' : null"
+  [attr.data-size]="size()"
   [attr.aria-describedby]="hint() ? id + '-hint' : null"
   (input)="onInput($event)"
   (change)="onCommit($event)"

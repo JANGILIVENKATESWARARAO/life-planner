@@ -10,12 +10,27 @@ describe('SideNavComponent', () => {
     TestBed.inject(PlannerStore).start({ name: 'Test', currency: 'INR', theme: 'light' }, false);
   });
 
-  it('lists the visible pages in order and adds a new page', () => {
+  it('lists the visible pages in order and asks for a new page', () => {
     const fixture = TestBed.createComponent(SideNavComponent);
     fixture.detectChanges();
     const labels = [...fixture.nativeElement.querySelectorAll('ul a > span')].map((e: Element) => e.textContent?.trim());
-    expect(labels).toEqual(['Today', 'Calendar', 'Vision Board', 'Money', 'Fitness']);
-    fixture.componentInstance.newPage();
-    expect(TestBed.inject(PlannerStore).pages().length).toBe(6);
+    expect(labels).toEqual(['Today', 'Calendar', 'Vision Board', 'Notebook', 'Assistant', 'Money', 'Fitness']);
+    let asked = 0;
+    fixture.componentInstance.newPage.subscribe(() => asked++);
+    (fixture.nativeElement.querySelector('ul + button') as HTMLButtonElement).click();
+    expect(asked).toBe(1);
+  });
+
+  it('collapses to icons and remembers it', () => {
+    localStorage.clear();
+    const fixture = TestBed.createComponent(SideNavComponent);
+    fixture.detectChanges();
+    const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('button[aria-label="Collapse menu"]');
+    toggle.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.hasAttribute('data-collapsed')).toBe(true);
+    expect(fixture.nativeElement.querySelector('button[aria-label="Expand menu"]')).toBeTruthy();
+    expect(localStorage.getItem('life-planner-nav-collapsed')).toBe('1');
+    (fixture.nativeElement.querySelector('button[aria-label="Expand menu"]') as HTMLButtonElement).click();
   });
 });

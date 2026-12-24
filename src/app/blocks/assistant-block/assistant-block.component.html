@@ -1,0 +1,131 @@
+@if (!assistant.loaded()) {
+  <p class="py-10 text-center text-base text-ink-muted">Loading…</p>
+} @else if (!assistant.ready() || showSetup()) {
+  <section class="mx-auto grid w-full max-w-[560px] gap-5 py-4 animate-rise" aria-label="Set up the assistant">
+    <div class="grid justify-items-center gap-3 text-center">
+      <span class="grid size-14 place-items-center rounded-lg bg-surface-muted text-ink animate-breathe"><ui-icon name="bot" [size]="28" /></span>
+      <h2 class="text-[length:clamp(22px,2.2vw,28px)] font-bold tracking-[-0.025em]">Ask anything</h2>
+      <p class="max-w-[44ch] text-base text-ink-muted">Pick a free AI service and paste its key. It takes about a minute. Groq is the easiest: sign in, create a key, paste it here.</p>
+    </div>
+    <div class="rounded-md border border-line p-4 max-nav:p-3"><app-assistant-settings [compact]="true" /></div>
+    @if (assistant.ready()) {
+      <div class="flex justify-center"><button ui-button variant="primary" (click)="showSetup.set(false)"><ui-icon name="chat" [size]="16" /> Start chatting</button></div>
+    }
+  </section>
+} @else {
+  <section class="grid h-[min(78dvh,860px)] min-h-[420px] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 max-nav:h-[calc(100dvh_-_13rem)]" aria-label="Assistant chat">
+    <header class="flex flex-wrap items-center gap-2 border-b border-line pb-3">
+      <span class="inline-flex min-w-0 items-center gap-2 rounded-full bg-surface-muted px-3 py-1.5 text-sm text-ink-muted">
+        <span class="size-2 flex-none rounded-full bg-success" [class.animate-blink]="assistant.busy()" aria-hidden="true"></span>
+        <span class="min-w-0 truncate">{{ serviceLabel() }} · {{ assistant.model() }}</span>
+      </span>
+      <span class="flex-1"></span>
+      <ui-toggle label="Read my planner" [checked]="assistant.settings().includePlanner" (checkedChange)="assistant.updateSettings({ includePlanner: $event })" />
+      <button ui-button size="icon" variant="ghost" aria-label="Assistant settings" title="Assistant settings" (click)="showSetup.set(true)"><ui-icon name="gear" [size]="16" /></button>
+      <button ui-button size="icon" variant="ghost" aria-label="Clear the chat" title="Clear the chat" [disabled]="!assistant.messages().length" (click)="assistant.clear()"><ui-icon name="trash" [size]="16" /></button>
+    </header>
+
+    <div #scroller class="min-h-0 overflow-y-auto overscroll-contain pr-1" role="log" aria-live="polite" aria-label="Messages">
+      @if (!assistant.messages().length) {
+        <div class="grid h-full content-center justify-items-center gap-5 py-6 text-center">
+          <span class="grid size-14 place-items-center rounded-lg bg-surface-muted animate-breathe"><ui-icon name="sparkle" [size]="26" /></span>
+          <div class="grid gap-1">
+            <p class="text-lg font-semibold">What can I help with?</p>
+            <p class="max-w-[48ch] text-sm text-ink-muted">
+              I can create notes, add tasks and events, and mark things done.
+              @if (assistant.settings().includePlanner) { I can also see your lists. } @else { Turn on "Read my planner" so I can answer about your tasks. }
+            </p>
+          </div>
+          <div class="grid w-full max-w-[560px] grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
+            @for (prompt of suggestions; track prompt; let i = $index) {
+              <button type="button" class="rounded-md border border-line bg-surface px-3.5 py-3 text-left text-base text-ink-muted shadow-card transition-[background-color,color,scale,border-color] duration-150 hover:border-line-strong hover:text-ink active:scale-97 animate-rise" [style.animation-delay.ms]="i * 40" (click)="send(prompt)">{{ prompt }}</button>
+            }
+          </div>
+        </div>
+      } @else {
+        <ol class="grid gap-4 py-1">
+          @for (message of assistant.messages(); track message.id; let last = $last) {
+            @if (message.role === 'user') {
+              <li class="grid justify-items-end gap-1 animate-rise">
+                <p class="max-w-[min(80%,640px)] whitespace-pre-wrap rounded-lg rounded-br-xs bg-primary px-4 py-2.5 text-base text-on-primary wrap-anywhere">{{ message.text }}</p>
+                <span class="text-2xs text-ink-faint tabular-nums">{{ time(message.at) }}</span>
+              </li>
+            } @else {
+              <li class="flex gap-3 animate-rise">
+                <span class="grid size-8 flex-none place-items-center rounded-full bg-surface-muted text-ink-muted" aria-hidden="true"><ui-icon name="bot" [size]="16" /></span>
+                <div class="grid min-w-0 max-w-[min(100%,720px)] gap-2">
+                  @if (message.error) {
+                    <div class="grid justify-items-start gap-2 rounded-md bg-danger-soft px-3.5 py-2.5 text-base text-danger" role="alert">
+                      <p>{{ message.text }}</p>
+                      @if (last && lastIsError()) {
+                        <div class="flex flex-wrap gap-2">
+                          <button ui-button size="sm" (click)="assistant.retry()"><ui-icon name="undo" [size]="14" /> Try again</button>
+                          <button ui-button size="sm" variant="ghost" (click)="showSetup.set(true)">Check settings</button>
+                        </div>
+                      }
+                    </div>
+                  } @else if (message.text || message.actions?.length) {
+                    @if (message.text) {
+                      <app-markdown-view [text]="message.text" />
+                    }
+                    @if (message.actions?.length) {
+                      <ul class="grid gap-1.5" aria-label="Changes made in your planner">
+                        @for (result of message.actions; track $index; let i = $index) {
+                          <li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border px-3 py-2 text-sm animate-pop" [class]="result.ok ? 'border-line bg-surface-muted' : 'border-danger/40 bg-danger-soft text-danger'" [style.animation-delay.ms]="i * 40">
+                            <span class="grid size-6 flex-none place-items-center rounded-full" [class]="result.ok && !result.undone ? 'bg-success text-on-primary' : 'bg-surface text-ink-faint'" aria-hidden="true">
+                              <ui-icon [name]="!result.ok ? 'close' : result.undone ? 'undo' : result.kind === 'note' ? 'notebook' : 'check'" [size]="13" />
+                            </span>
+                            <span class="min-w-0 flex-1 wrap-anywhere" [class.line-through]="result.undone" [class.text-ink-faint]="result.undone">{{ result.ok ? result.label : 'Not done: ' + result.label }}</span>
+                            @if (result.ok && !result.undone) {
+                              <span class="flex gap-1">
+                                @if (assistant.exists(result)) {
+                                  <button ui-button size="sm" variant="ghost" (click)="openResult(result)">{{ openLabel(result) }}</button>
+                                }
+                                <button ui-button size="sm" variant="ghost" (click)="assistant.undoAction(message.id, i)"><ui-icon name="undo" [size]="14" /> Undo</button>
+                              </span>
+                            } @else if (result.undone) {
+                              <span class="text-xs text-ink-faint">Undone</span>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    }
+                  } @else {
+                    <span class="flex h-6 items-center gap-1" aria-label="Thinking">
+                      <i class="block size-1.5 rounded-full bg-ink-faint animate-blink"></i>
+                      <i class="block size-1.5 rounded-full bg-ink-faint animate-blink [animation-delay:150ms]"></i>
+                      <i class="block size-1.5 rounded-full bg-ink-faint animate-blink [animation-delay:300ms]"></i>
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          }
+        </ol>
+      }
+    </div>
+
+    <form class="grid gap-1.5" (submit)="$event.preventDefault(); send()">
+      <div class="flex items-end gap-2 rounded-lg border border-line bg-surface p-1.5 pl-1 shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-focus focus-within:ring-3 focus-within:ring-drop">
+        <ui-textarea
+          class="flex-1 [&_textarea]:border-transparent [&_textarea]:bg-transparent [&_textarea]:focus-visible:ring-0 [&_textarea]:focus-visible:border-transparent"
+          label="Your question"
+          [hideLabel]="true"
+          [rows]="1"
+          [autoGrow]="true"
+          [submitOnEnter]="true"
+          placeholder="Ask about your day, your money, your goals…"
+          [value]="draft()"
+          (valueChange)="draft.set($event)"
+          (submitted)="send($event)"
+        />
+        @if (assistant.busy()) {
+          <button ui-button type="button" size="icon" aria-label="Stop the answer" title="Stop" (click)="assistant.stop()"><ui-icon name="stop" [size]="16" /></button>
+        } @else {
+          <button ui-button type="submit" size="icon" variant="primary" aria-label="Send" title="Send (Enter)" [disabled]="!draft().trim()"><ui-icon name="send" [size]="16" /></button>
+        }
+      </div>
+      <p class="px-1 text-2xs text-ink-faint">AI answers can be wrong. Check anything important. <a class="underline underline-offset-2 hover:text-ink" routerLink="/settings" [queryParams]="{ section: 'assistant' }">Assistant settings</a></p>
+    </form>
+  </section>
+}

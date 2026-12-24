@@ -146,6 +146,14 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     settings: [{ key: 'text', label: 'Text', kind: 'textarea' }, { key: 'size', label: 'Text size', kind: 'select', choices: [{ value: 'body', label: 'Normal' }, { value: 'large', label: 'Large' }] }],
     defaults: () => ({ text: 'Write anything here.', size: 'body' }),
   },
+  notebook: {
+    type: 'notebook', label: 'Notebook', description: 'Notes with headings, lists, checklists and links.',
+    icon: 'notebook', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
+  },
+  assistant: {
+    type: 'assistant', label: 'Assistant', description: 'Chat with an AI model of your choice. It can read your planner if you allow it.',
+    icon: 'bot', needsCollection: false, defaultWidth: 12, settings: [], defaults: () => ({}),
+  },
 };
 
 export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today'];

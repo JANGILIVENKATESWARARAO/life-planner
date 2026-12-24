@@ -24,6 +24,13 @@
             @case ('time') { <ui-input [label]="field.name" type="time" [value]="text(field)" (committed)="set(field, $event)" /> }
             @case ('number') { <ui-input [label]="field.name" type="number" [value]="text(field)" (committed)="set(field, $event)" /> }
             @case ('money') { <ui-input [label]="field.name" type="number" [value]="text(field)" (committed)="set(field, $event)" /> }
+            @case ('richtext') {
+              <div class="grid gap-1.5">
+                <span class="text-sm font-medium text-ink-muted">{{ field.name }}</span>
+                <p class="line-clamp-4 rounded-sm bg-surface-muted px-3 py-2.5 text-base text-ink-muted">{{ plain(field) || 'Empty' }}</p>
+                <p class="text-xs text-ink-faint">Rich text is edited on the Notebook page.</p>
+              </div>
+            }
             @case ('url') { <ui-input [label]="field.name" type="url" placeholder="https://" [value]="text(field)" (committed)="set(field, $event)" /> }
             @default { <ui-input [label]="field.name" [value]="text(field)" (committed)="set(field, $event)" /> }
           }

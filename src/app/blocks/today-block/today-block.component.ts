@@ -32,10 +32,13 @@ export class TodayBlockComponent {
     return dayStones(this.store.collections(), (id) => this.store.records(id), blocks, this.today);
   });
   readonly percent = computed(() => dayPercent(this.stones()));
-  /** Smallest stone on top: widths step down from the base. */
+  /**
+   * A real cairn: the smallest stone on top, the biggest at the base. The top stone is the first list in
+   * the legend, so they read in the same order. Upper stones sit in front of the ones below them.
+   */
   readonly cairn = computed(() => {
     const list = this.stones();
     const n = list.length;
-    return list.map((s, i) => ({ ...s, width: 54 + (i * 46) / Math.max(1, n - 1), tilt: [-2, 1.5, -1, 2, -1.5, 1][i % 6], delay: i * -0.7 })).reverse();
+    return list.map((s, i) => ({ ...s, width: 54 + (i * 46) / Math.max(1, n - 1), tilt: [-2, 1.5, -1, 2, -1.5, 1][i % 6], delay: i * -0.7, layer: n - i }));
   });
 }

@@ -2,6 +2,7 @@ import { Component, ElementRef, afterNextRender, computed, inject, output, signa
 import { todayIso } from '../../core/domain/dates';
 import { parseQuickAdd } from '../../core/domain/quick-add';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { ButtonComponent } from '../../ui/button/button.component';
 import { DialogComponent } from '../../ui/dialog/dialog.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { SelectComponent } from '../../ui/select/select.component';
@@ -14,7 +15,7 @@ const EXAMPLES = ['spent 450 food', 'yoga 30 min', 'call mom tomorrow 5pm', 'mee
  */
 @Component({
   selector: 'app-quick-add',
-  imports: [DialogComponent, IconComponent, SelectComponent],
+  imports: [ButtonComponent, DialogComponent, IconComponent, SelectComponent],
   templateUrl: './quick-add.component.html',
   styleUrl: './quick-add.component.scss',
   host: { class: 'contents' },
@@ -39,7 +40,9 @@ export class QuickAddComponent {
   readonly tone = computed(() => `var(--color-${this.parsed()?.collection.tone ?? 'sage'})`);
 
   constructor() {
-    afterNextRender(() => this.box()?.nativeElement.focus());
+    afterNextRender(() => {
+      if (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches) this.box()?.nativeElement.focus();
+    });
   }
 
   onInput(event: Event): void {

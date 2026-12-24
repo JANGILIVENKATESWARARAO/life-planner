@@ -1,0 +1,56 @@
+@if (!compact()) {
+  <div class="grid gap-1">
+    <h2 class="text-xl font-[650] tracking-[-0.015em]">Assistant</h2>
+    <p class="text-base text-ink-muted">Ask questions in a chat. It uses a free AI service with your own key. Your key and chat stay in this browser and are never saved to Excel.</p>
+  </div>
+}
+
+<ui-select label="AI service" [value]="assistant.settings().provider" [choices]="providerChoices" (valueChange)="setProvider($event)" />
+
+<div class="flex gap-3 rounded-md bg-surface-muted p-3.5">
+  <ui-icon name="sparkle" [size]="18" />
+  <div class="grid min-w-0 gap-2">
+    <p class="text-base text-ink-muted">{{ assistant.provider().freeNote }}</p>
+    @if (assistant.provider().keyUrl) {
+      <div><a ui-button size="sm" [href]="assistant.provider().keyUrl" target="_blank" rel="noopener noreferrer"><ui-icon name="key" [size]="14" /> Get a free key</a></div>
+    }
+  </div>
+</div>
+
+@if (assistant.provider().needsKey) {
+  <ui-input
+    label="API key"
+    type="password"
+    placeholder="Paste your key here"
+    [value]="key()"
+    [hint]="'Saved only in this browser. It is sent only to ' + assistant.provider().label.replace(' (recommended)', '') + '.'"
+    (committed)="assistant.setKey($event)"
+  />
+} @else {
+  <ui-input label="Server address" type="url" placeholder="http://localhost:11434/v1" [value]="assistant.settings().baseUrl" hint="Leave empty for Ollama on this computer." (committed)="assistant.updateSettings({ baseUrl: $event })" />
+}
+
+<div class="grid gap-2">
+  <div class="flex flex-wrap items-end gap-2">
+    @if (hasList()) {
+      <ui-select class="min-w-[min(100%,240px)] flex-1" label="Model" [value]="assistant.model()" [choices]="modelChoices()" (valueChange)="assistant.setModel($event)" />
+    } @else {
+      <ui-input class="min-w-[min(100%,240px)] flex-1" label="Model" [value]="assistant.model()" (committed)="assistant.setModel($event)" />
+    }
+    <button ui-button [disabled]="loadingModels() || !assistant.ready()" (click)="loadModels()"><ui-icon name="download" [size]="16" /> {{ loadingModels() ? 'Loading…' : 'Load models' }}</button>
+  </div>
+  @if (modelNote()) {
+    <p class="text-sm text-ink-muted" role="status">{{ modelNote() }}</p>
+  }
+</div>
+
+<div class="grid gap-1.5">
+  <ui-toggle label="Let the assistant read my planner" [checked]="assistant.settings().includePlanner" (checkedChange)="assistant.updateSettings({ includePlanner: $event })" />
+  <p class="text-sm text-ink-muted">When on, your pending and overdue items and a short copy of your lists are sent with each question, so it can answer about your plans. Off by default. The names of your lists and fields are always sent, so the assistant can create notes and items for you.</p>
+</div>
+
+@if (!compact() && key()) {
+  <div class="border-t border-line pt-4">
+    <button ui-button variant="danger" (click)="assistant.setKey('')">Remove the key from this browser</button>
+  </div>
+}

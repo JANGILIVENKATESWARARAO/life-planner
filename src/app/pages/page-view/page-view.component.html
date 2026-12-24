@@ -1,13 +1,20 @@
 @if (page(); as p) {
   <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex min-w-0 items-center gap-3">
+    @if (editing()) {
+      <button type="button" class="grid size-11 flex-none place-items-center rounded-md border border-dashed border-line-strong bg-surface text-ink transition-[background-color,border-color,scale] duration-150 hover:border-focus hover:bg-surface-muted active:scale-95" aria-label="Change page icon" title="Change page icon" (click)="iconDialog.set(true)"><ui-icon [name]="p.icon" [size]="22" /></button>
+    } @else {
+      <span class="grid size-11 flex-none place-items-center rounded-md bg-surface text-ink-muted shadow-card max-nav:size-10" aria-hidden="true"><ui-icon [name]="p.icon" [size]="22" /></span>
+    }
     <h1
-      class="rounded-sm text-[length:clamp(28px,3.4vw,40px)] font-bold leading-[1.1] tracking-[-0.035em] outline-offset-4 [&[contenteditable]]:-mx-1.5 [&[contenteditable]]:cursor-text [&[contenteditable]]:px-1.5 [&[contenteditable]]:outline-[1.5px] [&[contenteditable]]:outline-dashed [&[contenteditable]]:outline-line-strong [&[contenteditable]]:focus:outline-solid [&[contenteditable]]:focus:outline-focus"
+      class="min-w-0 wrap-anywhere rounded-sm text-[length:clamp(28px,3.4vw,40px)] font-bold leading-[1.1] tracking-[-0.035em] outline-offset-4 [&[contenteditable]]:-mx-1.5 [&[contenteditable]]:cursor-text [&[contenteditable]]:px-1.5 [&[contenteditable]]:outline-[1.5px] [&[contenteditable]]:outline-dashed [&[contenteditable]]:outline-line-strong [&[contenteditable]]:focus:outline-solid [&[contenteditable]]:focus:outline-focus"
       [attr.contenteditable]="editing() ? 'plaintext-only' : null"
       [attr.aria-label]="editing() ? 'Page title, click to rename' : null"
       [attr.role]="editing() ? 'textbox' : null"
       (blur)="rename($event)"
       (keydown.enter)="blurOnEnter($event)"
     >{{ p.title }}</h1>
+    </div>
     <div class="flex flex-wrap gap-2">
       @if (editing()) {
         <button ui-button (click)="panel.set('add')"><ui-icon name="plus" [size]="16" /> Add block</button>
@@ -21,7 +28,7 @@
     </div>
   </header>
   @if (editing()) {
-    <p class="-mt-2 mb-4 flex flex-wrap items-center gap-1 text-sm text-ink-muted">Drag <ui-icon name="grip" [size]="14" /> to move a block. Pull its right edge to resize. <ui-icon name="gear" [size]="14" /> opens its settings.</p>
+    <p class="-mt-2 mb-4 flex flex-wrap items-center gap-1 text-sm text-ink-muted">Drag <ui-icon name="grip" [size]="14" /> to move a block. <span class="hidden @min-[680px]/page:inline">Pull its right edge to resize.</span> <ui-icon name="gear" [size]="14" /> opens its settings.</p>
   }
 
   @if (blocks().length) {
@@ -37,7 +44,7 @@
           (duplicate)="duplicateBlock(block.id)"
           (remove)="removeBlock(block.id)"
         >
-          <div *cdkDragPlaceholder class="col-span-(--span) min-h-[120px] rounded-lg border-2 border-dashed border-focus bg-drop" [style.--span]="block.w"></div>
+          <div *cdkDragPlaceholder class="col-span-full @min-[680px]/page:col-span-[max(6,var(--span))] @min-[1000px]/page:col-span-(--span) min-h-[120px] rounded-lg border-2 border-dashed border-focus bg-drop" [style.--span]="block.w"></div>
         </app-block-frame>
       }
     </div>
@@ -50,5 +57,9 @@
   @switch (panel()) {
     @case ('add') { <app-add-block [pageId]="p.id" (closed)="panel.set('none')" (added)="onAdded($event)" /> }
     @case ('settings') { <app-block-settings [blockId]="selectedBlock()" (closed)="panel.set('none')" /> }
+  }
+
+  @if (iconDialog()) {
+    <app-page-dialog [pageId]="p.id" (closed)="iconDialog.set(false)" />
   }
 }

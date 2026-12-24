@@ -1,0 +1,66 @@
+@if (!collection()) {
+  <ui-empty-state message="Pick a list for this notebook in the block settings." />
+} @else if (!fields().content) {
+  <ui-empty-state message="This list has no rich text field yet. Add a field of type &quot;Rich text (notebook)&quot; in Settings, Lists." />
+} @else {
+  <div class="grid min-h-[560px] gap-4 @min-[720px]/block:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] @min-[720px]/block:gap-6">
+    <aside class="grid min-w-0 content-start gap-3 @min-[720px]/block:border-r @min-[720px]/block:border-line @min-[720px]/block:pr-5 @max-[720px]/block:data-hidden:hidden" [attr.data-hidden]="editorOpen() || null" aria-label="Notes">
+      <div class="flex items-center gap-2">
+        <h2 class="flex-1 text-lg font-[650] tracking-[-0.015em]">Notes <span class="text-sm font-normal text-ink-faint tabular-nums">{{ notes().length }}</span></h2>
+        <button ui-button variant="primary" size="sm" (click)="newNote()"><ui-icon name="plus" [size]="14" /> New note</button>
+      </div>
+      @if (notes().length > 4) {
+        <ui-input type="search" label="Search notes" [hideLabel]="true" placeholder="Search notes" [value]="search()" (valueChange)="search.set($event)" />
+      }
+      <ul class="grid gap-1">
+        @for (note of shown(); track note.record.id; let i = $index) {
+          <li class="animate-rise" [style.animation-delay.ms]="i < 10 ? i * 30 : 0">
+            <button
+              type="button"
+              class="group/note grid w-full gap-0.5 rounded-md px-3 py-2.5 text-left transition-[background-color,box-shadow,scale] duration-150 hover:bg-surface-muted active:scale-[0.98] aria-[current=true]:bg-surface-muted aria-[current=true]:shadow-card"
+              [attr.aria-current]="note.record.id === current()?.record?.id"
+              (click)="open(note.record.id)"
+            >
+              <span class="flex min-w-0 items-center gap-1.5">
+                @if (note.pinned) {
+                  <ui-icon class="text-amber" name="star" [size]="13" />
+                }
+                <span class="min-w-0 flex-1 truncate font-semibold" [class.text-ink-faint]="!note.title">{{ label(note) }}</span>
+                <span class="flex-none text-2xs text-ink-faint tabular-nums">{{ date(note.updated) }}</span>
+              </span>
+              <span class="line-clamp-2 text-sm text-ink-muted">{{ note.preview || 'Empty note' }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="px-3 py-6 text-center text-sm text-ink-muted">{{ search() ? 'No notes match your search.' : 'No notes yet. Start your first one.' }}</li>
+        }
+      </ul>
+    </aside>
+
+    <section class="grid min-w-0 content-start gap-2 @max-[720px]/block:data-hidden:hidden" [attr.data-hidden]="!editorOpen() || null" aria-label="Note">
+      @if (current(); as note) {
+        <div class="flex items-center gap-1">
+          <button ui-button variant="ghost" size="sm" class="@min-[720px]/block:hidden" (click)="back()"><ui-icon name="left" [size]="16" /> All notes</button>
+          <span class="flex-1 truncate px-1 text-xs text-ink-faint">Edited {{ date(note.updated) || 'just now' }}</span>
+          @if (fields().pinned) {
+            <button ui-button variant="ghost" size="icon" [attr.aria-label]="note.pinned ? 'Unpin note' : 'Pin note to the top'" [attr.title]="note.pinned ? 'Unpin' : 'Pin to the top'" [attr.aria-pressed]="note.pinned" (click)="togglePin()"><ui-icon [class.text-amber]="note.pinned" name="star" [size]="16" /></button>
+          }
+          <button ui-button variant="ghost" size="icon" aria-label="Delete note" title="Delete note" (click)="remove()"><ui-icon name="trash" [size]="16" /></button>
+        </div>
+        @if (fields().title) {
+          <ui-input size="title" label="Note title" [hideLabel]="true" placeholder="Untitled note" [value]="note.title" (committed)="rename($event)" />
+        }
+        <ui-rich-text class="min-h-[420px]" label="Note" placeholder="Start writing. Use the toolbar for headings, lists and checklists." [docKey]="note.record.id" [value]="content()" (valueChange)="edit($event)" />
+        @if (overLimit()) {
+          <p class="rounded-sm bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">This note is too long for one Excel cell (32,767 characters). Excel may cut off the end. Please split it into two notes.</p>
+        } @else if (nearLimit()) {
+          <p class="rounded-sm bg-surface-muted px-3 py-2 text-sm text-ink-muted" role="status">This note is getting long. Excel keeps up to 32,767 characters in one cell, so think about starting a new note soon.</p>
+        }
+      } @else {
+        <ui-empty-state message="Your notebook is empty. Write your first note.">
+          <button ui-button variant="primary" (click)="newNote()"><ui-icon name="plus" [size]="16" /> New note</button>
+        </ui-empty-state>
+      }
+    </section>
+  </div>
+}

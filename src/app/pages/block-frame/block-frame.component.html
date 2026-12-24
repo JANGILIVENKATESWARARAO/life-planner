@@ -1,4 +1,4 @@
-<article class="@container/block relative h-full rounded-lg bg-surface p-5 shadow-card outline-[1.5px] outline-offset-0 outline-dashed outline-transparent transition-[box-shadow,outline-color] duration-200 group-[.editing]/frame:outline-line-strong group-[.resizing]/frame:outline-2 group-[.resizing]/frame:outline-solid group-[.resizing]/frame:outline-focus group-[.selected]/frame:outline-2 group-[.selected]/frame:outline-solid group-[.selected]/frame:outline-focus data-bare:bg-transparent data-bare:px-1 data-bare:py-2 data-bare:shadow-none" [attr.data-bare]="(chromeless() && !editing()) || null" [style.min-height.px]="minHeight()">
+<article class="@container/block relative h-full rounded-lg bg-surface p-5 max-nav:p-3.5 shadow-card outline-[1.5px] outline-offset-0 outline-dashed outline-transparent transition-[box-shadow,outline-color] duration-200 group-[.editing]/frame:outline-line-strong group-[.resizing]/frame:outline-2 group-[.resizing]/frame:outline-solid group-[.resizing]/frame:outline-focus group-[.selected]/frame:outline-2 group-[.selected]/frame:outline-solid group-[.selected]/frame:outline-focus data-bare:bg-transparent data-bare:px-1 data-bare:py-2 data-bare:shadow-none" [attr.data-bare]="(chromeless() && !editing()) || null" [style.min-height.px]="minHeight()">
   @if (editing()) {
     <div role="toolbar" [attr.aria-label]="label() + ' block tools'" class="-mx-2 -mt-2 mb-2.5 flex items-center gap-0.5 rounded-md bg-surface-muted p-1">
       <button type="button" class="grid size-[30px] place-items-center rounded-[8px] text-ink-muted cursor-grab hover:bg-surface hover:text-ink active:cursor-grabbing" cdkDragHandle [attr.aria-label]="'Move ' + (block().title || label())"><ui-icon name="grip" [size]="16" /></button>
@@ -10,10 +10,10 @@
     </div>
   }
   @if (block().title && !chromeless()) {
-    <header class="mb-3.5 flex items-baseline justify-between gap-3">
-      <h3 class="text-[17px] font-[650] tracking-[-0.015em]">{{ block().title }}</h3>
+    <header class="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <h3 class="min-w-0 wrap-anywhere text-[17px] font-[650] tracking-[-0.015em]">{{ block().title }}</h3>
       @if (collection(); as list) {
-        <span class="whitespace-nowrap text-xs text-ink-faint">{{ list.name }}</span>
+        <span class="min-w-0 wrap-anywhere text-xs text-ink-faint">{{ list.name }}</span>
       }
     </header>
   }
@@ -21,7 +21,7 @@
   @if (editing()) {
     <button
       type="button"
-      class="group/edge absolute -right-[7px] bottom-4 top-4 w-3.5 cursor-ew-resize touch-none p-0"
+      class="group/edge hidden @min-[680px]/page:block absolute -right-[7px] bottom-4 top-4 w-3.5 cursor-ew-resize touch-none p-0"
       role="slider"
       aria-label="Block width"
       aria-valuemin="3"

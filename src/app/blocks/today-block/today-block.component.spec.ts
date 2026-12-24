@@ -18,6 +18,10 @@ describe('TodayBlockComponent', () => {
     expect(fixture.componentInstance.greeting()).toContain('Jangili');
     const labels = fixture.componentInstance.stones().map((s) => s.label);
     expect(labels).toEqual(expect.arrayContaining(['Tasks', 'Schedule', 'Habit log', 'Water', 'Workouts']));
-    expect(fixture.nativeElement.querySelectorAll('.stone').length).toBe(labels.length);
+    const stones = [...fixture.nativeElement.querySelectorAll('.stone')] as HTMLElement[];
+    expect(stones.length).toBe(labels.length);
+    // Smallest on top, biggest at the base.
+    const widths = stones.map((s) => parseFloat(s.style.width));
+    expect(widths).toEqual([...widths].sort((a, b) => a - b));
   });
 });

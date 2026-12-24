@@ -1,0 +1,36 @@
+<div class="sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-0.5 rounded-md bg-surface-muted p-1" role="toolbar" [attr.aria-label]="label() + ' formatting'">
+  @for (tool of tools; track tool.id) {
+    @if (tool.group) {
+      <span class="mx-1 h-5 w-px bg-line" aria-hidden="true"></span>
+    }
+    <button
+      type="button"
+      class="grid h-8 min-w-8 place-items-center rounded-[8px] px-1.5 text-sm font-bold text-ink-muted transition-[background-color,color,scale] duration-150 hover:bg-surface hover:text-ink active:scale-90 aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-card disabled:pointer-events-none disabled:opacity-40 max-nav:h-10 max-nav:min-w-10"
+      [attr.aria-label]="tool.label"
+      [attr.title]="tooltip(tool)"
+      [attr.aria-pressed]="tool.id === 'undo' || tool.id === 'redo' ? null : isOn(tool.id)"
+      [disabled]="isDisabled(tool.id)"
+      (mousedown)="$event.preventDefault()"
+      (click)="run(tool.id)"
+    >
+      @if (tool.text) {
+        <span class="tabular-nums">{{ tool.text }}</span>
+      } @else {
+        <ui-icon [name]="tool.icon" [size]="16" />
+      }
+    </button>
+  }
+</div>
+
+@if (linkOpen()) {
+  <div class="flex flex-wrap items-end gap-2 rounded-md border border-line bg-surface p-2.5 shadow-pop animate-pop">
+    <ui-input class="min-w-[min(100%,220px)] flex-1" label="Link address" type="url" placeholder="https://example.com" [value]="linkValue()" [autofocus]="true" (valueChange)="linkValue.set($event)" (keydown.enter)="$event.preventDefault(); applyLink(linkValue())" (keydown.escape)="$event.stopPropagation(); closeLink()" />
+    <button ui-button variant="primary" size="sm" (click)="applyLink(linkValue())">Apply</button>
+    @if (active()['link']) {
+      <button ui-button variant="ghost" size="sm" (click)="removeLink()">Remove link</button>
+    }
+    <button ui-button variant="ghost" size="sm" (click)="closeLink()">Cancel</button>
+  </div>
+}
+
+<div #editorHost class="min-h-[inherit] cursor-text rounded-sm px-1 py-2" (click)="$event.target === $event.currentTarget && focus()"></div>

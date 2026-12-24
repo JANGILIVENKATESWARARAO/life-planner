@@ -1,25 +1,25 @@
 import { Component, inject, output } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { IconComponent } from '../../ui/icon/icon.component';
+import { LayoutService } from '../layout.service';
 import { SyncStatusComponent } from '../sync-status/sync-status.component';
 
-/** Your pages, quick add and settings. A sidebar on wide screens, a bottom bar on phones. */
+/**
+ * Your pages, quick add and settings. A sidebar on wide screens (it can collapse to icons),
+ * a bottom bar on phones. "New page" asks the app to open the page dialog.
+ */
 @Component({
   selector: 'app-side-nav',
   imports: [IconComponent, RouterLink, RouterLinkActive, SyncStatusComponent],
   templateUrl: './side-nav.component.html',
   styleUrl: './side-nav.component.scss',
-  host: { class: 'block' },
+  host: { class: 'group/nav block min-w-0', '[attr.data-collapsed]': 'layout.navCollapsed() || null' },
 })
 export class SideNavComponent {
   readonly store = inject(PlannerStore);
-  private readonly router = inject(Router);
+  readonly layout = inject(LayoutService);
   readonly quickAdd = output<void>();
+  readonly newPage = output<void>();
   readonly isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
-
-  newPage(): void {
-    const id = this.store.addPage('New page');
-    void this.router.navigate(['/p', id]);
-  }
 }

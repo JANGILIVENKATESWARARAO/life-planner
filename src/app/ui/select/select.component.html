@@ -1,6 +1,6 @@
 <label class="text-sm font-medium text-ink-muted" [for]="id" [class.sr-only]="hideLabel()">{{ label() }}</label>
 <div class="relative">
-  <select class="w-full min-h-10 rounded-sm border border-line bg-surface text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-drop cursor-pointer appearance-none pl-3 pr-9" [id]="id" (change)="onChange($event)">
+  <select class="w-full min-w-0 min-h-10 max-nav:min-h-11 max-nav:text-lg rounded-sm border border-line bg-surface text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-drop cursor-pointer appearance-none pl-3 pr-9" [id]="id" (change)="onChange($event)">
     @for (choice of choices(); track choice.value) {
       <option [value]="choice.value" [selected]="choice.value === value()">{{ choice.label }}</option>
     }

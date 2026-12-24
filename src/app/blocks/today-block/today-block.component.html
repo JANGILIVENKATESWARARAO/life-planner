@@ -6,7 +6,7 @@
   </div>
   <div class="relative mx-auto flex w-[min(240px,100%)] flex-col items-center pb-2.5" role="img" [attr.aria-label]="'Today is ' + percent() + '% done'">
     @for (stone of cairn(); track stone.label) {
-      <span class="stone" [class.full]="stone.percent >= 100" [style.width.%]="stone.width" [style.--tone]="'var(--color-' + stone.tone + ')'" [style.--fill]="stone.percent" [style.--tilt]="stone.tilt + 'deg'" [style.animation-delay.s]="stone.delay"></span>
+      <span class="stone" [class.full]="stone.percent >= 100" [style.width.%]="stone.width" [style.--tone]="'var(--color-' + stone.tone + ')'" [style.--fill]="stone.percent" [style.--tilt]="stone.tilt + 'deg'" [style.animation-delay.s]="stone.delay" [style.z-index]="stone.layer"></span>
     }
     <span class="ground mt-1 h-2.5 w-[120%] rounded-[50%]" aria-hidden="true"></span>
   </div>

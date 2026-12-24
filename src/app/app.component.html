@@ -7,11 +7,14 @@
 } @else if (!store.data()) {
   <app-welcome />
 } @else {
-  <div class="grid min-h-dvh grid-cols-[248px_minmax(0,1fr)] max-nav:grid-cols-1">
-    <app-side-nav (quickAdd)="quickAdd.set(true)" />
-    <main class="w-full min-w-0 max-w-[1360px] px-[clamp(16px,3vw,40px)] pb-16 pt-8 max-nav:px-3.5 max-nav:pb-28 max-nav:pt-5"><router-outlet /></main>
+  <div class="grid min-h-dvh grid-cols-[248px_minmax(0,1fr)] transition-[grid-template-columns] duration-300 ease-glide max-nav:grid-cols-[minmax(0,1fr)] nav:data-collapsed:grid-cols-[4.5rem_minmax(0,1fr)] motion-reduce:transition-none" [attr.data-collapsed]="layout.navCollapsed() || null">
+    <app-side-nav (quickAdd)="quickAdd.set(true)" (newPage)="newPage.set(true)" />
+    <main class="w-full min-w-0 max-w-full px-[clamp(16px,3vw,40px)] pb-16 pt-8 max-nav:pl-[max(0.875rem,env(safe-area-inset-left))] max-nav:pr-[max(0.875rem,env(safe-area-inset-right))] max-nav:pb-[calc(5.5rem_+_env(safe-area-inset-bottom))] max-nav:pt-[max(1.25rem,env(safe-area-inset-top))]"><router-outlet /></main>
   </div>
   <app-record-dialog />
+  @if (newPage()) {
+    <app-page-dialog (closed)="newPage.set(false)" />
+  }
   @if (quickAdd()) {
     <app-quick-add (closed)="quickAdd.set(false)" />
   }

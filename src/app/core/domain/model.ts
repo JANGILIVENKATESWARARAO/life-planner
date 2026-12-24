@@ -2,7 +2,7 @@
 
 export type CellValue = string | number | boolean;
 
-export const FIELD_TYPES = ['text', 'number', 'money', 'date', 'time', 'checkbox', 'select', 'rating', 'url'] as const;
+export const FIELD_TYPES = ['text', 'number', 'money', 'date', 'time', 'checkbox', 'select', 'rating', 'url', 'richtext'] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
 export const TONES = ['sage', 'amber', 'rose', 'sand', 'teal', 'blue', 'plum'] as const;
@@ -53,7 +53,7 @@ export const BLOCK_HEIGHTS = ['auto', 's', 'm', 'l'] as const;
 export type BlockHeight = (typeof BLOCK_HEIGHTS)[number];
 
 export const BLOCK_TYPES = [
-  'today', 'checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note',
+  'today', 'checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'notebook', 'assistant',
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 

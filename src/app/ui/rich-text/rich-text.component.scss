@@ -1,0 +1,7 @@
+/* Styled with Tailwind classes in the template and in RICH_TEXT_CONTENT_CLASS. Add rules here only for what utility classes cannot do. */
+
+/* ProseMirror needs these to keep spaces and show the caret in empty task items. */
+:host ::ng-deep .ProseMirror {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}

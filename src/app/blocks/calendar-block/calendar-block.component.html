@@ -1,7 +1,7 @@
 @if (dateField()) {
   <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
     <h4 class="text-xl font-[650] tracking-[-0.02em]">{{ title() }}</h4>
-    <div class="flex flex-wrap items-center gap-1">
+    <div class="flex min-w-0 flex-wrap items-center gap-1">
       <ui-select label="Calendar view" [hideLabel]="true" [choices]="views" [value]="view()" (valueChange)="setView($event)" />
       @if (view() === 'day') {
         <ui-select label="Days to show" [hideLabel]="true" [choices]="dayCounts" [value]="dayCount().toString()" (valueChange)="setDayCount($event)" />
@@ -27,18 +27,21 @@
           }
         }
       }
+      @if (microsoft.attentionCount()) {
+        <button ui-button size="sm" variant="ghost" class="text-danger!" (click)="setUpMicrosoft()">Microsoft needs attention</button>
+      }
       <button ui-button size="sm" variant="ghost" (click)="goToday()">Today</button>
       <button ui-button size="icon" variant="ghost" aria-label="Previous period" (click)="shift(-1)"><ui-icon name="left" /></button>
       <button ui-button size="icon" variant="ghost" aria-label="Next period" (click)="shift(1)"><ui-icon name="right" /></button>
     </div>
   </div>
   @if (view() === 'month') {
-  <div class="grid grid-cols-7 gap-1" role="grid" [attr.aria-label]="title()">
+  <div class="grid grid-cols-7 gap-1 @max-[520px]/block:gap-0.5" role="grid" [attr.aria-label]="title()">
     @for (name of weekdays; track name) {
-      <span class="px-1.5 py-1 text-xs text-ink-faint" role="columnheader">{{ name }}</span>
+      <span class="px-0.5 py-1 text-center text-xs text-ink-faint" role="columnheader">{{ name }}</span>
     }
     @for (day of days(); track day.date) {
-      <button type="button" class="flex min-h-[84px] flex-col items-stretch gap-[3px] overflow-hidden rounded-sm bg-surface-muted p-1.5 text-left transition-[background-color,box-shadow] duration-150 hover:bg-surface-sunken data-picked:inset-ring-2 data-picked:inset-ring-(--tone) @max-[520px]/block:min-h-11" role="gridcell" [class.opacity-45]="!day.inMonth" [attr.data-picked]="day.date === selected() || null" [attr.aria-label]="day.label + (day.count ? ', ' + day.count + ' items' : '')" (click)="pick(day.date)">
+      <button type="button" class="flex min-h-[84px] flex-col items-stretch gap-[3px] overflow-hidden rounded-sm bg-surface-muted p-1.5 text-left transition-[background-color,box-shadow] duration-150 hover:bg-surface-sunken data-picked:inset-ring-2 data-picked:inset-ring-(--tone) @max-[520px]/block:min-h-11 @max-[520px]/block:items-center @max-[520px]/block:px-0.5" role="gridcell" [class.opacity-45]="!day.inMonth" [attr.data-picked]="day.date === selected() || null" [attr.aria-label]="day.label + (day.count ? ', ' + day.count + ' items' : '')" (click)="pick(day.date)">
         <span class="text-sm font-medium tabular-nums" [class]="day.today ? 'inline-grid size-6 place-items-center rounded-full bg-primary text-on-primary' : 'text-ink-muted'">{{ day.day }}</span>
         @for (entry of day.items; track entry.key) {
           <span class="block truncate rounded-xs bg-[color-mix(in_oklab,var(--pill)_20%,var(--color-surface))] px-1.5 py-0.5 text-xs border-l-2 border-(--pill) @max-[520px]/block:hidden" [class.line-through]="entry.done" [class.text-ink-muted]="entry.done" [style.--pill]="entry.tone">{{ entry.kind === 'task' ? 'Task: ' : '' }}{{ entry.title }}</span>
@@ -50,13 +53,16 @@
     }
   </div>
   } @else {
-    <div class="max-h-[65vh] overflow-auto rounded-md border border-line" tabindex="0" aria-label="Hourly calendar">
+    @if (days().length > 1) {
+      <p class="mb-2 hidden text-xs text-ink-muted @max-[520px]/block:block">Swipe sideways to see more days.</p>
+    }
+    <div class="max-h-[65dvh] overflow-auto overscroll-x-contain rounded-md border border-line" tabindex="0" aria-label="Hourly calendar">
       <div class="grid gap-px bg-line [grid-template-columns:3.75rem_repeat(var(--days),minmax(7rem,1fr))]" [style.--days]="days().length">
-        <span class="sticky top-0 z-10 bg-surface-muted p-2 text-xs text-ink-muted">Time</span>
+        <span class="sticky left-0 top-0 z-20 bg-surface-muted p-2 text-xs text-ink-muted">Time</span>
         @for (day of days(); track day.date) {
           <button ui-button size="sm" variant="ghost" class="sticky! top-0 z-10 rounded-none! bg-surface-muted! aria-pressed:text-primary!" [attr.aria-pressed]="day.date === selected()" [attr.aria-current]="day.today ? 'date' : null" [attr.aria-label]="day.label" (click)="pick(day.date)">{{ day.shortLabel }}</button>
         }
-        <span class="bg-surface-muted p-2 text-xs text-ink-muted">No time</span>
+        <span class="sticky left-0 z-10 bg-surface-muted p-2 text-xs text-ink-muted">No time</span>
         @for (day of days(); track day.date) {
           <div class="grid min-h-10 content-start gap-1 bg-surface p-1" [attr.aria-label]="day.label + ', no time'">
             @for (entry of day.untimed; track entry.key) {
@@ -65,7 +71,7 @@
           </div>
         }
         @for (hour of hours; track hour.hour) {
-          <span class="bg-surface-muted px-1.5 py-2 text-right text-2xs tabular-nums text-ink-muted">{{ hour.label }}</span>
+          <span class="sticky left-0 z-10 bg-surface-muted px-1.5 py-2 text-right text-2xs tabular-nums text-ink-muted">{{ hour.label }}</span>
           @for (day of days(); track day.date) {
             <div class="grid min-h-10 content-start gap-1 bg-surface p-1" [attr.aria-label]="day.label + ', ' + hour.label">
               @for (entry of day.slots[hour.hour]; track entry.key) {
@@ -104,10 +110,10 @@
       <button type="button" class="block w-full rounded-xs p-1.5 text-left hover:bg-(--pill)/14" (click)="open(record)">
         <ng-container *ngTemplateOutlet="itemText; context: { $implicit: entry, date: date, compact: compact }" />
       </button>
-    } @else if (entry.google?.link; as link) {
+    } @else if (entry.google?.link || entry.microsoft?.link; as link) {
       <a class="block rounded-xs p-1.5 no-underline hover:bg-(--pill)/14" [href]="link" target="_blank" rel="noopener noreferrer">
         <ng-container *ngTemplateOutlet="itemText; context: { $implicit: entry, date: date, compact: compact }" />
-        <span class="sr-only"> Opens in Google</span>
+        <span class="sr-only"> Opens in {{ entry.microsoft ? 'Microsoft Outlook' : 'Google' }}</span>
       </a>
     } @else {
       <div class="p-1.5"><ng-container *ngTemplateOutlet="itemText; context: { $implicit: entry, date: date, compact: compact }" /></div>
@@ -116,5 +122,5 @@
 </ng-template>
 <ng-template #itemText let-entry let-date="date" let-compact="compact">
   <span class="block wrap-anywhere font-medium" [class.text-sm]="compact" [class.text-base]="!compact" [class.line-through]="entry.done">{{ entry.title }}</span>
-  <span class="block wrap-anywhere text-xs tabular-nums text-ink-muted">{{ when(entry, date) }} · {{ entry.kind === 'task' ? 'Task' : 'Event' }} · {{ entry.source }}@if (entry.google?.location) { · {{ entry.google.location }} }</span>
+  <span class="block wrap-anywhere text-xs tabular-nums text-ink-muted">{{ when(entry, date) }} · {{ entry.kind === 'task' ? 'Task' : 'Event' }} · {{ entry.source }}@if (entry.google?.location || entry.microsoft?.location) { · {{ entry.google?.location || entry.microsoft?.location }} }</span>
 </ng-template>

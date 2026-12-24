@@ -1,5 +1,5 @@
 @if (collection(); as list) {
-  <div class="grid grid-cols-[1fr_auto] items-end gap-4 max-[561px]:grid-cols-1">
+  <div class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 max-[561px]:grid-cols-1">
     <ui-input label="List name" [value]="list.name" (committed)="rename($event)" />
     <div role="radiogroup" aria-label="Colour">
       <span class="mb-1.5 block text-sm font-medium text-ink-muted">Colour</span>

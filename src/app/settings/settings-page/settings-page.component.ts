@@ -10,19 +10,23 @@ import { SegmentedComponent } from '../../ui/segmented/segmented.component';
 import { SelectComponent } from '../../ui/select/select.component';
 import { ToggleComponent } from '../../ui/toggle/toggle.component';
 import { CURRENCIES } from '../../welcome/welcome.component';
+import { PageDialogComponent } from '../../shell/page-dialog/page-dialog.component';
+import { AssistantSettingsComponent } from '../assistant-settings/assistant-settings.component';
 import { CollectionEditorComponent } from '../collection-editor/collection-editor.component';
 import { GoogleSettingsComponent } from '../google-settings/google-settings.component';
+import { MicrosoftSettingsComponent } from '../microsoft-settings/microsoft-settings.component';
 
-type Section = 'profile' | 'lists' | 'pages' | 'excel' | 'google' | 'templates';
+type Section = 'profile' | 'lists' | 'pages' | 'excel' | 'google' | 'microsoft' | 'assistant' | 'templates';
 const SECTIONS: { value: Section; label: string }[] = [
   { value: 'profile', label: 'You' }, { value: 'lists', label: 'Lists' }, { value: 'pages', label: 'Pages' },
-  { value: 'excel', label: 'Excel file' }, { value: 'google', label: 'Google Calendar' }, { value: 'templates', label: 'Templates' },
+  { value: 'excel', label: 'Excel file' }, { value: 'google', label: 'Google Calendar' }, { value: 'microsoft', label: 'Microsoft Calendar' },
+  { value: 'assistant', label: 'Assistant' }, { value: 'templates', label: 'Templates' },
 ];
 
 /** Settings only. Page design happens on the page itself. */
 @Component({
   selector: 'app-settings-page',
-  imports: [ButtonComponent, CollectionEditorComponent, GoogleSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent, ToggleComponent],
+  imports: [AssistantSettingsComponent, ButtonComponent, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent, ToggleComponent],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
   host: { class: 'block' },
@@ -43,6 +47,8 @@ export class SettingsPageComponent {
   readonly selectedList = signal('');
   readonly listId = computed(() => this.selectedList() || this.store.collections()[0]?.id || '');
   readonly notes = signal<string[]>([]);
+  /** Page whose name and icon are being changed, or 'new' for a new page. */
+  readonly iconFor = signal('');
 
   show(section: string): void {
     this.picked.set(section as Section);

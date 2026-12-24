@@ -5,7 +5,7 @@
 
 @switch (current()) {
   @case ('profile') {
-    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card max-w-[640px]">
+    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
       <ui-input label="Your name" [value]="store.profile().name" (committed)="setName($event)" />
       <ui-select label="Currency" [value]="store.profile().currency" [choices]="currencies" (valueChange)="setCurrency($event)" />
       <div class="grid gap-2">
@@ -30,7 +30,7 @@
         </ul>
         <button ui-button (click)="newList()"><ui-icon name="plus" [size]="16" /> New list</button>
       </aside>
-      <div class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card">
+      <div class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
         @if (listId()) {
           <app-collection-editor [collectionId]="listId()" (deleted)="selectedList.set('')" />
         }
@@ -38,13 +38,13 @@
     </section>
   }
   @case ('pages') {
-    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card max-w-[640px]">
-      <p class="text-base text-ink-muted">Rename, reorder or hide pages. Today, Calendar and Vision Board are always kept.</p>
+    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
+      <p class="text-base text-ink-muted">Rename, reorder or hide pages, and tap an icon to change it. Today, Calendar, Vision Board, Notebook and Assistant are always kept.</p>
       <ol class="grid gap-1.5">
         @for (page of store.pages(); track page.id; let first = $first; let last = $last) {
-          <li class="grid grid-cols-[auto_minmax(0,1fr)_repeat(4,auto)] items-center gap-x-2 gap-y-1 rounded-md bg-surface-muted px-2 py-1.5 text-ink-muted" [class.opacity-60]="page.hidden">
-            <ui-icon [name]="page.icon" [size]="18" />
-            <ui-input label="Page name" [hideLabel]="true" [value]="page.title" (committed)="renamePage(page.id, $event)" />
+          <li class="grid grid-cols-[auto_minmax(0,1fr)_repeat(4,auto)] items-center gap-x-2 gap-y-1 max-[480px]:grid-cols-4 rounded-md bg-surface-muted px-2 py-1.5 text-ink-muted" [class.opacity-60]="page.hidden">
+            <button ui-button size="icon" [attr.aria-label]="'Change icon of ' + page.title" [attr.title]="'Change icon'" (click)="iconFor.set(page.id)"><ui-icon [name]="page.icon" [size]="18" /></button>
+            <ui-input class="max-[480px]:col-span-3" label="Page name" [hideLabel]="true" [value]="page.title" (committed)="renamePage(page.id, $event)" />
             <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + page.title + ' up'" [disabled]="first" (click)="store.movePage(page.id, -1)"><ui-icon name="up" [size]="16" /></button>
             <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + page.title + ' down'" [disabled]="last" (click)="store.movePage(page.id, 1)"><ui-icon name="down" [size]="16" /></button>
             <button ui-button size="icon" variant="ghost" [attr.aria-label]="(page.hidden ? 'Show ' : 'Hide ') + page.title" (click)="store.updatePage(page.id, { hidden: !page.hidden })"><ui-icon [name]="page.hidden ? 'eye-off' : 'eye'" [size]="16" /></button>
@@ -56,10 +56,14 @@
           </li>
         }
       </ol>
+      <div><button ui-button (click)="iconFor.set('new')"><ui-icon name="plus" [size]="16" /> New page</button></div>
     </section>
+    @if (iconFor()) {
+      <app-page-dialog [pageId]="iconFor() === 'new' ? '' : iconFor()" (closed)="iconFor.set('')" />
+    }
   }
   @case ('excel') {
-    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card max-w-[640px]">
+    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
       <div class="flex gap-3.5 rounded-md bg-surface-muted p-4" [attr.data-state]="sync.status()">
         <ui-icon name="file" [size]="22" />
         <div>
@@ -124,14 +128,24 @@
     </section>
   }
   @case ('google') {
-    <section class="max-w-[640px] rounded-lg bg-surface p-6 shadow-card">
+    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
       <app-google-settings />
     </section>
   }
+  @case ('microsoft') {
+    <section class="max-w-[640px] rounded-lg bg-surface p-6 shadow-card">
+      <app-microsoft-settings />
+    </section>
+  }
+  @case ('assistant') {
+    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
+      <app-assistant-settings />
+    </section>
+  }
   @case ('templates') {
-    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card">
+    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
       <ui-toggle label="Include sample data" [checked]="withSample()" (checkedChange)="withSample.set($event)" />
-      <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3">
         @for (template of templates; track template.id) {
           <article class="grid content-start justify-items-start gap-2 rounded-md border border-line p-[18px]">
             <span class="grid size-10 place-items-center rounded-[12px] bg-surface-muted"><ui-icon [name]="template.icon" [size]="22" /></span>

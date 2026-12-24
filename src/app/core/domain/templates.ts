@@ -1,6 +1,7 @@
 import { addDays, addMonths, monthKey, pad, startOfWeek } from './dates';
 import { fieldKey } from './chart-adapter';
 import { BLOCK_DEFS } from './blocks';
+import { unifyStarterCalendar } from './calendar-view';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, createId,
 } from './model';
@@ -55,15 +56,28 @@ export function coreCollections(): Collection[] {
       f('title', 'Goal', 'text'), f('area', 'Area', 'select', ['Health', 'Career', 'Money', 'Travel', 'Learning', 'Home']),
       f('picture', 'Picture', 'url'), f('note', 'Why it matters', 'text'), f('done', 'Achieved', 'checkbox'),
     ]),
+    notesCollection(),
   ];
 }
 
+/** The Notebook list. Each note is one row; the rich text is kept as HTML in the "Note" column. */
+export function notesCollection(): Collection {
+  return col('c-notes', 'Notebook', 'notebook', 'sand', ['idea', 'jot', 'notebook'], [
+    f('title', 'Title', 'text'), f('content', 'Note', 'richtext'), f('updated', 'Updated', 'date'), f('pinned', 'Pinned', 'checkbox'),
+  ]);
+}
+
+const NOTEBOOK_PAGE: Page = { id: 'p-notebook', title: 'Notebook', icon: 'notebook', locked: true, hidden: false, order: 3 };
+const ASSISTANT_PAGE: Page = { id: 'p-assistant', title: 'Assistant', icon: 'bot', locked: true, hidden: false, order: 4 };
+
 function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
-  const [tasks, schedule, events, habits, daily, goals] = c;
+  const [tasks, schedule, events, habits, daily, goals, notes] = c;
   const pages: Page[] = [
     { id: 'p-today', title: 'Today', icon: 'sun', locked: true, hidden: false, order: 0 },
     { id: 'p-calendar', title: 'Calendar', icon: 'calendar', locked: true, hidden: false, order: 1 },
     { id: 'p-vision', title: 'Vision Board', icon: 'star', locked: true, hidden: false, order: 2 },
+    NOTEBOOK_PAGE,
+    ASSISTANT_PAGE,
   ];
   const blocks = [
     ...blocksFor('p-today', [
@@ -85,8 +99,41 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
       { type: 'chart', title: 'Goals by area', collection: goals, w: 6, settings: { chartType: 'doughnut', groupBy: 'field:area', valueFieldId: '', palette: 'vivid' } },
       { type: 'chart', title: 'Achieved so far', collection: goals, w: 6, settings: { chartType: 'ring', valueFieldId: '', target: 6, range: 'all', palette: 'cool' } },
     ]),
+    ...notebookBlocks(notes),
+    ...assistantBlocks(),
   ];
   return { pages, blocks };
+}
+
+const notebookBlocks = (notes: Collection) => blocksFor(NOTEBOOK_PAGE.id, [{ type: 'notebook', title: '', collection: notes, w: 12 }]);
+const assistantBlocks = () => blocksFor(ASSISTANT_PAGE.id, [{ type: 'assistant', title: '', w: 12 }]);
+
+/**
+ * Older planners were made before Notebook and Assistant existed. This adds the two pages
+ * (and the Notebook list) once, right after the other fixed pages. Nothing else is changed.
+ */
+export function ensureCorePages(data: PlannerData): PlannerData {
+  if (!data.pages.some((p) => p.id === 'p-today')) return data;
+  const missing = [NOTEBOOK_PAGE, ASSISTANT_PAGE].filter((page) => !data.pages.some((p) => p.id === page.id));
+  if (!missing.length) return data;
+  const collections = [...data.collections];
+  let notes = collections.find((c) => c.id === 'c-notes');
+  if (!notes && missing.includes(NOTEBOOK_PAGE)) {
+    notes = { ...notesCollection(), order: collections.length };
+    collections.push(notes);
+  }
+  const sorted = [...data.pages].sort((a, b) => a.order - b.order);
+  const lastLocked = sorted.reduce((at, p, i) => (p.locked ? i : at), -1);
+  sorted.splice(lastLocked + 1, 0, ...missing.map((p) => ({ ...p })));
+  const blocks = [...data.blocks];
+  if (missing.includes(NOTEBOOK_PAGE) && notes) blocks.push(...notebookBlocks(notes));
+  if (missing.includes(ASSISTANT_PAGE)) blocks.push(...assistantBlocks());
+  return { ...data, collections, pages: sorted.map((p, order) => ({ ...p, order })), blocks };
+}
+
+/** Every change needed to open a planner saved by an older version. Safe to run more than once. */
+export function upgradePlanner(data: PlannerData): PlannerData {
+  return ensureCorePages(unifyStarterCalendar(data));
 }
 
 /* ---------------- Templates you can add from Settings ---------------- */
@@ -212,7 +259,7 @@ export const TEMPLATES: Template[] = [
 ];
 
 function coreSample(c: Collection[], today: string): PlannerRecord[] {
-  const [tasks, schedule, events, habits, daily, goals] = c;
+  const [tasks, schedule, events, habits, daily, goals, notes] = c;
   const hour = new Date().getHours();
   const blocks: [string, string][] = [['07:30', 'Wake up and stretch'], ['08:30', 'Breakfast'], ['09:30', 'Deep work'], ['12:30', 'Lunch'], ['14:00', 'Meetings'], ['18:00', 'Evening walk'], ['20:00', 'Dinner'], ['22:30', 'Lights out']];
   const week = startOfWeek(today);
@@ -251,10 +298,19 @@ function coreSample(c: Collection[], today: string): PlannerRecord[] {
       { title: 'Lead a project end to end', area: 'Career', note: 'Grow into a lead role.', done: false, picture: '' },
       { title: 'Read 24 books', area: 'Learning', note: 'Two a month.', done: false, picture: '' },
     ], today),
+    ...rows(notes, [
+      {
+        title: 'Welcome to your notebook', updated: today, pinned: true,
+        content: '<h2>Write anything here</h2><p>Use the toolbar for <strong>bold</strong>, <u>underline</u>, headings, lists and links.</p>'
+          + '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>Try a checklist</p></li><li data-type="taskItem" data-checked="false"><p>Pin a note to keep it on top</p></li></ul>'
+          + '<blockquote><p>Each note is one row in the Notebook sheet of your Excel file.</p></blockquote>',
+      },
+      { title: 'Trip ideas', updated: addDays(today, -2), pinned: false, content: '<h2>Japan in spring</h2><ol><li><p>Kyoto for the cherry blossoms</p></li><li><p>Two days in Nara</p></li><li><p>Book the rail pass early</p></li></ol>' },
+    ], today),
   ];
 }
 
-/** A new planner: the three fixed pages plus Money and Fitness. */
+/** A new planner: the fixed pages (Today, Calendar, Vision Board, Notebook, Assistant) plus Money and Fitness. */
 export function starterPlanner(profile: Profile, sample: boolean, today: string): PlannerData {
   const core = coreCollections();
   const { pages, blocks } = corePages(core);
