@@ -30,6 +30,19 @@ describe('RecordDialogComponent', () => {
     mask.active.set(false);
   });
 
+  it('keeps the form open if an event has a date but no name', () => {
+    const fixture = TestBed.createComponent(RecordDialogComponent);
+    const dialog = TestBed.inject(RecordDialogService);
+    const before = store.records('c-events').length;
+    dialog.create('c-events', { date: '2027-01-02', title: '   ' });
+    fixture.detectChanges();
+    fixture.componentInstance.save();
+    fixture.detectChanges();
+    expect(store.records('c-events').length).toBe(before);
+    expect(dialog.state()).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('Enter a name');
+  });
+
   it('builds one control per field and saves a new record', () => {
     const fixture = TestBed.createComponent(RecordDialogComponent);
     const dialog = TestBed.inject(RecordDialogService);

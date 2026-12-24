@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CellValue, Field, blankValues } from '../../core/domain/model';
 import { readValue, richTextToPlain } from '../../core/domain/fields';
 import { recordTitle } from '../../core/domain/record-text';
+import { newRecordError } from '../../core/domain/record-validation';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../money-mask.service';
 import { ButtonComponent } from '../../ui/button/button.component';
@@ -32,6 +33,7 @@ export class RecordDialogComponent {
   });
   /** Values being edited. Saved on "Save" for new records, right away for existing ones. */
   readonly draft = signal<Record<string, CellValue>>({});
+  readonly saveError = signal('');
   readonly heading = computed(() => {
     const record = this.record();
     const collection = this.collection();
@@ -42,6 +44,7 @@ export class RecordDialogComponent {
     effect(() => {
       const state = this.dialog.state();
       const collection = this.collection();
+      this.saveError.set('');
       if (!state || !collection) return;
       const existing = state.recordId ? this.store.records(state.collectionId).find((r) => r.id === state.recordId) : undefined;
       this.draft.set(existing ? { ...existing.values } : { ...blankValues(collection), ...state.preset });
@@ -66,6 +69,7 @@ export class RecordDialogComponent {
   }
 
   set(field: Field, raw: unknown): void {
+    this.saveError.set('');
     const value = readValue(raw, field.type, field.options);
     this.draft.update((d) => ({ ...d, [field.id]: value }));
     const record = this.record();
@@ -74,8 +78,14 @@ export class RecordDialogComponent {
 
   save(): void {
     const state = this.dialog.state();
-    if (state && !state.recordId) this.store.addRecord(state.collectionId, this.draft());
-    this.dialog.close();
+    const list = this.collection();
+    if (!state || state.recordId || !list) return;
+    const error = newRecordError(list, this.draft());
+    if (error) {
+      this.saveError.set(error);
+      return;
+    }
+    if (this.store.addRecord(list.id, this.draft())) this.dialog.close();
   }
 
   remove(): void {
