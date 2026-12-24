@@ -1,0 +1,24 @@
+<div class="grid items-center justify-items-center gap-5 @min-[420px]:grid-cols-[auto_1fr] @min-[420px]:justify-items-start">
+  <div class="relative aspect-square w-[min(200px,100%)]">
+    <svg class="block size-full overflow-visible" [attr.viewBox]="'0 0 ' + size + ' ' + size" role="img" [attr.aria-label]="summary()" (mouseleave)="hover.set(-1)">
+      <g class="origin-center transform-fill animate-spin-in">
+        @for (slice of slices(); track slice.index) {
+          <path class="origin-[100px_100px] cursor-pointer transition-[scale,opacity] duration-200 ease-glide" [class.scale-104]="hover() === slice.index" [class.opacity-45]="hover() >= 0 && hover() !== slice.index" [attr.d]="slice.path" [attr.fill]="slice.color" [style.animation-delay.ms]="slice.delay" (mouseenter)="hover.set(slice.index)" />
+        }
+      </g>
+    </svg>
+    <div class="pointer-events-none absolute inset-0 grid place-content-center p-10 text-center" aria-live="polite">
+      <strong class="text-2xl font-bold tracking-[-0.02em] tabular-nums wrap-anywhere">{{ center().value }}</strong>
+      <span class="text-xs text-ink-muted wrap-anywhere">{{ center().label }}</span>
+    </div>
+  </div>
+  @if (showLegend()) {
+    <ul class="grid w-full gap-1.5">
+      @for (slice of slices(); track slice.index) {
+        <li class="flex items-center gap-2 rounded-sm px-2 py-1 text-base transition-colors duration-150" [class.bg-surface-muted]="hover() === slice.index" (mouseenter)="hover.set(slice.index)" (mouseleave)="hover.set(-1)">
+          <i class="inline-block size-2.5 flex-none rounded-[3px]" [style.background]="slice.color"></i><span class="flex-1 wrap-anywhere">{{ slice.label }}</span><span class="tabular-nums text-ink-muted">{{ slice.percent }}%</span>
+        </li>
+      }
+    </ul>
+  }
+</div>

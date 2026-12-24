@@ -1,0 +1,21 @@
+<div class="relative aspect-square w-[min(200px,100%)]" role="meter" [attr.aria-valuenow]="value()" aria-valuemin="0" [attr.aria-valuemax]="target() || null" [attr.aria-label]="target() > 0 ? valueText() + ' of ' + targetText() : valueText()">
+  <svg class="block size-full" viewBox="0 0 200 200" aria-hidden="true">
+    <g class="origin-[100px_100px] transition-[rotate] duration-[1100ms] ease-glide" [class]="ready() ? '-rotate-90' : '-rotate-[450deg]'">
+      <circle class="fill-none stroke-track stroke-[14]" cx="100" cy="100" [attr.r]="radius" />
+      <circle class="fill-none stroke-[14] transition-[stroke-dashoffset] delay-[120ms] duration-[1100ms] ease-glide" stroke-linecap="round" cx="100" cy="100" [attr.r]="radius" [attr.stroke]="color()" [attr.stroke-dasharray]="circumference" [attr.stroke-dashoffset]="offset()" />
+      @if (percent() > 100) {
+        <circle class="fill-none stroke-[14] transition-[stroke-dashoffset] delay-[120ms] duration-[1100ms] ease-glide stroke-danger stroke-[6]!" stroke-linecap="round" cx="100" cy="100" [attr.r]="radius" [attr.stroke-dasharray]="circumference" [attr.stroke-dashoffset]="overOffset()" />
+      }
+    </g>
+  </svg>
+  <div class="absolute inset-0 grid place-content-center gap-0.5 p-9 text-center">
+    @if (target() > 0) {
+      <strong class="text-[34px] font-bold leading-none tracking-[-0.04em] tabular-nums" [class.text-danger]="percent() > 100">{{ percent() }}%</strong>
+      <span class="text-sm tabular-nums wrap-anywhere">{{ valueText() }}</span>
+      <span class="text-sm tabular-nums text-ink-muted wrap-anywhere">of {{ targetText() }}</span>
+    } @else {
+      <strong class="text-2xl font-bold leading-none tracking-[-0.04em] tabular-nums">{{ valueText() }}</strong>
+      <span class="text-sm text-ink-muted wrap-anywhere">Set a target in the block settings</span>
+    }
+  </div>
+</div>

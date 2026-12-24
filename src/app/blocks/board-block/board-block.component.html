@@ -1,0 +1,24 @@
+@if (groupField()) {
+  <div class="grid auto-cols-[minmax(220px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-1" cdkDropListGroup>
+    @for (column of columns(); track column.name) {
+      <section class="flex min-w-0 flex-col gap-2 rounded-md bg-surface-muted p-3">
+        <header class="flex items-center justify-between"><h4 class="text-sm font-semibold tracking-[0.02em]">{{ column.label }}</h4><span class="text-xs tabular-nums text-ink-faint">{{ column.cards.length }}</span></header>
+        <div class="grid min-h-12 gap-2 rounded-sm transition-colors duration-150 [&.cdk-drop-list-receiving]:bg-drop" cdkDropList [cdkDropListData]="column.name" (cdkDropListDropped)="drop($event)">
+          @for (record of column.cards; track record.id) {
+            <button type="button" class="grid cursor-grab gap-1 rounded-sm border border-line bg-surface p-3 text-left shadow-card transition-transform duration-100 active:cursor-grabbing" cdkDrag [cdkDragData]="record" (click)="open(record)">
+              <span class="text-base font-medium wrap-anywhere">{{ title(record) }}</span>
+              @for (field of cardFields(); track field.id) {
+                @if (detail(record, field)) {
+                  <span class="text-sm text-ink-muted">{{ detail(record, field) }}</span>
+                }
+              }
+            </button>
+          }
+        </div>
+        <button type="button" class="inline-flex items-center gap-1.5 self-start rounded-sm px-2 py-1.5 text-sm text-ink-faint hover:bg-surface hover:text-ink" (click)="add(column.name)"><ui-icon name="plus" [size]="14" /> Add</button>
+      </section>
+    }
+  </div>
+} @else {
+  <ui-empty-state message="A board needs a choice field for its columns. Pick one in the block settings." />
+}

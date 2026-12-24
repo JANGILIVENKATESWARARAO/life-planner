@@ -1,0 +1,80 @@
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { DATE_RANGES, todayIso } from '../../core/domain/dates';
+import { Block, PlannerRecord, firstField, pick, titleField } from '../../core/domain/model';
+import { pageOf, queryRecords } from '../../core/domain/query';
+import { recordMeta, recordTitle } from '../../core/domain/record-text';
+import { PlannerStore } from '../../core/storage/planner-store.service';
+import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
+import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
+import { IconComponent } from '../../ui/icon/icon.component';
+import { PagerComponent } from '../../ui/pager/pager.component';
+
+/** Tick things off. A finished item checks itself and fades, then slides down the list. */
+@Component({
+  selector: 'app-checklist-block',
+  imports: [EmptyStateComponent, IconComponent, PagerComponent],
+  templateUrl: './checklist-block.component.html',
+  styleUrl: './checklist-block.component.scss',
+  host: { class: 'block' },
+})
+export class ChecklistBlockComponent {
+  private readonly store = inject(PlannerStore);
+  private readonly dialog = inject(RecordDialogService);
+  readonly block = input.required<Block>();
+  readonly page = signal(1);
+  readonly today = todayIso();
+
+  readonly collection = computed(() => this.store.collection(this.block().collectionId));
+  readonly doneField = computed(() => firstField(this.collection(), 'checkbox'));
+  readonly range = computed(() => pick(this.block().settings['range'], DATE_RANGES, 'all'));
+  readonly items = computed(() => {
+    const s = this.block().settings;
+    return queryRecords(this.store.records(this.block().collectionId), this.collection(), {
+      range: this.range(), dateFieldId: String(s['dateFieldId'] ?? ''), hideDone: Boolean(s['hideDone']),
+      sortFieldId: String(s['sortFieldId'] ?? ''), sortDir: s['sortDir'] === 'desc' ? 'desc' : 'asc',
+    }, this.today);
+  });
+  readonly slice = computed(() => pageOf(this.items(), this.page(), Number(this.block().settings['pageSize']) || 8));
+  readonly doneCount = computed(() => {
+    const done = this.doneField();
+    return done ? this.items().filter((r) => r.values[done.id]).length : 0;
+  });
+  readonly showAdd = computed(() => this.block().settings['showAdd'] !== false);
+  readonly showDate = computed(() => this.range() !== 'today');
+
+  title(record: PlannerRecord): string {
+    return recordTitle(record, this.collection());
+  }
+  meta(record: PlannerRecord): string {
+    return recordMeta(record, this.collection(), this.store.currency(), this.showDate());
+  }
+  isDone(record: PlannerRecord): boolean {
+    const done = this.doneField();
+    return done ? Boolean(record.values[done.id]) : false;
+  }
+  toggle(record: PlannerRecord): void {
+    const done = this.doneField();
+    if (done) this.store.updateRecord(record.id, { [done.id]: !record.values[done.id] });
+  }
+  open(record: PlannerRecord): void {
+    this.dialog.edit(record.collectionId, record.id);
+  }
+  remove(record: PlannerRecord): void {
+    this.store.removeRecord(record.id);
+  }
+
+  /** New items get today's date when the list shows today or later. */
+  add(event: Event): void {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
+    const box = form.elements.namedItem('title') as HTMLInputElement;
+    const text = box.value.trim();
+    const collection = this.collection();
+    const title = titleField(collection);
+    if (!text || !collection || !title) return;
+    const date = firstField(collection, 'date');
+    const preset = date && ['today', 'upcoming', 'thisWeek', 'thisMonth'].includes(this.range()) ? { [date.id]: this.today } : {};
+    this.store.addRecord(collection.id, { ...preset, [title.id]: text });
+    box.value = '';
+  }
+}

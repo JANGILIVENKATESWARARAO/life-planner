@@ -1,0 +1,10 @@
+<ul class="grid gap-3.5">
+  @for (row of rows(); track row.label) {
+    <li>
+      <div class="mb-1.5 flex items-baseline gap-2.5 text-base"><span class="flex-1 wrap-anywhere">{{ row.label }}</span><span class="tabular-nums text-ink-muted">{{ row.text }}</span><b class="tabular-nums" [class.text-danger]="row.over">{{ row.percent }}%</b></div>
+      <div class="h-2 overflow-hidden rounded-full bg-track" role="progressbar" [attr.aria-label]="row.label" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="row.width">
+        <span class="block h-full origin-left rounded-[inherit] animate-grow-x transition-[width] duration-500 ease-glide" [class.bg-danger]="row.over" [style.width.%]="row.width" [style.background]="row.over ? null : row.color" [style.animation-delay.ms]="row.delay"></span>
+      </div>
+    </li>
+  }
+</ul>

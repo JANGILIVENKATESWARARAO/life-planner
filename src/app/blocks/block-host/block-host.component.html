@@ -1,0 +1,13 @@
+@switch (block().type) {
+  @case ('today') { <app-today-block [block]="block()" /> }
+  @case ('checklist') { <app-checklist-block [block]="block()" /> }
+  @case ('table') { <app-table-block [block]="block()" /> }
+  @case ('chart') { <app-chart-block [block]="block()" /> }
+  @case ('stat') { <app-stat-block [block]="block()" /> }
+  @case ('counter') { <app-counter-block [block]="block()" /> }
+  @case ('habits') { <app-habits-block [block]="block()" /> }
+  @case ('board') { <app-board-block [block]="block()" /> }
+  @case ('calendar') { <app-calendar-block [block]="block()" /> }
+  @case ('gallery') { <app-gallery-block [block]="block()" /> }
+  @case ('note') { <app-note-block [block]="block()" /> }
+}

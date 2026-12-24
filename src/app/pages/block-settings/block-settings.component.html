@@ -1,0 +1,67 @@
+@if (block(); as b) {
+  <ui-side-panel [heading]="b.title || def()!.label" [subheading]="def()!.label + ' settings'" (closed)="closed.emit()">
+    <ui-input label="Title" [value]="b.title" placeholder="No title" (committed)="rename($event)" />
+    @if (def()!.needsCollection) {
+      <ui-select label="List" [value]="b.collectionId" [choices]="listChoices()" hint="Where this block reads and saves its items." (valueChange)="setList($event)" />
+    }
+    <div class="grid gap-2">
+      <span class="text-sm font-medium text-ink-muted">Width</span>
+      <ui-segmented label="Width" [choices]="widthChoices" [value]="'' + b.w" (valueChange)="setWidth($event)" />
+    </div>
+    <ui-select label="Height" [value]="b.h" [choices]="heightChoices" (valueChange)="setHeight($event)" />
+
+    @if (settings().length) {
+      <h3 class="mt-2 border-t border-line pt-4 text-xs font-semibold uppercase tracking-[0.06em] text-ink-faint">Content</h3>
+    }
+    @for (setting of settings(); track setting.key) {
+      @switch (setting.kind) {
+        @case ('toggle') {
+          <ui-toggle [label]="setting.label" [checked]="!!value(setting.key)" (checkedChange)="set(setting.key, $event)" />
+        }
+        @case ('text') {
+          <ui-input [label]="setting.label" [value]="text(setting.key)" [hint]="setting.hint ?? ''" (committed)="set(setting.key, $event)" />
+        }
+        @case ('textarea') {
+          <ui-textarea [label]="setting.label" [value]="text(setting.key)" [rows]="5" (committed)="set(setting.key, $event)" />
+        }
+        @case ('number') {
+          <ui-input [label]="setting.label" type="number" [value]="text(setting.key)" [hint]="setting.hint ?? ''" (committed)="setNumber(setting.key, $event)" />
+        }
+        @case ('palette') {
+          <div class="grid gap-2">
+            <span class="text-sm font-medium text-ink-muted">{{ setting.label }}</span>
+            <ui-segmented [label]="setting.label" [choices]="paletteChoices" [value]="text(setting.key) || 'calm'" (valueChange)="set(setting.key, $event)" />
+            <div class="flex gap-1" aria-hidden="true">
+              @for (i of swatchIndexes; track i) {
+                <span class="h-2 flex-1 rounded-full" [style.background]="swatch(text(setting.key) || 'calm', i)"></span>
+              }
+            </div>
+          </div>
+        }
+        @case ('fields') {
+          <div class="grid gap-2">
+            <span class="text-sm font-medium text-ink-muted">{{ setting.label }}</span>
+            <ul class="grid gap-0.5">
+              @for (item of orderedFields(setting.key); track item.field.id; let first = $first; let last = $last) {
+                <li class="flex items-center gap-0.5" [class.opacity-70]="!item.on">
+                  <ui-toggle class="flex-1" [label]="item.field.name" [checked]="item.on" (checkedChange)="toggleColumn(setting.key, item.field.id)" />
+                  @if (item.on) {
+                    <button type="button" class="grid size-7 place-items-center rounded-[8px] text-ink-muted hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:opacity-30" [attr.aria-label]="'Move ' + item.field.name + ' up'" [disabled]="first" (click)="moveColumn(setting.key, item.field.id, -1)"><ui-icon name="up" [size]="14" /></button>
+                    <button type="button" class="grid size-7 place-items-center rounded-[8px] text-ink-muted hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:opacity-30" [attr.aria-label]="'Move ' + item.field.name + ' down'" (click)="moveColumn(setting.key, item.field.id, 1)"><ui-icon name="down" [size]="14" /></button>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @default {
+          <ui-select [label]="setting.label" [value]="text(setting.key)" [choices]="choicesFor(setting)" [hint]="setting.hint ?? ''" (valueChange)="set(setting.key, $event)" />
+        }
+      }
+    }
+    <div panel-footer class="flex w-full justify-between gap-2">
+      <button ui-button (click)="duplicate()"><ui-icon name="copy" [size]="16" /> Duplicate</button>
+      <button ui-button variant="danger" (click)="remove()"><ui-icon name="trash" [size]="16" /> Remove</button>
+    </div>
+  </ui-side-panel>
+}

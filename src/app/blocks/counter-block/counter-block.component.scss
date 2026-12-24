@@ -1,0 +1,5 @@
+/* Slot shapes per symbol. The glass outline uses clip-path, which reads better here than as utility classes. */
+.slot { width: 28px; height: 38px; }
+[data-symbol='glass'] .slot { border-radius: 4px 4px 10px 10px; clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); }
+[data-symbol='dot'] .slot { width: 26px; height: 26px; border-radius: 50%; }
+[data-symbol='bar'] .slot { width: 14px; height: 40px; border-radius: 4px; }

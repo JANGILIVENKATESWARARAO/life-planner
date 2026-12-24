@@ -1,0 +1,39 @@
+@if (collection(); as list) {
+  <div class="grid grid-cols-[1fr_auto] items-end gap-4 max-[561px]:grid-cols-1">
+    <ui-input label="List name" [value]="list.name" (committed)="rename($event)" />
+    <div role="radiogroup" aria-label="Colour">
+      <span class="mb-1.5 block text-sm font-medium text-ink-muted">Colour</span>
+      <div class="flex gap-1.5 pb-1.5">
+        @for (tone of tones; track tone) {
+          <button type="button" role="radio" class="size-[26px] rounded-full p-0 transition-transform duration-150 ease-spring hover:scale-110 aria-checked:ring-2 aria-checked:ring-ink aria-checked:ring-offset-2 aria-checked:ring-offset-surface" [attr.aria-checked]="list.tone === tone" [attr.aria-label]="tone" [style.background]="'var(--color-' + tone + ')'" (click)="setTone(tone)"></button>
+        }
+      </div>
+    </div>
+  </div>
+  <ui-input label="Quick add words" [value]="quickWords()" hint="Separate with commas. A quick add line that starts with one of these words is saved here." (committed)="setQuickWords($event)" />
+  <p class="text-sm text-ink-muted">{{ count() }} {{ count() === 1 ? 'item' : 'items' }}@if (usedOn()) { · shown on {{ usedOn() }} }</p>
+
+  <h3 class="mt-1 text-md font-[650]">Fields</h3>
+  <ol class="grid gap-2">
+    @for (field of list.fields; track field.id; let first = $first; let last = $last) {
+      <li class="grid gap-2 rounded-md bg-surface-muted p-2.5">
+        <div class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-2 max-[561px]:grid-cols-2">
+          <ui-input label="Field name" [hideLabel]="true" [value]="field.name" (committed)="renameField(field, $event)" />
+          <ui-select label="Type" [hideLabel]="true" [value]="field.type" [choices]="typeChoices" (valueChange)="setType(field, $event)" />
+          <div class="flex max-[561px]:col-span-full">
+            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + field.name + ' up'" [disabled]="first" (click)="move(field, -1)"><ui-icon name="up" [size]="16" /></button>
+            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + field.name + ' down'" [disabled]="last" (click)="move(field, 1)"><ui-icon name="down" [size]="16" /></button>
+            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Remove ' + field.name" [disabled]="list.fields.length === 1" (click)="removeField(field)"><ui-icon name="trash" [size]="16" /></button>
+          </div>
+        </div>
+        @if (field.type === 'select') {
+          <ui-textarea label="Choices, one per line" [rows]="3" [value]="field.options.join('\n')" (committed)="setChoices(field, $event)" />
+        }
+      </li>
+    }
+  </ol>
+  <div class="flex justify-between gap-2">
+    <button ui-button (click)="addField()"><ui-icon name="plus" [size]="16" /> Add field</button>
+    <button ui-button variant="danger" (click)="removeList()"><ui-icon name="trash" [size]="16" /> Delete list</button>
+  </div>
+}

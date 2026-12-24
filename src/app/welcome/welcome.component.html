@@ -1,0 +1,33 @@
+<main class="grid min-h-dvh place-items-center p-6">
+  <section class="grid w-[min(560px,100%)] gap-5 rounded-lg bg-surface p-9 shadow-pop max-[521px]:p-6">
+    <div class="grid justify-items-start gap-0.5" aria-hidden="true"><i class="ml-[17px] block h-3.5 w-[26px] rounded-full bg-rose animate-settle [animation-delay:360ms]"></i><i class="ml-[11px] block h-3.5 w-[38px] rounded-full bg-amber animate-settle [animation-delay:240ms]"></i><i class="ml-[5px] block h-3.5 w-[50px] rounded-full bg-teal animate-settle [animation-delay:120ms]"></i><i class="block h-3.5 w-[60px] rounded-full bg-sage animate-settle"></i></div>
+    <h1 class="text-[length:clamp(30px,5vw,40px)] font-bold leading-[1.08] tracking-[-0.035em]">A calm place for your whole year.</h1>
+    <p class="max-w-[44ch] text-lg text-ink-muted">Pages made of blocks, your lists in one place, and everything saved to an Excel file you own.</p>
+    <div class="grid grid-cols-2 gap-3 max-[521px]:grid-cols-1">
+      <ui-input label="Your name" placeholder="e.g. Jangili" [value]="name()" (valueChange)="name.set($event)" />
+      <ui-select label="Currency" [value]="currency()" [choices]="currencies" (valueChange)="currency.set($event)" />
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button ui-button variant="primary" (click)="start(true)"><ui-icon name="sparkle" [size]="16" /> Start with sample data</button>
+      <button ui-button (click)="start(false)">Start empty</button>
+    </div>
+    <div class="grid gap-2 border-t border-line pt-4">
+      <p class="text-sm font-semibold text-ink-muted">Already use Excel?</p>
+      @if (sync.canLink) {
+        <div class="flex flex-wrap gap-2">
+          <button ui-button variant="ghost" (click)="startWithFile()"><ui-icon name="file" [size]="16" /> Start empty and save to a new Excel file</button>
+          <button ui-button variant="ghost" [disabled]="busy()" (click)="open()"><ui-icon name="upload" [size]="16" /> Open my Excel file</button>
+        </div>
+      } @else {
+        <label class="relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-base font-medium hover:bg-surface-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus justify-self-start">
+          <ui-icon name="upload" [size]="16" /> Import an Excel file
+          <input type="file" class="absolute size-px opacity-0" accept=".xlsx,.xls,.csv" (change)="import($event)" />
+        </label>
+        <p class="text-sm text-ink-muted">This browser cannot save straight into a file, so your planner is kept here. Use "Download Excel" in Settings any time.</p>
+      }
+      @for (note of notes(); track $index) {
+        <p class="text-sm text-ink-muted">{{ note }}</p>
+      }
+    </div>
+  </section>
+</main>

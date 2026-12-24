@@ -1,0 +1,19 @@
+@if (!store.loaded()) {
+  <div class="grid min-h-dvh place-content-center justify-items-center gap-[3px]" aria-label="Loading">
+    <span class="block h-3 w-[22px] rounded-full bg-stone animate-breathe"></span>
+    <span class="block h-3 w-[34px] rounded-full bg-stone animate-breathe [animation-delay:120ms]"></span>
+    <span class="block h-3 w-[46px] rounded-full bg-stone animate-breathe [animation-delay:240ms]"></span>
+  </div>
+} @else if (!store.data()) {
+  <app-welcome />
+} @else {
+  <div class="grid min-h-dvh grid-cols-[248px_minmax(0,1fr)] max-nav:grid-cols-1">
+    <app-side-nav (quickAdd)="quickAdd.set(true)" />
+    <main class="w-full min-w-0 max-w-[1360px] px-[clamp(16px,3vw,40px)] pb-16 pt-8 max-nav:px-3.5 max-nav:pb-28 max-nav:pt-5"><router-outlet /></main>
+  </div>
+  <app-record-dialog />
+  @if (quickAdd()) {
+    <app-quick-add (closed)="quickAdd.set(false)" />
+  }
+  <app-toast />
+}

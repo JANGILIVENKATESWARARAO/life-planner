@@ -1,0 +1,35 @@
+<ui-dialog [width]="600" (closed)="closed.emit()">
+  <form class="flex items-center gap-3 border-b border-line px-1 pb-3.5 pt-1 text-(--tone) transition-colors duration-[250ms]" [style.--tone]="tone()" (submit)="save($event)">
+    <ui-icon name="sparkle" [size]="20" />
+    <input #box class="min-w-0 flex-1 bg-transparent text-2xl font-medium tracking-[-0.01em] text-ink outline-none placeholder:font-normal placeholder:text-ink-faint" aria-label="Quick add" placeholder="Type what happened or what to do" autocomplete="off" spellcheck="false" [value]="text()" (input)="onInput($event)" />
+    <kbd class="rounded-xs bg-surface-muted px-2 py-0.5 text-xs text-ink-muted">Enter</kbd>
+  </form>
+  @if (parsed(); as p) {
+    @if (text().trim()) {
+      <div class="flex flex-wrap gap-1.5 pb-1 pt-3.5" [style.--tone]="tone()" aria-live="polite">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--tone)_20%,var(--color-surface))] py-1 pl-2 pr-3 text-sm font-semibold transition-colors duration-[250ms]"><span class="size-2 rounded-full bg-(--tone)"></span>{{ p.collection.name }}@if (p.guessed && !forced()) { <em class="ml-1 font-normal not-italic text-ink-muted">best guess</em> }</span>
+        @for (chip of p.chips; track chip.field; let i = $index) {
+          <span class="inline-flex items-baseline gap-1.5 rounded-full bg-surface-muted px-3 py-1 text-sm animate-pop" [style.animation-delay.ms]="i * 40"><span class="text-2xs font-semibold uppercase tracking-[0.04em] text-ink-faint">{{ chip.field }}</span>{{ chip.value }}</span>
+        }
+      </div>
+    }
+  }
+  <div class="mt-4 grid gap-3">
+    <ui-select label="Save to" [value]="forced()" [choices]="listChoices()" (valueChange)="forced.set($event)" />
+    @if (!text()) {
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="mr-1 text-sm text-ink-faint">Try</span>
+        @for (example of examples; track example) {
+          <button type="button" class="rounded-full border border-line px-2.5 py-1 text-sm text-ink-muted hover:bg-surface-muted hover:text-ink" (click)="useExample(example)">{{ example }}</button>
+        }
+      </div>
+    }
+  </div>
+  @if (saved().length) {
+    <ul class="mt-4 grid gap-1 border-t border-line pt-3 text-sm text-ink-muted">
+      @for (line of saved(); track $index) {
+        <li class="flex items-center gap-1.5 animate-pop"><ui-icon name="check" [size]="14" /> {{ line }}</li>
+      }
+    </ul>
+  }
+</ui-dialog>

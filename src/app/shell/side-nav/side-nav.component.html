@@ -1,0 +1,26 @@
+<nav class="sticky top-0 flex h-dvh flex-col gap-1.5 border-r border-line bg-canvas px-3.5 py-5 max-nav:fixed max-nav:inset-x-0 max-nav:top-auto max-nav:bottom-0 max-nav:z-30 max-nav:h-auto max-nav:flex-row max-nav:items-center max-nav:gap-1 max-nav:overflow-x-auto max-nav:border-r-0 max-nav:border-t max-nav:px-2.5 max-nav:pt-2 max-nav:pb-[calc(8px_+_env(safe-area-inset-bottom))]" aria-label="Pages">
+  <div class="flex items-center gap-2.5 px-2 pb-3.5 max-nav:hidden">
+    <span class="grid w-[26px] justify-items-center gap-px" aria-hidden="true"><i class="block h-[7px] w-3 rounded-full bg-rose"></i><i class="block h-[7px] w-[18px] rounded-full bg-amber"></i><i class="block h-[7px] w-[26px] rounded-full bg-sage"></i></span>
+    <span class="font-bold tracking-[-0.02em]">Life Planner <span class="font-medium text-ink-faint">2027</span></span>
+  </div>
+  <button type="button" class="mb-2.5 flex min-h-10 items-center gap-2.5 rounded-sm border border-line bg-surface px-3 text-base text-ink-muted shadow-card transition-colors duration-150 hover:text-ink max-nav:m-0 max-nav:flex-none" (click)="quickAdd.emit()">
+    <ui-icon name="sparkle" [size]="16" />
+    <span class="flex-1 text-left max-nav:hidden">Quick add</span>
+    <kbd class="rounded-xs bg-surface-muted px-1.5 py-0.5 text-2xs max-nav:hidden">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
+  </button>
+  <ul class="grid gap-0.5 max-nav:flex">
+    @for (page of store.visiblePages(); track page.id) {
+      <li>
+        <a class="flex min-h-[38px] w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-base font-medium no-underline transition-colors duration-150 hover:bg-surface-muted hover:text-ink max-nav:min-h-[52px] max-nav:min-w-16 max-nav:flex-col max-nav:justify-center max-nav:gap-0.5 max-nav:px-1.5 max-nav:py-1 max-nav:text-2xs text-ink-muted aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-card" [routerLink]="['/p', page.id]" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <ui-icon [name]="page.icon" [size]="18" />
+          <span class="min-w-0 truncate">{{ page.title }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+  <button type="button" class="flex min-h-[38px] w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-base font-medium no-underline transition-colors duration-150 hover:bg-surface-muted hover:text-ink max-nav:min-h-[52px] max-nav:min-w-16 max-nav:flex-col max-nav:justify-center max-nav:gap-0.5 max-nav:px-1.5 max-nav:py-1 max-nav:text-2xs text-ink-faint max-nav:hidden" (click)="newPage()"><ui-icon name="plus" [size]="18" /><span class="min-w-0 truncate">New page</span></button>
+  <div class="mt-auto grid gap-2 max-nav:m-0 max-nav:flex">
+    <app-sync-status class="max-nav:hidden" />
+    <a class="flex min-h-[38px] w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-base font-medium no-underline transition-colors duration-150 hover:bg-surface-muted hover:text-ink max-nav:min-h-[52px] max-nav:min-w-16 max-nav:flex-col max-nav:justify-center max-nav:gap-0.5 max-nav:px-1.5 max-nav:py-1 max-nav:text-2xs text-ink-muted aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-card" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page"><ui-icon name="gear" [size]="18" /><span class="min-w-0 truncate">Settings</span></a>
+  </div>
+</nav>

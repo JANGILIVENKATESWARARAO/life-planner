@@ -1,0 +1,21 @@
+<ui-side-panel heading="Add a block" subheading="This page" (closed)="closed.emit()">
+  <div class="grid gap-1.5">
+    @for (def of defs; track def.type) {
+      <button type="button" class="flex items-start gap-3 rounded-md border border-line bg-surface p-3 text-left transition-[border-color,background-color,scale] duration-150 hover:bg-surface-muted active:scale-99 aria-pressed:border-focus aria-pressed:bg-drop" [attr.aria-pressed]="picked()?.type === def.type" (click)="pick(def.type)">
+        <span class="grid size-9 flex-none place-items-center rounded-sm bg-surface-muted text-ink"><ui-icon [name]="def.icon" [size]="20" /></span>
+        <span class="grid gap-0.5"><strong class="text-base font-semibold">{{ def.label }}</strong><span class="text-sm text-ink-muted">{{ def.description }}</span></span>
+      </button>
+    }
+  </div>
+  @if (picked(); as def) {
+    @if (def.needsCollection) {
+      <div class="sticky -bottom-5 grid gap-3 border-t border-line bg-surface pb-1 pt-4">
+        <ui-select label="Show items from" [value]="collectionId()" [choices]="listChoices()" (valueChange)="collectionId.set($event)" />
+        @if (collectionId() === '__new') {
+          <ui-input label="Name of the new list" placeholder="e.g. Groceries" [value]="newListName()" (valueChange)="newListName.set($event)" />
+        }
+        <button ui-button variant="primary" (click)="add()"><ui-icon name="plus" [size]="16" /> Add {{ def.label.toLowerCase() }}</button>
+      </div>
+    }
+  }
+</ui-side-panel>

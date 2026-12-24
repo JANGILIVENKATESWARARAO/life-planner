@@ -1,0 +1,38 @@
+@if (collection()) {
+  @if (doneField()) {
+    <p class="-mt-1 mb-2 text-sm tabular-nums text-ink-faint" aria-live="polite">{{ doneCount() }} of {{ items().length }} done</p>
+  }
+  @if (slice().items.length) {
+    <ul class="grid gap-0.5">
+      @for (record of slice().items; track record.id) {
+        <li class="group/item flex items-center gap-2.5 rounded-sm p-1.5 transition-[background-color,opacity] duration-300 hover:bg-surface-muted">
+          @if (doneField()) {
+            <button type="button" class="grid size-[22px] flex-none place-items-center rounded-full border-[1.5px] border-(--tone) p-0 transition-[background-color,scale] duration-200 active:scale-88 aria-pressed:bg-(--tone)" [attr.aria-pressed]="isDone(record)" [attr.aria-label]="(isDone(record) ? 'Mark not done: ' : 'Mark done: ') + title(record)" (click)="toggle(record)">
+              <svg class="tick size-[13px] fill-none stroke-on-tone stroke-[2.2]" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+            </button>
+          } @else {
+            <span class="mx-[7px] size-2 flex-none rounded-full bg-(--tone)" aria-hidden="true"></span>
+          }
+          <button type="button" class="flex min-w-0 flex-1 items-baseline justify-between gap-3 py-0.5 text-left" (click)="open(record)">
+            <span class="min-w-0 text-md decoration-line-strong transition-colors duration-200 wrap-anywhere" [class.line-through]="isDone(record)" [class.text-ink-faint]="isDone(record)">{{ title(record) }}</span>
+            @if (meta(record)) {
+              <span class="flex-none text-sm tabular-nums text-ink-muted">{{ meta(record) }}</span>
+            }
+          </button>
+          <button type="button" class="grid size-7 flex-none place-items-center rounded-full text-ink-faint hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/item:opacity-100 [@media(hover:hover)]:opacity-0" [attr.aria-label]="'Delete ' + title(record)" (click)="remove(record)"><ui-icon name="close" [size]="14" /></button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <ui-empty-state [message]="range() === 'today' ? 'Nothing for today yet.' : 'Nothing here yet.'" />
+  }
+  <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" (pageChange)="page.set($event)" />
+  @if (showAdd()) {
+    <form class="mt-2 flex items-center gap-2.5 rounded-sm px-2 text-ink-faint focus-within:bg-surface-muted focus-within:text-ink" (submit)="add($event)">
+      <ui-icon name="plus" [size]="16" />
+      <input name="title" class="min-h-[38px] min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-faint" [attr.aria-label]="'Add to ' + collection()!.name" [placeholder]="'Add to ' + collection()!.name.toLowerCase()" autocomplete="off" />
+    </form>
+  }
+} @else {
+  <ui-empty-state message="Pick a list for this block in its settings." />
+}

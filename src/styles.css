@@ -1,0 +1,29 @@
+/* Tailwind CSS v4. Components style themselves with utility classes in their templates. */
+@import 'tailwindcss';
+@import './styles/theme-tokens.css';
+
+/* dark: classes follow the app theme (data-theme on <html>), not only the device setting. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+  body { @apply bg-canvas font-sans text-base/normal text-ink antialiased; font-feature-settings: 'cv11', 'ss01'; }
+  h1, h2, h3, h4 { @apply leading-tight tracking-tight; }
+  button, [role='button'] { @apply cursor-pointer; }
+  button:disabled { @apply cursor-default; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-focus; }
+  ::selection { @apply bg-drop; }
+  ::placeholder { @apply text-ink-faint; }
+}
+
+/* Angular CDK drag and drop adds these classes itself. */
+@layer components {
+  .cdk-drag-preview { @apply rounded-lg shadow-lift; }
+  .cdk-drag-placeholder { @apply opacity-35; }
+  .cdk-drag-animating,
+  .cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) { transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

@@ -1,0 +1,33 @@
+@if (habitField(); as field) {
+  <div class="-mt-1.5 mb-2.5 flex items-center gap-1.5">
+    <button type="button" class="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-surface-muted" aria-label="Previous week" (click)="shift(-1)"><ui-icon name="left" [size]="16" /></button>
+    <span class="min-w-[110px] text-center text-sm text-ink-muted">{{ weekLabel() }}</span>
+    <button type="button" class="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-surface-muted" aria-label="Next week" (click)="shift(1)"><ui-icon name="right" [size]="16" /></button>
+  </div>
+  @if (rows().length) {
+    <div class="grid gap-1.5" role="table" [attr.aria-label]="block().title">
+      <div class="grid grid-cols-[minmax(96px,1.6fr)_repeat(7,minmax(26px,1fr))_40px] items-center gap-1.5" role="row">
+        <span role="columnheader"><span class="sr-only">Habit</span></span>
+        @for (day of days(); track day.date) {
+          <span role="columnheader" class="text-center text-xs" [class.text-ink-faint]="!day.today" [class.text-ink]="day.today" [class.font-semibold]="day.today" [attr.aria-label]="day.name">{{ day.letter }}</span>
+        }
+        <span role="columnheader"><span class="sr-only">Days done</span></span>
+      </div>
+      @for (row of rows(); track row.name) {
+        <div class="grid grid-cols-[minmax(96px,1.6fr)_repeat(7,minmax(26px,1fr))_40px] items-center gap-1.5" role="row">
+          <span role="rowheader" class="text-base wrap-anywhere">{{ row.name }}</span>
+          @for (cell of row.cells; track cell.date) {
+            <span role="cell">
+              <button type="button" class="block aspect-square max-h-[34px] w-full rounded-[9px] bg-surface-muted p-0 transition-[background-color,scale] duration-200 ease-spring hover:enabled:bg-[color-mix(in_oklab,var(--tone)_25%,var(--color-surface-muted))] active:enabled:scale-88 disabled:cursor-default disabled:opacity-40 aria-pressed:bg-(--tone) data-today:inset-ring-[1.5px] data-today:inset-ring-(--tone)/60" [attr.data-today]="cell.today || null" [disabled]="cell.future" [attr.aria-pressed]="cell.done" [attr.aria-label]="row.name + ', ' + cell.name" (click)="toggle(row.name, cell.date)"></button>
+            </span>
+          }
+          <span role="cell" class="text-right text-sm tabular-nums text-ink-muted">{{ row.count }}/7</span>
+        </div>
+      }
+    </div>
+  } @else {
+    <ui-empty-state [message]="'Add habits as choices of the ' + field.name + ' field in Settings.'" />
+  }
+} @else {
+  <ui-empty-state message="This grid needs a list with a choice field and a date field." />
+}

@@ -1,0 +1,30 @@
+@if (collection()) {
+  <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3.5 data-[size=l]:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] data-[size=s]:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]" [attr.data-size]="size()">
+    @for (card of cards(); track card.record.id; let i = $index) {
+      <button type="button" class="flex flex-col overflow-hidden rounded-md bg-surface p-0 text-left shadow-card animate-rise transition-[translate,box-shadow] duration-200 ease-glide hover:-translate-y-[3px] hover:shadow-pop" [style.--card-tone]="card.tone" [style.animation-delay.ms]="i * 40" (click)="open(card.record)">
+        <span class="relative grid aspect-[4/3] place-items-center bg-linear-150 from-[color-mix(in_oklab,var(--card-tone)_45%,var(--color-surface))] to-[color-mix(in_oklab,var(--card-tone)_15%,var(--color-surface))]" [class.saturate-60]="card.done">
+          @if (card.picture) {
+            <img class="absolute inset-0 size-full object-cover" [src]="card.picture" [alt]="card.title" loading="lazy" referrerpolicy="no-referrer" />
+          } @else {
+            <span class="text-4xl font-bold tracking-[-0.04em] text-[color:color-mix(in_oklab,var(--card-tone)_70%,var(--color-ink))] opacity-55" aria-hidden="true">{{ card.initial }}</span>
+          }
+          @if (card.done) {
+            <span class="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold shadow-card"><ui-icon name="check" [size]="14" /> Achieved</span>
+          }
+        </span>
+        <span class="grid gap-1 px-3.5 pb-3.5 pt-3">
+          @if (card.tag) {
+            <span class="text-2xs font-semibold uppercase tracking-[0.06em] text-[color:color-mix(in_oklab,var(--card-tone)_65%,var(--color-ink))]">{{ card.tag }}</span>
+          }
+          <span class="text-lg font-semibold tracking-[-0.01em]">{{ card.title }}</span>
+          @if (card.note) {
+            <span class="text-sm text-ink-muted">{{ card.note }}</span>
+          }
+        </span>
+      </button>
+    }
+    <button type="button" class="flex min-h-[200px] flex-col items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed border-line-strong text-base text-ink-muted animate-rise transition-colors duration-200 hover:border-ink-faint hover:text-ink" (click)="add()"><ui-icon name="plus" [size]="22" /><span>Add to {{ collection()!.name.toLowerCase() }}</span></button>
+  </div>
+} @else {
+  <ui-empty-state message="Pick a list for this gallery in its settings." />
+}

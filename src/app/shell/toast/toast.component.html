@@ -1,0 +1,11 @@
+<div aria-live="polite">
+  @if (store.toast(); as toast) {
+    <div class="pointer-events-auto flex items-center gap-2 rounded-full bg-primary py-2 pl-4 pr-2 text-base text-on-primary shadow-lift animate-toast" [attr.data-id]="toast.id">
+      <span>{{ toast.message }}</span>
+      @if (toast.undo) {
+        <button ui-button size="sm" variant="ghost" class="font-semibold text-on-primary!" (click)="undo()">Undo</button>
+      }
+      <button type="button" class="size-7 rounded-full text-xl opacity-70 hover:opacity-100" aria-label="Dismiss" (click)="store.dismissToast()">×</button>
+    </div>
+  }
+</div>

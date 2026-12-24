@@ -1,0 +1,81 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { CellValue, Field, blankValues } from '../../core/domain/model';
+import { readValue } from '../../core/domain/fields';
+import { recordTitle } from '../../core/domain/record-text';
+import { PlannerStore } from '../../core/storage/planner-store.service';
+import { ButtonComponent } from '../../ui/button/button.component';
+import { DialogComponent } from '../../ui/dialog/dialog.component';
+import { InputComponent } from '../../ui/input/input.component';
+import { SelectComponent } from '../../ui/select/select.component';
+import { ToggleComponent } from '../../ui/toggle/toggle.component';
+import { RecordDialogService } from './record-dialog.service';
+
+/** Edits every field of one record. Built from the collection's fields, so it fits any list. */
+@Component({
+  selector: 'app-record-dialog',
+  imports: [ButtonComponent, DialogComponent, InputComponent, SelectComponent, ToggleComponent],
+  templateUrl: './record-dialog.component.html',
+  styleUrl: './record-dialog.component.scss',
+  host: { class: 'contents' },
+})
+export class RecordDialogComponent {
+  private readonly store = inject(PlannerStore);
+  readonly dialog = inject(RecordDialogService);
+  readonly starList = [1, 2, 3, 4, 5];
+
+  readonly collection = computed(() => this.store.collection(this.dialog.state()?.collectionId ?? ''));
+  readonly record = computed(() => {
+    const state = this.dialog.state();
+    return state?.recordId ? this.store.records(state.collectionId).find((r) => r.id === state.recordId) : undefined;
+  });
+  /** Values being edited. Saved on "Save" for new records, right away for existing ones. */
+  readonly draft = signal<Record<string, CellValue>>({});
+  readonly heading = computed(() => {
+    const record = this.record();
+    const collection = this.collection();
+    return record ? recordTitle(record, collection) : `New in ${collection?.name ?? 'list'}`;
+  });
+
+  constructor() {
+    effect(() => {
+      const state = this.dialog.state();
+      const collection = this.collection();
+      if (!state || !collection) return;
+      const existing = state.recordId ? this.store.records(state.collectionId).find((r) => r.id === state.recordId) : undefined;
+      this.draft.set(existing ? { ...existing.values } : { ...blankValues(collection), ...state.preset });
+    });
+  }
+
+  choicesFor(field: Field) {
+    return [{ value: '', label: 'None' }, ...field.options.map((o) => ({ value: o, label: o }))];
+  }
+
+  valueOf(field: Field): CellValue {
+    return this.draft()[field.id] ?? '';
+  }
+  stars(field: Field): number {
+    return Number(this.valueOf(field)) || 0;
+  }
+  text(field: Field): string {
+    return String(this.valueOf(field) ?? '');
+  }
+
+  set(field: Field, raw: unknown): void {
+    const value = readValue(raw, field.type, field.options);
+    this.draft.update((d) => ({ ...d, [field.id]: value }));
+    const record = this.record();
+    if (record) this.store.updateRecord(record.id, { [field.id]: value });
+  }
+
+  save(): void {
+    const state = this.dialog.state();
+    if (state && !state.recordId) this.store.addRecord(state.collectionId, this.draft());
+    this.dialog.close();
+  }
+
+  remove(): void {
+    const record = this.record();
+    if (record) this.store.removeRecord(record.id);
+    this.dialog.close();
+  }
+}

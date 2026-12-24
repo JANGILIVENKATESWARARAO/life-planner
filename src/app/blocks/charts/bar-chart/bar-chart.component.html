@@ -1,0 +1,36 @@
+<div class="relative" (mouseleave)="hover.set(-1)">
+  <svg class="block overflow-visible" [attr.width]="geo().width" [attr.height]="geo().height" [attr.viewBox]="'0 0 ' + geo().width + ' ' + geo().height" role="img" [attr.aria-label]="summary()">
+    @for (tick of geo().yTicks; track $index) {
+      <line class="stroke-line stroke-1" [attr.x1]="geo().left" [attr.x2]="geo().right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+      <text class="fill-ink-muted text-2xs tabular-nums" text-anchor="end" [attr.x]="geo().left - 8" [attr.y]="tick.y + 4">{{ tick.text }}</text>
+    }
+    @for (band of geo().bands; track band.index) {
+      <rect class="fill-transparent" [class.fill-surface-muted]="hover() === band.index" [attr.x]="band.x" y="0" [attr.width]="band.w" [attr.height]="geo().baseline" (mouseenter)="hover.set(band.index)" />
+    }
+    @for (bar of geo().bars; track bar.key) {
+      <rect class="pointer-events-none origin-bottom transform-fill animate-bar transition-opacity duration-150" [class.opacity-45]="hover() >= 0 && hover() !== bar.index" [attr.x]="bar.x" [attr.y]="bar.y" [attr.width]="bar.w" [attr.height]="bar.h" rx="4" [attr.fill]="bar.color" [style.animation-delay.ms]="bar.delay" />
+    }
+    @if (showValues()) {
+      @for (value of geo().values; track $index) {
+        @if (value.show) { <text class="fill-ink text-2xs font-semibold tabular-nums" text-anchor="middle" [attr.x]="value.x" [attr.y]="value.y">{{ value.text }}</text> }
+      }
+    }
+    @for (label of geo().xLabels; track $index) {
+      @if (label.show) { <text class="fill-ink-muted text-2xs tabular-nums" text-anchor="middle" [attr.x]="label.x" [attr.y]="geo().height - 8">{{ label.text }}</text> }
+    }
+  </svg>
+  @if (tip(); as t) {
+    <div class="pointer-events-none absolute z-5 min-w-[120px] -translate-x-1/2 -translate-y-[calc(100%_+_10px)] rounded-sm bg-primary px-3 py-2 text-sm text-on-primary shadow-pop" [style.left.px]="t.left" role="status">
+      <strong class="mb-0.5 block font-semibold">{{ t.label }}</strong>
+      @for (line of t.lines; track $index) {
+        <span class="flex items-center gap-1.5 tabular-nums"><i class="inline-block size-2.5 flex-none rounded-[3px]" [style.background]="line.color"></i>@if (line.label) { {{ line.label }}: }<b class="ml-auto pl-3">{{ line.value }}</b></span>
+      }
+      @if (t.total) { <span class="flex items-center gap-1.5 tabular-nums mt-0.5">Total <b class="ml-auto pl-3">{{ t.total }}</b></span> }
+    </div>
+  }
+  @if (showLegend() && geo().legend.length) {
+    <ul class="mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5 text-sm text-ink-muted">
+      @for (item of geo().legend; track item.label) { <li class="inline-flex items-center gap-1.5"><i class="inline-block size-2.5 flex-none rounded-[3px]" [style.background]="item.color"></i>{{ item.label }}</li> }
+    </ul>
+  }
+</div>

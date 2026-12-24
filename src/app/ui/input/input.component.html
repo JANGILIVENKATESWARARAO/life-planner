@@ -1,0 +1,16 @@
+<label class="text-sm font-medium text-ink-muted" [for]="id" [class.sr-only]="hideLabel()">{{ label() }}</label>
+<input
+  class="w-full min-h-10 rounded-sm border border-line bg-surface text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-drop px-3 placeholder:text-ink-faint"
+  [id]="id"
+  [type]="type()"
+  [value]="value()"
+  [placeholder]="placeholder()"
+  [attr.autofocus]="autofocus() ? '' : null"
+  [attr.inputmode]="type() === 'number' ? 'decimal' : null"
+  [attr.aria-describedby]="hint() ? id + '-hint' : null"
+  (input)="onInput($event)"
+  (change)="onCommit($event)"
+/>
+@if (hint()) {
+  <p class="text-xs text-ink-faint" [id]="id + '-hint'">{{ hint() }}</p>
+}

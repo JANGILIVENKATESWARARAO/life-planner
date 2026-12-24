@@ -1,0 +1,8 @@
+<div class="absolute inset-0 grid items-start justify-items-center bg-overlay px-4 pb-4 pt-[12vh] animate-fade" (click)="onBackdrop($event)">
+  <section class="max-h-[76vh] w-full overflow-auto rounded-lg bg-surface p-5 shadow-lift animate-dialog" role="dialog" aria-modal="true" [attr.aria-label]="heading() || null" [style.max-width.px]="width()">
+    @if (heading()) {
+      <h2 class="mb-4 text-2xl font-[650]">{{ heading() }}</h2>
+    }
+    <ng-content />
+  </section>
+</div>

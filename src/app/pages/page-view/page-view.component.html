@@ -1,0 +1,54 @@
+@if (page(); as p) {
+  <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <h1
+      class="rounded-sm text-[length:clamp(28px,3.4vw,40px)] font-bold leading-[1.1] tracking-[-0.035em] outline-offset-4 [&[contenteditable]]:-mx-1.5 [&[contenteditable]]:cursor-text [&[contenteditable]]:px-1.5 [&[contenteditable]]:outline-[1.5px] [&[contenteditable]]:outline-dashed [&[contenteditable]]:outline-line-strong [&[contenteditable]]:focus:outline-solid [&[contenteditable]]:focus:outline-focus"
+      [attr.contenteditable]="editing() ? 'plaintext-only' : null"
+      [attr.aria-label]="editing() ? 'Page title, click to rename' : null"
+      [attr.role]="editing() ? 'textbox' : null"
+      (blur)="rename($event)"
+      (keydown.enter)="blurOnEnter($event)"
+    >{{ p.title }}</h1>
+    <div class="flex flex-wrap gap-2">
+      @if (editing()) {
+        <button ui-button (click)="panel.set('add')"><ui-icon name="plus" [size]="16" /> Add block</button>
+        @if (!p.locked) {
+          <button ui-button variant="danger" size="icon" aria-label="Delete this page" (click)="removePage()"><ui-icon name="trash" [size]="16" /></button>
+        }
+        <button ui-button variant="primary" (click)="toggleEditing()"><ui-icon name="check" [size]="16" /> Done</button>
+      } @else {
+        <button ui-button variant="ghost" (click)="toggleEditing()"><ui-icon name="edit" [size]="16" /> Edit page</button>
+      }
+    </div>
+  </header>
+  @if (editing()) {
+    <p class="-mt-2 mb-4 flex flex-wrap items-center gap-1 text-sm text-ink-muted">Drag <ui-icon name="grip" [size]="14" /> to move a block. Pull its right edge to resize. <ui-icon name="gear" [size]="14" /> opens its settings.</p>
+  }
+
+  @if (blocks().length) {
+    <div class="grid grid-cols-12 items-stretch gap-4 @min-[1000px]/page:gap-5" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="!editing()" (cdkDropListDropped)="drop($event)">
+      @for (block of blocks(); track block.id) {
+        <app-block-frame
+          cdkDrag
+          [cdkDragDisabled]="!editing()"
+          [block]="block"
+          [editing]="editing()"
+          [selected]="panel() === 'settings' && selectedBlock() === block.id"
+          (openSettings)="openSettings(block.id)"
+          (duplicate)="duplicateBlock(block.id)"
+          (remove)="removeBlock(block.id)"
+        >
+          <div *cdkDragPlaceholder class="col-span-(--span) min-h-[120px] rounded-lg border-2 border-dashed border-focus bg-drop" [style.--span]="block.w"></div>
+        </app-block-frame>
+      }
+    </div>
+  } @else {
+    <ui-empty-state message="This page is empty. Add a block to start.">
+      <button ui-button variant="primary" (click)="editing.set(true); panel.set('add')"><ui-icon name="plus" [size]="16" /> Add a block</button>
+    </ui-empty-state>
+  }
+
+  @switch (panel()) {
+    @case ('add') { <app-add-block [pageId]="p.id" (closed)="panel.set('none')" (added)="onAdded($event)" /> }
+    @case ('settings') { <app-block-settings [blockId]="selectedBlock()" (closed)="panel.set('none')" /> }
+  }
+}

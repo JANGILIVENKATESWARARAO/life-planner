@@ -1,0 +1,144 @@
+/*
+ * Every colour, radius, shadow and animation in the app comes from here.
+ * Tailwind turns each token into classes: --color-surface gives bg-surface, text-surface, border-surface…
+ * 'static' keeps every token in the CSS, so the few .scss rules that use var(--color-…) always work.
+ * The default Tailwind palette is switched off, so only these colours can be used. Dark mode only changes the values.
+ */
+@theme static {
+  --color-*: initial;
+  --font-*: initial;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Type scale in px, so text-sm is always 13px. Line height is inherited unless a leading- class is set. */
+  --text-*: initial;
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.8125rem;  /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-md: 0.9375rem;  /* 15px */
+  --text-lg: 1rem;       /* 16px */
+  --text-xl: 1.125rem;   /* 18px */
+  --text-2xl: 1.25rem;   /* 20px */
+  --text-3xl: 2rem;      /* 32px */
+  --text-4xl: 3.5rem;    /* 56px */
+
+  --color-canvas: oklch(0.975 0.006 85);
+  --color-surface: oklch(0.995 0.002 85);
+  --color-surface-muted: oklch(0.955 0.008 85);
+  --color-surface-sunken: oklch(0.935 0.01 85);
+  --color-ink: oklch(0.24 0.012 60);
+  --color-ink-muted: oklch(0.47 0.012 60);
+  --color-ink-faint: oklch(0.6 0.01 60);
+  --color-line: oklch(0.9 0.008 80);
+  --color-line-strong: oklch(0.82 0.01 80);
+  --color-primary: oklch(0.27 0.014 60);
+  --color-primary-hover: oklch(0.36 0.016 60);
+  --color-on-primary: oklch(0.985 0.004 85);
+  --color-focus: oklch(0.6 0.13 45);
+  --color-track: oklch(0.92 0.008 80);
+  --color-danger: oklch(0.55 0.17 25);
+  --color-danger-soft: oklch(0.95 0.03 25);
+  --color-success: oklch(0.55 0.11 150);
+  --color-overlay: oklch(0.2 0.01 60 / 0.32);
+  --color-shade: oklch(0.25 0.02 60);
+  --color-shine: oklch(1 0 0);
+  --color-stone: oklch(0.93 0.01 80);
+  --color-on-tone: oklch(0.99 0.003 85);
+  --color-drop: oklch(0.6 0.13 45 / 0.12);
+
+  --color-sage: oklch(0.66 0.07 140);
+  --color-amber: oklch(0.7 0.13 62);
+  --color-rose: oklch(0.68 0.11 15);
+  --color-sand: oklch(0.76 0.08 80);
+  --color-teal: oklch(0.63 0.09 185);
+  --color-blue: oklch(0.6 0.11 250);
+  --color-plum: oklch(0.56 0.11 320);
+
+  /* Below this width the side nav becomes a bottom bar: use max-nav: for phone styles. */
+  --breakpoint-nav: 761px;
+
+  --radius-*: initial;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+
+  --shadow-*: initial;
+  --shadow-card: 0 1px 2px oklch(0.3 0.02 60 / 0.06), 0 8px 24px oklch(0.3 0.02 60 / 0.05);
+  --shadow-pop: 0 1px 2px oklch(0.3 0.02 60 / 0.1), 0 18px 48px oklch(0.3 0.02 60 / 0.16);
+  --shadow-lift: 0 2px 4px oklch(0.3 0.02 60 / 0.12), 0 24px 60px oklch(0.3 0.02 60 / 0.22);
+
+  --ease-spring: cubic-bezier(0.34, 1.5, 0.64, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  --animate-dialog: dialog-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --animate-fade: fade 200ms ease-out both;
+  --animate-fade-late: fade 400ms ease-out 700ms both;
+  --animate-slide-in: slide-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --animate-pop: pop 260ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+  --animate-toast: toast-up 280ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  --animate-settle: settle 900ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  --animate-blink: blink 1s ease-in-out infinite;
+  --animate-breathe: breathe 1.4s ease-in-out infinite;
+  --animate-bar: bar-grow 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-grow-x: grow-x 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-draw: draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  --animate-area: fade 900ms ease-out both;
+  --animate-spin-in: spin-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes slide-in { from { opacity: 0; transform: translateX(32px); } }
+  @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+  @keyframes toast-up { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes settle { from { opacity: 0; transform: translateY(-18px); } }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  @keyframes breathe { 50% { opacity: 0.4; transform: translateY(-2px); } }
+  @keyframes bar-grow { from { transform: scaleY(0); } }
+  @keyframes grow-x { from { transform: scaleX(0); } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes spin-in { from { transform: rotate(-120deg) scale(0.85); opacity: 0; } }
+}
+
+/* Chart palettes: six colours each, picked by name in a block's settings. */
+:root {
+  --palette-calm-1: var(--color-sage); --palette-calm-2: var(--color-amber); --palette-calm-3: var(--color-rose);
+  --palette-calm-4: var(--color-blue); --palette-calm-5: var(--color-sand); --palette-calm-6: var(--color-plum);
+  --palette-warm-1: oklch(0.68 0.13 40); --palette-warm-2: oklch(0.74 0.12 70); --palette-warm-3: oklch(0.64 0.13 15);
+  --palette-warm-4: oklch(0.8 0.09 90); --palette-warm-5: oklch(0.56 0.11 30); --palette-warm-6: oklch(0.7 0.08 350);
+  --palette-cool-1: oklch(0.6 0.1 250); --palette-cool-2: oklch(0.66 0.09 200); --palette-cool-3: oklch(0.58 0.08 165);
+  --palette-cool-4: oklch(0.72 0.07 230); --palette-cool-5: oklch(0.52 0.1 280); --palette-cool-6: oklch(0.78 0.06 190);
+  --palette-vivid-1: oklch(0.65 0.18 25); --palette-vivid-2: oklch(0.72 0.16 75); --palette-vivid-3: oklch(0.62 0.15 150);
+  --palette-vivid-4: oklch(0.6 0.17 255); --palette-vivid-5: oklch(0.6 0.19 320); --palette-vivid-6: oklch(0.7 0.13 200);
+  --palette-mono-1: oklch(0.3 0.012 60); --palette-mono-2: oklch(0.45 0.012 60); --palette-mono-3: oklch(0.58 0.01 60);
+  --palette-mono-4: oklch(0.7 0.01 70); --palette-mono-5: oklch(0.8 0.008 80); --palette-mono-6: oklch(0.88 0.006 80);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: oklch(0.17 0.008 60);
+  --color-surface: oklch(0.215 0.008 60);
+  --color-surface-muted: oklch(0.25 0.008 60);
+  --color-surface-sunken: oklch(0.19 0.008 60);
+  --color-ink: oklch(0.93 0.006 80);
+  --color-ink-muted: oklch(0.72 0.008 80);
+  --color-ink-faint: oklch(0.6 0.008 80);
+  --color-line: oklch(0.3 0.008 60);
+  --color-line-strong: oklch(0.38 0.01 60);
+  --color-primary: oklch(0.92 0.008 80);
+  --color-primary-hover: oklch(0.85 0.01 80);
+  --color-on-primary: oklch(0.2 0.008 60);
+  --color-track: oklch(0.3 0.008 60);
+  --color-danger-soft: oklch(0.3 0.06 25);
+  --color-overlay: oklch(0 0 0 / 0.5);
+  --color-shade: oklch(0 0 0);
+  --color-shine: oklch(1 0 0 / 0.3);
+  --color-stone: oklch(0.3 0.008 60);
+  --palette-mono-1: oklch(0.94 0.006 80); --palette-mono-2: oklch(0.8 0.008 80); --palette-mono-3: oklch(0.66 0.008 80);
+  --palette-mono-4: oklch(0.54 0.008 70); --palette-mono-5: oklch(0.44 0.008 60); --palette-mono-6: oklch(0.36 0.008 60);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px oklch(0 0 0 / 0.2);
+  --shadow-pop: 0 1px 2px oklch(0 0 0 / 0.4), 0 18px 48px oklch(0 0 0 / 0.45);
+  --shadow-lift: 0 2px 4px oklch(0 0 0 / 0.4), 0 24px 60px oklch(0 0 0 / 0.55);
+}

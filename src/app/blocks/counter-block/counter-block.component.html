@@ -1,0 +1,18 @@
+@if (valueField() && dateField()) {
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <p class="tabular-nums"><strong class="text-3xl font-bold tracking-[-0.03em]">{{ count() }}</strong> <span class="text-base text-ink-muted">of {{ goal() }}</span></p>
+    <div class="flex gap-1">
+      <button type="button" class="size-8 rounded-full border border-line bg-surface text-xl leading-none text-ink-muted transition-[scale,background-color] duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink active:scale-90 disabled:opacity-35" aria-label="One less" (click)="set(count() - 1)" [disabled]="count() === 0">−</button>
+      <button type="button" class="size-8 rounded-full border border-line bg-surface text-xl leading-none text-ink-muted transition-[scale,background-color] duration-150 hover:enabled:bg-surface-muted hover:enabled:text-ink active:scale-90 disabled:opacity-35" aria-label="One more" (click)="set(count() + 1)">+</button>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2" [attr.data-symbol]="symbol()" role="group" [attr.aria-label]="block().title">
+    @for (slot of slots(); track slot) {
+      <button type="button" class="slot relative overflow-hidden border-[1.5px] border-[color-mix(in_oklab,var(--tone)_55%,var(--color-line))] bg-surface p-0 transition-transform duration-150 ease-spring active:scale-92" [class.border-dashed]="slot > goal()" [attr.aria-label]="slot + ' of ' + goal()" [attr.aria-pressed]="slot <= count()" (click)="tap(slot)">
+        <span class="absolute inset-x-0 bottom-0 bg-(--tone) transition-[height] duration-[420ms] ease-glide" [style.height.%]="slot <= count() ? 100 : 0" [style.transition-delay.ms]="(slot - 1) * 25"></span>
+      </button>
+    }
+  </div>
+} @else {
+  <ui-empty-state message="This counter needs a list with a number and a date field." />
+}

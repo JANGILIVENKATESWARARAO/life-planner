@@ -1,0 +1,73 @@
+@if (dateField()) {
+  <div class="mb-2 flex items-center justify-between gap-2">
+    <h4 class="text-xl font-[650] tracking-[-0.02em]">{{ title() }}</h4>
+    <div class="flex flex-wrap items-center justify-end gap-0.5">
+      @if (showGoogle()) {
+        @switch (google.status()) {
+          @case ('on') {
+            <span class="mr-1 inline-flex items-center gap-1.5 text-xs text-ink-faint" [attr.title]="google.shownCalendars().length + ' Google calendars shown'">
+              <span class="size-1.5 rounded-full bg-success" [class.animate-blink]="google.loading()"></span>{{ google.loading() ? 'Syncing Google' : 'Google' }}
+            </span>
+          }
+          @case ('reconnect') {
+            <button ui-button size="sm" variant="ghost" class="text-ink!" [attr.title]="google.message() || null" (click)="google.connect()"><ui-icon name="link" [size]="14" /> Reconnect Google</button>
+          }
+          @case ('connecting') {
+            <span class="mr-1 text-xs text-ink-faint">Signing in to Google…</span>
+          }
+          @case ('error') {
+            <button ui-button size="sm" variant="ghost" class="text-danger!" [attr.title]="google.message() || null" (click)="google.refresh()">Google did not load. Retry</button>
+          }
+          @default {
+            <button ui-button size="sm" variant="ghost" (click)="setUpGoogle()"><ui-icon name="calendar" [size]="14" /> Add Google Calendar</button>
+          }
+        }
+      }
+      <button ui-button size="sm" variant="ghost" (click)="goToday()">Today</button>
+      <button ui-button size="icon" variant="ghost" aria-label="Previous month" (click)="shift(-1)"><ui-icon name="left" /></button>
+      <button ui-button size="icon" variant="ghost" aria-label="Next month" (click)="shift(1)"><ui-icon name="right" /></button>
+    </div>
+  </div>
+  <div class="grid grid-cols-7 gap-1" role="grid" [attr.aria-label]="title()">
+    @for (name of weekdays; track name) {
+      <span class="px-1.5 py-1 text-xs text-ink-faint" role="columnheader">{{ name }}</span>
+    }
+    @for (day of days(); track day.date) {
+      <button type="button" class="flex min-h-[84px] flex-col items-stretch gap-[3px] overflow-hidden rounded-sm bg-surface-muted p-1.5 text-left transition-[background-color,box-shadow] duration-150 hover:bg-surface-sunken data-picked:inset-ring-2 data-picked:inset-ring-(--tone) @max-[520px]/block:min-h-11" role="gridcell" [class.opacity-45]="!day.inMonth" [attr.data-picked]="day.date === selected() || null" [attr.aria-label]="day.label + (day.count ? ', ' + day.count + ' items' : '')" (click)="pick(day.date)">
+        <span class="text-sm font-medium tabular-nums" [class]="day.today ? 'inline-grid size-6 place-items-center rounded-full bg-primary text-on-primary' : 'text-ink-muted'">{{ day.day }}</span>
+        @for (entry of day.items; track entry.key) {
+          <span class="block truncate rounded-xs bg-[color-mix(in_oklab,var(--pill)_20%,var(--color-surface))] px-1.5 py-0.5 text-xs data-google:border-l-2 data-google:border-(--pill) @max-[520px]/block:hidden" [attr.data-google]="entry.google ? '' : null" [class.line-through]="entry.done" [class.text-ink-muted]="entry.done" [style.--pill]="entry.tone">{{ entry.title }}</span>
+        }
+        @if (day.more) {
+          <span class="text-2xs text-ink-faint @max-[520px]/block:hidden">+{{ day.more }} more</span>
+        }
+      </button>
+    }
+  </div>
+  <section class="mt-4 grid gap-1" aria-live="polite">
+    <header class="mb-1 flex items-center justify-between"><h4 class="text-md font-semibold">{{ selectedLabel() }}</h4><button ui-button size="sm" (click)="add()"><ui-icon name="plus" [size]="14" /> Add</button></header>
+    @for (entry of selectedItems(); track entry.key) {
+      @if (entry.record; as record) {
+        <button type="button" class="flex gap-3 rounded-sm p-2 text-left text-base hover:bg-surface-muted" (click)="open(record)"><span class="w-[72px] flex-none text-sm tabular-nums text-ink-muted">{{ when(entry) }}</span><span>{{ entry.title }}</span></button>
+      } @else if (entry.google; as item) {
+        <a class="flex gap-3 rounded-sm p-2 text-left text-base no-underline hover:bg-surface-muted" [attr.href]="item.link || null" target="_blank" rel="noopener noreferrer" [attr.aria-label]="entry.title + ', from ' + item.source + (item.link ? ', opens in Google' : '')">
+          <span class="w-[72px] flex-none text-sm tabular-nums text-ink-muted">{{ when(entry) }}</span>
+          <span class="grid min-w-0 flex-1 gap-0.5">
+            <span class="wrap-anywhere" [class.line-through]="entry.done" [class.text-ink-muted]="entry.done">{{ entry.title }}</span>
+            <span class="flex items-center gap-1.5 text-xs text-ink-faint">
+              <span class="size-2 flex-none rounded-full bg-(--pill)" [style.--pill]="entry.tone"></span>
+              <span class="truncate">{{ item.source }}@if (item.location) { · {{ item.location }} }</span>
+            </span>
+          </span>
+          @if (item.link) {
+            <span class="self-center text-ink-faint"><ui-icon name="link" [size]="14" /></span>
+          }
+        </a>
+      }
+    } @empty {
+      <p class="px-2 py-1 text-base text-ink-faint">Nothing planned.</p>
+    }
+  </section>
+} @else {
+  <ui-empty-state message="A calendar needs a list with a date field." />
+}

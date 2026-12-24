@@ -1,0 +1,9 @@
+<ul class="grid gap-3" role="list">
+  @for (row of rows(); track row.label) {
+    <li class="grid grid-cols-[minmax(72px,32%)_1fr_auto] items-center gap-3 text-base">
+      <span class="wrap-anywhere">{{ row.label }}</span>
+      <span class="h-3 overflow-hidden rounded-full bg-track"><span class="block h-full origin-left rounded-[inherit] animate-grow-x transition-[width] duration-500 ease-glide" [style.width.%]="row.width" [style.background]="row.color" [style.animation-delay.ms]="row.delay"></span></span>
+      @if (showValues()) { <span class="whitespace-nowrap tabular-nums text-ink-muted">{{ row.text }}</span> }
+    </li>
+  }
+</ul>

@@ -1,0 +1,27 @@
+<div class="grid items-end gap-6 @min-[720px]/block:grid-cols-[1.2fr_1fr_1fr]">
+  <div>
+    <p class="text-md text-ink-muted">{{ greeting() }}</p>
+    <h2 class="mb-2 mt-1.5 text-[length:clamp(48px,9cqi,96px)] font-bold leading-[0.95] tracking-[-0.045em]">{{ weekday }}</h2>
+    <p class="text-[17px] text-ink-muted">{{ date }}</p>
+  </div>
+  <div class="relative mx-auto flex w-[min(240px,100%)] flex-col items-center pb-2.5" role="img" [attr.aria-label]="'Today is ' + percent() + '% done'">
+    @for (stone of cairn(); track stone.label) {
+      <span class="stone" [class.full]="stone.percent >= 100" [style.width.%]="stone.width" [style.--tone]="'var(--color-' + stone.tone + ')'" [style.--fill]="stone.percent" [style.--tilt]="stone.tilt + 'deg'" [style.animation-delay.s]="stone.delay"></span>
+    }
+    <span class="ground mt-1 h-2.5 w-[120%] rounded-[50%]" aria-hidden="true"></span>
+  </div>
+  <div>
+    <p class="text-[length:clamp(56px,8cqi,88px)] font-bold leading-none tracking-[-0.05em] tabular-nums">{{ percent() }}<span class="ml-0.5 text-[0.4em] font-semibold text-ink-faint">%</span></p>
+    <ul class="mt-3.5 grid gap-1.5">
+      @for (stone of stones(); track stone.label) {
+        <li class="flex items-center gap-2 text-base">
+          <span class="size-2 rounded-full" [style.background]="'var(--color-' + stone.tone + ')'"></span>
+          <span class="flex-1 text-ink-muted">{{ stone.label }}</span>
+          <span class="tabular-nums">{{ stone.done }}/{{ stone.total }}</span>
+        </li>
+      } @empty {
+        <li class="text-base text-ink-faint">Add something for today to see your progress.</li>
+      }
+    </ul>
+  </div>
+</div>

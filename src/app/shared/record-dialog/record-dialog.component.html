@@ -1,0 +1,43 @@
+@if (dialog.state(); as state) {
+  @if (collection(); as list) {
+    <ui-dialog [heading]="heading()" (closed)="dialog.close()">
+      <div class="grid gap-3.5">
+        @for (field of list.fields; track field.id) {
+          @switch (field.type) {
+            @case ('checkbox') {
+              <ui-toggle [label]="field.name" [checked]="!!valueOf(field)" (checkedChange)="set(field, $event)" />
+            }
+            @case ('select') {
+              <ui-select [label]="field.name" [value]="text(field)" [choices]="choicesFor(field)" (valueChange)="set(field, $event)" />
+            }
+            @case ('rating') {
+              <div class="grid gap-1.5" role="group" [attr.aria-label]="field.name">
+                <span class="text-sm font-medium text-ink-muted">{{ field.name }}</span>
+                <div class="flex gap-1">
+                  @for (n of starList; track n) {
+                    <button type="button" class="size-9 rounded-sm bg-surface-muted text-xl transition-[scale,color] duration-150 active:scale-90" [class.text-amber]="stars(field) >= n" [class.text-ink-faint]="stars(field) < n" [attr.aria-label]="n + ' of 5'" [attr.aria-pressed]="stars(field) === n" (click)="set(field, stars(field) === n ? 0 : n)">★</button>
+                  }
+                </div>
+              </div>
+            }
+            @case ('date') { <ui-input [label]="field.name" type="date" [value]="text(field)" (committed)="set(field, $event)" /> }
+            @case ('time') { <ui-input [label]="field.name" type="time" [value]="text(field)" (committed)="set(field, $event)" /> }
+            @case ('number') { <ui-input [label]="field.name" type="number" [value]="text(field)" (committed)="set(field, $event)" /> }
+            @case ('money') { <ui-input [label]="field.name" type="number" [value]="text(field)" (committed)="set(field, $event)" /> }
+            @case ('url') { <ui-input [label]="field.name" type="url" placeholder="https://" [value]="text(field)" (committed)="set(field, $event)" /> }
+            @default { <ui-input [label]="field.name" [value]="text(field)" (committed)="set(field, $event)" /> }
+          }
+        }
+      </div>
+      <div class="mt-5 flex justify-between gap-2">
+        @if (state.recordId) {
+          <button ui-button variant="danger" (click)="remove()">Delete</button>
+          <button ui-button variant="primary" (click)="dialog.close()">Done</button>
+        } @else {
+          <button ui-button variant="ghost" (click)="dialog.close()">Cancel</button>
+          <button ui-button variant="primary" (click)="save()">Save</button>
+        }
+      </div>
+    </ui-dialog>
+  }
+}

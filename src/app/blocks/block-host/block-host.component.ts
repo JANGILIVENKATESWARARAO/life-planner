@@ -1,0 +1,25 @@
+import { Component, input } from '@angular/core';
+import { Block } from '../../core/domain/model';
+import { BoardBlockComponent } from '../board-block/board-block.component';
+import { CalendarBlockComponent } from '../calendar-block/calendar-block.component';
+import { ChartBlockComponent } from '../chart-block/chart-block.component';
+import { ChecklistBlockComponent } from '../checklist-block/checklist-block.component';
+import { CounterBlockComponent } from '../counter-block/counter-block.component';
+import { GalleryBlockComponent } from '../gallery-block/gallery-block.component';
+import { HabitsBlockComponent } from '../habits-block/habits-block.component';
+import { NoteBlockComponent } from '../note-block/note-block.component';
+import { StatBlockComponent } from '../stat-block/stat-block.component';
+import { TableBlockComponent } from '../table-block/table-block.component';
+import { TodayBlockComponent } from '../today-block/today-block.component';
+
+/** Picks the component for a block type. A new block type is one more case here. */
+@Component({
+  selector: 'app-block-host',
+  imports: [BoardBlockComponent, CalendarBlockComponent, ChartBlockComponent, ChecklistBlockComponent, CounterBlockComponent, GalleryBlockComponent, HabitsBlockComponent, NoteBlockComponent, StatBlockComponent, TableBlockComponent, TodayBlockComponent],
+  templateUrl: './block-host.component.html',
+  styleUrl: './block-host.component.scss',
+  host: { class: 'block min-w-0' },
+})
+export class BlockHostComponent {
+  readonly block = input.required<Block>();
+}

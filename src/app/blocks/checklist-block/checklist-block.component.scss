@@ -1,0 +1,3 @@
+/* Tailwind can't express a checkmark that draws itself, so this one stays in CSS. */
+.tick { stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset 280ms ease-out 60ms; }
+[aria-pressed='true'] > .tick { stroke-dashoffset: 0; }

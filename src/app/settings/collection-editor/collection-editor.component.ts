@@ -1,0 +1,67 @@
+import { Component, computed, inject, input, output } from '@angular/core';
+import { FIELD_TYPE_LABELS } from '../../core/domain/fields';
+import { FIELD_TYPES, Field, FieldType, TONES, Tone } from '../../core/domain/model';
+import { PlannerStore } from '../../core/storage/planner-store.service';
+import { ButtonComponent } from '../../ui/button/button.component';
+import { IconComponent } from '../../ui/icon/icon.component';
+import { InputComponent } from '../../ui/input/input.component';
+import { SelectComponent } from '../../ui/select/select.component';
+import { TextareaComponent } from '../../ui/textarea/textarea.component';
+
+/** Shape a list: its name, colour, quick add words and fields. Each field is one Excel column. */
+@Component({
+  selector: 'app-collection-editor',
+  imports: [ButtonComponent, IconComponent, InputComponent, SelectComponent, TextareaComponent],
+  templateUrl: './collection-editor.component.html',
+  styleUrl: './collection-editor.component.scss',
+  host: { class: 'grid gap-4' },
+})
+export class CollectionEditorComponent {
+  private readonly store = inject(PlannerStore);
+  readonly collectionId = input.required<string>();
+  readonly deleted = output<void>();
+
+  readonly collection = computed(() => this.store.collection(this.collectionId()));
+  readonly count = computed(() => this.store.records(this.collectionId()).length);
+  readonly usedOn = computed(() => {
+    const blocks = (this.store.data()?.blocks ?? []).filter((b) => b.collectionId === this.collectionId());
+    return [...new Set(blocks.map((b) => this.store.page(b.pageId)?.title).filter(Boolean))].join(', ');
+  });
+  readonly typeChoices = FIELD_TYPES.map((t) => ({ value: t, label: FIELD_TYPE_LABELS[t] }));
+  readonly tones = TONES;
+
+  rename(name: string): void {
+    if (name.trim()) this.store.updateCollection(this.collectionId(), { name: name.trim() });
+  }
+  setTone(tone: Tone): void {
+    this.store.updateCollection(this.collectionId(), { tone });
+  }
+  setQuickWords(text: string): void {
+    this.store.updateCollection(this.collectionId(), { quickWords: text.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean) });
+  }
+  quickWords(): string {
+    return (this.collection()?.quickWords ?? []).filter((w) => w !== '*').join(', ');
+  }
+  renameField(field: Field, name: string): void {
+    if (name.trim()) this.store.updateField(this.collectionId(), field.id, { name: name.trim() });
+  }
+  setType(field: Field, type: string): void {
+    this.store.updateField(this.collectionId(), field.id, { type: type as FieldType, options: type === 'select' && !field.options.length ? ['Option 1'] : field.options });
+  }
+  setChoices(field: Field, text: string): void {
+    this.store.updateField(this.collectionId(), field.id, { options: text.split('\n').map((o) => o.trim()).filter(Boolean) });
+  }
+  move(field: Field, step: -1 | 1): void {
+    this.store.moveField(this.collectionId(), field.id, step);
+  }
+  removeField(field: Field): void {
+    this.store.removeField(this.collectionId(), field.id);
+  }
+  addField(): void {
+    this.store.addField(this.collectionId(), 'New field', 'text');
+  }
+  removeList(): void {
+    this.store.removeCollection(this.collectionId());
+    this.deleted.emit();
+  }
+}

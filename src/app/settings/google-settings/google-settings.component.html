@@ -1,0 +1,73 @@
+<div class="flex gap-3.5 rounded-md bg-surface-muted p-4" [attr.data-state]="google.status()">
+  <span class="mt-0.5" [class.text-success]="connected()" [class.text-ink-muted]="!connected()"><ui-icon name="calendar" [size]="22" /></span>
+  <div class="grid gap-0.5">
+    <p class="font-semibold">{{ headline() }}</p>
+    <p class="text-base text-ink-muted">{{ detail() }}</p>
+  </div>
+</div>
+
+@if (google.message()) {
+  <p class="rounded-sm bg-danger-soft px-3 py-2 text-base text-ink" role="status">{{ google.message() }}</p>
+}
+
+<div class="flex flex-wrap gap-2">
+  @switch (google.status()) {
+    @case ('on') {
+      <button ui-button (click)="google.refresh()"><ui-icon name="undo" [size]="16" /> Refresh now</button>
+      <button ui-button variant="ghost" (click)="google.disconnect()">Disconnect</button>
+    }
+    @case ('connecting') {
+      <button ui-button variant="primary" disabled>Connecting…</button>
+    }
+    @case ('setup') {}
+    @default {
+      <button ui-button variant="primary" (click)="google.connect()"><ui-icon name="link" [size]="16" /> {{ google.status() === 'reconnect' ? 'Sign in again' : 'Connect Google Calendar' }}</button>
+      @if (google.status() !== 'off') {
+        <button ui-button variant="ghost" (click)="google.disconnect()">Disconnect</button>
+      }
+    }
+  }
+</div>
+
+@if (connected() && google.settings().calendars.length) {
+  <div class="grid gap-2">
+    <h3 class="text-md font-[650]">Calendars</h3>
+    <ul class="grid gap-1.5">
+      @for (calendar of google.settings().calendars; track calendar.id) {
+        <li class="grid gap-2 rounded-md bg-surface-muted px-3 py-2 min-[561px]:grid-cols-[minmax(0,1fr)_auto] min-[561px]:items-center" [class.opacity-70]="!calendar.on">
+          <ui-toggle [label]="calendar.name + (calendar.primary ? ' (main)' : '')" [checked]="calendar.on" (checkedChange)="google.setCalendar(calendar.id, { on: $event })" />
+          <div class="flex gap-1.5" role="radiogroup" [attr.aria-label]="'Colour for ' + calendar.name">
+            @for (tone of tones; track tone) {
+              <button type="button" role="radio" class="size-5 rounded-full p-0 transition-transform duration-150 ease-spring hover:scale-110 aria-checked:ring-2 aria-checked:ring-ink aria-checked:ring-offset-2 aria-checked:ring-offset-surface-muted" [attr.aria-checked]="calendar.tone === tone" [attr.aria-label]="tone" [style.background]="toneOf(tone)" (click)="google.setCalendar(calendar.id, { tone })"></button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+  <div class="grid gap-2 rounded-md bg-surface-muted px-3 py-2 min-[561px]:grid-cols-[minmax(0,1fr)_auto] min-[561px]:items-center" [class.opacity-70]="!google.settings().tasks">
+    <ui-toggle label="Google Tasks with a due date" [checked]="google.settings().tasks" (checkedChange)="google.setTasks($event)" />
+    <div class="flex gap-1.5" role="radiogroup" aria-label="Colour for Google Tasks">
+      @for (tone of tones; track tone) {
+        <button type="button" role="radio" class="size-5 rounded-full p-0 transition-transform duration-150 ease-spring hover:scale-110 aria-checked:ring-2 aria-checked:ring-ink aria-checked:ring-offset-2 aria-checked:ring-offset-surface-muted" [attr.aria-checked]="google.settings().taskTone === tone" [attr.aria-label]="tone" [style.background]="toneOf(tone)" (click)="google.setTaskTone(tone)"></button>
+      }
+    </div>
+  </div>
+}
+
+<p class="text-base text-ink-muted">Read-only: the planner shows your Google events but never changes them. Click an event to open it in Google. Google events are not copied into your Excel file.</p>
+
+<details class="text-base text-ink-muted" [open]="google.status() === 'setup'">
+  <summary class="cursor-pointer font-medium text-ink">One-time setup in Google Cloud (about 5 minutes)</summary>
+  <ol class="mt-3 grid list-decimal gap-2 pl-5">
+    <li>Open <a class="text-ink underline" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> and create a project, for example "Life Planner".</li>
+    <li>Turn on the <a class="text-ink underline" href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer">Google Calendar API</a> and the <a class="text-ink underline" href="https://console.cloud.google.com/apis/library/tasks.googleapis.com" target="_blank" rel="noopener noreferrer">Google Tasks API</a>.</li>
+    <li>Open <a class="text-ink underline" href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">Google Auth Platform</a>. Choose "External", then add your own Gmail address under Audience → Test users.</li>
+    <li>Go to Clients → Create client → Web application. Under "Authorized JavaScript origins", add this address:
+      <code class="mt-1 block w-fit select-all rounded-xs bg-surface-muted px-2 py-1 text-sm text-ink">{{ google.origin }}</code>
+      Add your live site address too when you put the planner online.</li>
+    <li>Copy the Client ID and paste it here. No client secret is needed.</li>
+  </ol>
+</details>
+
+<ui-input label="Google client ID" placeholder="1234567890-abc.apps.googleusercontent.com" [value]="google.settings().clientId" hint="Saved in this browser only." (committed)="setClientId($event)" />

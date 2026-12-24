@@ -1,0 +1,66 @@
+import { Component, ElementRef, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
+import { todayIso } from '../../core/domain/dates';
+import { parseQuickAdd } from '../../core/domain/quick-add';
+import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DialogComponent } from '../../ui/dialog/dialog.component';
+import { IconComponent } from '../../ui/icon/icon.component';
+import { SelectComponent } from '../../ui/select/select.component';
+
+const EXAMPLES = ['spent 450 food', 'yoga 30 min', 'call mom tomorrow 5pm', 'meeting with Karl 28 dec at 11', 'habit morning walk'];
+
+/**
+ * Type one line, see it understood as you type, press Enter.
+ * The chips show exactly what will be saved, so nothing is a surprise.
+ */
+@Component({
+  selector: 'app-quick-add',
+  imports: [DialogComponent, IconComponent, SelectComponent],
+  templateUrl: './quick-add.component.html',
+  styleUrl: './quick-add.component.scss',
+  host: { class: 'contents' },
+})
+export class QuickAddComponent {
+  private readonly store = inject(PlannerStore);
+  readonly closed = output<void>();
+  readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
+  readonly text = signal('');
+  /** Set when you pick a list by hand instead of letting the words decide. */
+  readonly forced = signal('');
+  readonly saved = signal<string[]>([]);
+  readonly examples = EXAMPLES;
+
+  readonly collections = computed(() => this.store.collections());
+  readonly listChoices = computed(() => [{ value: '', label: 'Let the words decide' }, ...this.collections().map((c) => ({ value: c.id, label: c.name }))]);
+  readonly parsed = computed(() => {
+    const forced = this.collections().find((c) => c.id === this.forced());
+    const pool = forced ? [{ ...forced, quickWords: [...forced.quickWords, '*'] }] : this.collections();
+    return parseQuickAdd(this.text(), pool, todayIso(), this.store.currency());
+  });
+  readonly tone = computed(() => `var(--color-${this.parsed()?.collection.tone ?? 'sage'})`);
+
+  constructor() {
+    afterNextRender(() => this.box()?.nativeElement.focus());
+  }
+
+  onInput(event: Event): void {
+    this.text.set((event.target as HTMLInputElement).value);
+  }
+  useExample(example: string): void {
+    this.text.set(example);
+    const box = this.box()?.nativeElement;
+    if (box) {
+      box.value = example;
+      box.focus();
+    }
+  }
+  save(event: Event): void {
+    event.preventDefault();
+    const result = this.parsed();
+    if (!result || !this.text().trim()) return;
+    this.store.addRecord(result.collection.id, result.values);
+    this.saved.update((list) => [`${result.collection.name}: ${this.text().trim()}`, ...list].slice(0, 4));
+    this.text.set('');
+    const box = this.box()?.nativeElement;
+    if (box) box.value = '';
+  }
+}

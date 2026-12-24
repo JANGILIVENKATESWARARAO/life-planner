@@ -1,0 +1,65 @@
+@if (collection(); as list) {
+  <div class="mb-2 flex items-center justify-between gap-2">
+    @if (searchable()) {
+      <label class="flex min-h-9 max-w-[260px] flex-1 items-center gap-2 rounded-full bg-surface-muted px-3 text-ink-faint">
+        <ui-icon name="search" [size]="16" />
+        <span class="sr-only">Search {{ list.name }}</span>
+        <input type="search" class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none" [value]="search()" placeholder="Search" (input)="onSearch($event)" />
+      </label>
+    }
+    <button ui-button size="sm" variant="ghost" (click)="addRow()"><ui-icon name="plus" [size]="16" /> Add row</button>
+  </div>
+  @if (rows().length) {
+    <div class="-mx-1 overflow-x-auto">
+      <table class="group/table w-full border-collapse text-base" [attr.data-striped]="striped() || null" [attr.data-compact]="compact() || null">
+        <thead>
+          <tr>
+            @for (field of columns(); track field.id) {
+              <th scope="col" class="whitespace-nowrap border-b border-line font-medium text-ink-muted" [class.text-left]="!isNumeric(field)" [class.text-right]="isNumeric(field)" [attr.aria-sort]="ariaSort(field)">
+                <button type="button" class="inline-flex items-center gap-1 p-2 text-sm font-medium hover:text-ink" [class.ml-auto]="isNumeric(field)" (click)="sortBy(field)">
+                  {{ field.name }}
+                  @if (ariaSort(field)) {
+                    <ui-icon [name]="ariaSort(field) === 'ascending' ? 'up' : 'down'" [size]="13" />
+                  }
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (record of slice().items; track record.id) {
+            <tr class="cursor-pointer transition-colors duration-100 hover:bg-surface-muted group-data-striped/table:even:bg-surface-muted/60 group-data-striped/table:even:hover:bg-surface-muted" (click)="open(record)" tabindex="0" (keydown.enter)="open(record)">
+              @for (field of columns(); track field.id) {
+                <td class="border-b border-line px-2 py-2.5 align-middle group-data-compact/table:py-1.5" [class.text-right]="isNumeric(field)" [class.tabular-nums]="isNumeric(field)">
+                  @if (field.type === 'checkbox') {
+                    <button type="button" class="group/box grid size-5 place-items-center rounded-xs border-[1.5px] border-line-strong p-0 aria-pressed:border-transparent aria-pressed:bg-(--tone)" [attr.aria-pressed]="!!record.values[field.id]" [attr.aria-label]="field.name" (click)="toggle(record, field, $event)">
+                      <svg class="size-3 fill-none stroke-on-tone stroke-[2.4] opacity-0 group-aria-pressed/box:opacity-100" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                    </button>
+                  } @else if (field.type === 'select' && record.values[field.id]) {
+                    <span class="inline-block rounded-full bg-(--tone)/16 px-2.5 py-0.5 text-sm">{{ cell(record, field) }}</span>
+                  } @else {
+                    {{ cell(record, field) }}
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        @if (totals(); as sums) {
+          <tfoot>
+            <tr>
+              @for (field of columns(); track field.id; let i = $index; let first = $first) {
+                <td class="px-2 py-2.5 font-semibold group-data-compact/table:py-1.5" [class.text-right]="isNumeric(field)" [class.tabular-nums]="isNumeric(field)">{{ first && sums[i] === null ? 'Total' : total(sums[i], field) }}</td>
+              }
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+    <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" (pageChange)="page.set($event)" />
+  } @else {
+    <ui-empty-state [message]="search() ? 'No rows match your search.' : 'No rows yet.'" />
+  }
+} @else {
+  <ui-empty-state message="Pick a list for this block in its settings." />
+}

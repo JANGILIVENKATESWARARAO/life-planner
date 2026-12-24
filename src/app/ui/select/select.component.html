@@ -1,0 +1,12 @@
+<label class="text-sm font-medium text-ink-muted" [for]="id" [class.sr-only]="hideLabel()">{{ label() }}</label>
+<div class="relative">
+  <select class="w-full min-h-10 rounded-sm border border-line bg-surface text-base text-ink transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-visible:border-focus focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-drop cursor-pointer appearance-none pl-3 pr-9" [id]="id" (change)="onChange($event)">
+    @for (choice of choices(); track choice.value) {
+      <option [value]="choice.value" [selected]="choice.value === value()">{{ choice.label }}</option>
+    }
+  </select>
+  <svg class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 fill-none stroke-ink-muted stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+</div>
+@if (hint()) {
+  <p class="text-xs text-ink-faint">{{ hint() }}</p>
+}

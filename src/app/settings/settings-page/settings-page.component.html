@@ -1,0 +1,146 @@
+<header class="mb-6 grid gap-4">
+  <h1 class="text-[length:clamp(28px,3.4vw,40px)] font-bold tracking-[-0.035em]">Settings</h1>
+  <ui-segmented label="Settings section" [choices]="sections" [value]="current()" (valueChange)="show($event)" />
+</header>
+
+@switch (current()) {
+  @case ('profile') {
+    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card max-w-[640px]">
+      <ui-input label="Your name" [value]="store.profile().name" (committed)="setName($event)" />
+      <ui-select label="Currency" [value]="store.profile().currency" [choices]="currencies" (valueChange)="setCurrency($event)" />
+      <div class="grid gap-2">
+        <span class="text-sm font-medium text-ink-muted">Theme</span>
+        <ui-segmented label="Theme" [choices]="themes" [value]="store.profile().theme" (valueChange)="setTheme($event)" />
+      </div>
+    </section>
+  }
+  @case ('lists') {
+    <section class="grid gap-4 min-[880px]:grid-cols-[260px_minmax(0,1fr)] min-[880px]:items-start">
+      <aside class="grid content-start gap-3">
+        <ul class="grid gap-0.5">
+          @for (list of store.collections(); track list.id) {
+            <li>
+              <button type="button" class="flex min-h-[38px] w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-base text-ink-muted hover:bg-surface-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-card" [attr.aria-pressed]="list.id === listId()" (click)="selectedList.set(list.id)">
+                <span class="size-2.5 flex-none rounded-full" [style.background]="'var(--color-' + list.tone + ')'"></span>
+                <span class="min-w-0 flex-1 truncate">{{ list.name }}</span>
+                <span class="text-xs tabular-nums text-ink-faint">{{ store.records(list.id).length }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        <button ui-button (click)="newList()"><ui-icon name="plus" [size]="16" /> New list</button>
+      </aside>
+      <div class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card">
+        @if (listId()) {
+          <app-collection-editor [collectionId]="listId()" (deleted)="selectedList.set('')" />
+        }
+      </div>
+    </section>
+  }
+  @case ('pages') {
+    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card max-w-[640px]">
+      <p class="text-base text-ink-muted">Rename, reorder or hide pages. Today, Calendar and Vision Board are always kept.</p>
+      <ol class="grid gap-1.5">
+        @for (page of store.pages(); track page.id; let first = $first; let last = $last) {
+          <li class="grid grid-cols-[auto_minmax(0,1fr)_repeat(4,auto)] items-center gap-x-2 gap-y-1 rounded-md bg-surface-muted px-2 py-1.5 text-ink-muted" [class.opacity-60]="page.hidden">
+            <ui-icon [name]="page.icon" [size]="18" />
+            <ui-input label="Page name" [hideLabel]="true" [value]="page.title" (committed)="renamePage(page.id, $event)" />
+            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + page.title + ' up'" [disabled]="first" (click)="store.movePage(page.id, -1)"><ui-icon name="up" [size]="16" /></button>
+            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + page.title + ' down'" [disabled]="last" (click)="store.movePage(page.id, 1)"><ui-icon name="down" [size]="16" /></button>
+            <button ui-button size="icon" variant="ghost" [attr.aria-label]="(page.hidden ? 'Show ' : 'Hide ') + page.title" (click)="store.updatePage(page.id, { hidden: !page.hidden })"><ui-icon [name]="page.hidden ? 'eye-off' : 'eye'" [size]="16" /></button>
+            @if (!page.locked) {
+              <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Delete ' + page.title" (click)="store.removePage(page.id)"><ui-icon name="trash" [size]="16" /></button>
+            } @else {
+              <span class="px-2 text-xs text-ink-faint" title="Always kept">Fixed</span>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+  @case ('excel') {
+    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card max-w-[640px]">
+      <div class="flex gap-3.5 rounded-md bg-surface-muted p-4" [attr.data-state]="sync.status()">
+        <ui-icon name="file" [size]="22" />
+        <div>
+          @if (sync.status() === 'off') {
+            <p class="font-semibold">No Excel file linked</p>
+            <p class="text-base text-ink-muted">Your planner is saved in this browser. Link a file to keep a copy in Excel that updates as you go.</p>
+          } @else {
+            <p class="font-semibold">{{ sync.fileName() }}</p>
+            <p class="text-base text-ink-muted">
+              @switch (sync.status()) {
+                @case ('saved') { Saved. Edits you make in Excel are read back when you return to this tab. }
+                @case ('saving') { Saving… }
+                @case ('waiting') { The file is open in Excel. Your changes are safe here and will be saved when Excel lets go of the file. }
+                @case ('reconnect') { The browser needs your OK to keep saving to this file. }
+                @case ('error') { The last save did not work. }
+              }
+            </p>
+          }
+          @if (sync.message()) {
+            <p class="text-base text-ink-muted">{{ sync.message() }}</p>
+          }
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @if (sync.canLink) {
+          @if (sync.status() === 'off') {
+            <button ui-button variant="primary" (click)="sync.linkNewFile()"><ui-icon name="file" [size]="16" /> Save to a new Excel file</button>
+            <button ui-button (click)="sync.openFile()"><ui-icon name="upload" [size]="16" /> Open an Excel file</button>
+          } @else {
+            @if (sync.status() === 'reconnect') {
+              <button ui-button variant="primary" (click)="sync.reconnect()">Reconnect</button>
+            } @else {
+              <button ui-button (click)="sync.flush()">Save now</button>
+              <button ui-button (click)="sync.reloadFromFile()">Read the file again</button>
+            }
+            <button ui-button variant="ghost" (click)="sync.unlink()">Stop saving to this file</button>
+          }
+        }
+        <button ui-button (click)="sync.downloadCopy()"><ui-icon name="download" [size]="16" /> Download Excel</button>
+        <label class="relative inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-base font-medium hover:bg-surface-muted has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus">
+          <ui-icon name="upload" [size]="16" /> Import Excel
+          <input type="file" class="absolute inset-0 cursor-pointer opacity-0" accept=".xlsx,.xls,.csv" (change)="importFile($event)" />
+        </label>
+      </div>
+      @for (note of notes(); track $index) {
+        <p class="text-base text-ink-muted">{{ note }}</p>
+      }
+      <details class="text-base text-ink-muted">
+        <summary class="cursor-pointer font-medium text-ink">How the Excel file is laid out</summary>
+        <ul class="mt-2 grid list-disc gap-1 pl-[18px]">
+          <li>Each list is one sheet. The first row has your field names. Add a row in Excel and it shows up here.</li>
+          <li>Add a column in Excel and it becomes a new field.</li>
+          <li>Sheets that start with "_" hold your pages and blocks. Leave them as they are.</li>
+          <li>Any other sheet you add is kept and never changed.</li>
+          <li>"Import Excel" also reads any normal workbook: each sheet becomes a list.</li>
+        </ul>
+      </details>
+      <div class="grid justify-items-start gap-1.5 border-t border-line pt-4">
+        <button ui-button variant="danger" (click)="startOver()">Start over in this browser</button>
+        <p class="text-base text-ink-muted">Clears the planner here. Your Excel file is not touched.</p>
+      </div>
+    </section>
+  }
+  @case ('google') {
+    <section class="max-w-[640px] rounded-lg bg-surface p-6 shadow-card">
+      <app-google-settings />
+    </section>
+  }
+  @case ('templates') {
+    <section class="grid content-start gap-4 rounded-lg bg-surface p-6 shadow-card">
+      <ui-toggle label="Include sample data" [checked]="withSample()" (checkedChange)="withSample.set($event)" />
+      <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+        @for (template of templates; track template.id) {
+          <article class="grid content-start justify-items-start gap-2 rounded-md border border-line p-[18px]">
+            <span class="grid size-10 place-items-center rounded-[12px] bg-surface-muted"><ui-icon [name]="template.icon" [size]="22" /></span>
+            <h3 class="text-[17px] font-[650]">{{ template.name }}</h3>
+            <p class="flex-1 text-base text-ink-muted">{{ template.description }}</p>
+            <button ui-button (click)="addTemplate(template.id)"><ui-icon name="plus" [size]="16" /> Add page</button>
+          </article>
+        }
+      </div>
+    </section>
+  }
+}

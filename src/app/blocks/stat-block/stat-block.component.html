@@ -1,0 +1,10 @@
+<p class="text-[length:clamp(30px,4.2cqi_+_10px,46px)] font-bold leading-none tracking-[-0.035em] tabular-nums">{{ display() }}</p>
+@if (target()) {
+  <ui-progress-bar [value]="percent()" tone="var(--tone, var(--color-primary))" [label]="block().title + ' progress'" />
+}
+<p class="flex flex-wrap gap-x-2.5 gap-y-1 text-sm text-ink-muted">
+  <span>{{ caption() }}</span>
+  @if (change(); as c) {
+    <span class="tabular-nums" [class.text-ink-muted]="c.delta > 0" [class.text-ink-faint]="c.delta <= 0">{{ c.arrow }} {{ c.size }}% {{ c.label }}</span>
+  }
+</p>

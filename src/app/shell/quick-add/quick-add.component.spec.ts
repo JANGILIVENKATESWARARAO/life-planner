@@ -1,0 +1,33 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { PlannerStore } from '../../core/storage/planner-store.service';
+import { QuickAddComponent } from './quick-add.component';
+
+describe('QuickAddComponent', () => {
+  let store: PlannerStore;
+  beforeEach(() => {
+    store = TestBed.inject(PlannerStore);
+    store.start({ name: 'Test', currency: 'INR', theme: 'light' }, false);
+  });
+
+  it('understands a line as you type and saves it on Enter', () => {
+    const fixture = TestBed.createComponent(QuickAddComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.text.set('spent 450 food');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.parsed()!.collection.name).toBe('Expenses');
+    expect(fixture.nativeElement.textContent).toContain('Food');
+    fixture.componentInstance.save(new Event('submit'));
+    const saved = store.records('c-expenses');
+    expect(saved.length).toBe(1);
+    expect(saved[0].values['amount']).toBe(450);
+  });
+
+  it('saves to a list you pick by hand', () => {
+    const fixture = TestBed.createComponent(QuickAddComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.forced.set('c-events');
+    fixture.componentInstance.text.set('spent 450 food');
+    expect(fixture.componentInstance.parsed()!.collection.id).toBe('c-events');
+  });
+});

@@ -1,0 +1,36 @@
+<div class="relative" (mouseleave)="hover.set(-1)">
+  <svg class="block overflow-visible" [attr.width]="geo().width" [attr.height]="geo().height" [attr.viewBox]="'0 0 ' + geo().width + ' ' + geo().height" role="img" [attr.aria-label]="summary()">
+    @for (tick of geo().yTicks; track $index) {
+      <line class="stroke-line stroke-1" [attr.x1]="geo().left" [attr.x2]="geo().right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+      <text class="fill-ink-muted text-2xs tabular-nums" text-anchor="end" [attr.x]="geo().left - 8" [attr.y]="tick.y + 4">{{ tick.text }}</text>
+    }
+    @if (tip(); as t) { <line class="stroke-ink-muted stroke-1" stroke-dasharray="3 3" [attr.x1]="t.x" [attr.x2]="t.x" [attr.y1]="geo().top" [attr.y2]="geo().baseline" /> }
+    @for (series of geo().lines; track series.key) {
+      @if (series.area) { <path class="opacity-14 animate-area" [attr.d]="series.area" [attr.fill]="series.color" /> }
+      <path class="fill-none stroke-[2.5] animate-draw" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1" [attr.d]="series.line" [attr.stroke]="series.color" pathLength="1" />
+      @for (dot of series.dots; track dot.i) {
+        <circle class="stroke-surface stroke-2 transition-[r] duration-150 animate-fade-late" [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="hover() === dot.i ? 5 : 3" [attr.fill]="series.color" />
+      }
+    }
+    @for (value of geo().values; track $index) { <text class="fill-ink text-2xs font-semibold tabular-nums" text-anchor="middle" [attr.x]="value.x" [attr.y]="value.y">{{ value.text }}</text> }
+    @for (label of geo().xLabels; track $index) {
+      @if (label.show) { <text class="fill-ink-muted text-2xs tabular-nums" text-anchor="middle" [attr.x]="label.x" [attr.y]="geo().height - 8">{{ label.text }}</text> }
+    }
+    @for (hit of geo().hits; track hit.index) {
+      <rect class="fill-transparent" [attr.x]="hit.x" y="0" [attr.width]="hit.w" [attr.height]="geo().baseline" (mouseenter)="hover.set(hit.index)" />
+    }
+  </svg>
+  @if (tip(); as t) {
+    <div class="pointer-events-none absolute z-5 min-w-[120px] -translate-x-1/2 -translate-y-[calc(100%_+_10px)] rounded-sm bg-primary px-3 py-2 text-sm text-on-primary shadow-pop" [style.left.px]="t.left" role="status">
+      <strong class="mb-0.5 block font-semibold">{{ t.label }}</strong>
+      @for (line of t.lines; track $index) {
+        <span class="flex items-center gap-1.5 tabular-nums"><i class="inline-block size-2.5 flex-none rounded-[3px]" [style.background]="line.color"></i>@if (line.label) { {{ line.label }}: }<b class="ml-auto pl-3">{{ line.value }}</b></span>
+      }
+    </div>
+  }
+  @if (showLegend() && geo().lines.length > 1) {
+    <ul class="mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5 text-sm text-ink-muted">
+      @for (series of geo().lines; track series.key) { <li class="inline-flex items-center gap-1.5"><i class="inline-block size-2.5 flex-none rounded-[3px]" [style.background]="series.color"></i>{{ series.label }}</li> }
+    </ul>
+  }
+</div>
