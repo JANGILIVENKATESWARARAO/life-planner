@@ -24,4 +24,19 @@ describe('TodayBlockComponent', () => {
     const widths = stones.map((s) => parseFloat(s.style.width));
     expect(widths).toEqual([...widths].sort((a, b) => a - b));
   });
+
+  it('saves the mood and energy for today in the daily log', () => {
+    const fixture = TestBed.createComponent(TodayBlockComponent);
+    fixture.componentRef.setInput('block', store.blocks('p-today')[0]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('button[aria-label="Great"]') as HTMLButtonElement).click();
+    (el.querySelector('button[aria-label="Energy 2 of 5"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const c = fixture.componentInstance.checkin()!;
+    expect(c.moodValue).toBe('Great');
+    expect(c.energyValue).toBe(2);
+    expect(el.querySelector('button[aria-label="Great"]')!.getAttribute('aria-checked')).toBe('true');
+    expect(el.querySelectorAll('[data-on]').length).toBe(2);
+  });
 });

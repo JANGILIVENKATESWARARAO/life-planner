@@ -25,3 +25,30 @@
     </ul>
   </div>
 </div>
+
+@if (checkin(); as c) {
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-5">
+    @if (c.mood) {
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm font-medium text-ink-muted" id="today-mood-label">How are you feeling?</p>
+        <div class="flex gap-1" role="radiogroup" aria-labelledby="today-mood-label">
+          @for (m of c.moods; track m.value) {
+            <button type="button" role="radio" class="grid size-11 place-items-center rounded-full text-ink-muted transition-[background-color,color,scale] duration-200 ease-glide hover:bg-surface-muted hover:text-ink active:scale-90 aria-checked:scale-110 aria-checked:bg-primary aria-checked:text-on-primary" [attr.aria-checked]="m.value === c.moodValue" [attr.aria-label]="m.value" [attr.title]="m.value" (click)="setMood(m.value)"><ui-icon [name]="m.icon" [size]="24" /></button>
+          }
+        </div>
+        @if (c.moodValue) { <span class="text-base font-medium">{{ c.moodValue }}</span> }
+      </div>
+    }
+    @if (c.energy) {
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm font-medium text-ink-muted" id="today-energy-label">Energy</p>
+        <div class="flex" role="radiogroup" aria-labelledby="today-energy-label">
+          @for (n of c.levels; track n) {
+            <button type="button" role="radio" class="grid size-10 place-items-center rounded-full text-ink-faint transition-[color,scale] duration-200 ease-glide hover:text-amber active:scale-90 data-on:text-amber data-on:[&_path]:fill-current" [attr.data-on]="n <= c.energyValue || null" [attr.aria-checked]="n === c.energyValue" [attr.aria-label]="'Energy ' + n + ' of 5'" [attr.title]="'Energy ' + n + ' of 5'" (click)="setEnergy(n)"><ui-icon name="zap" [size]="20" /></button>
+          }
+        </div>
+        <span class="text-sm tabular-nums text-ink-muted">{{ c.energyValue }}/5</span>
+      </div>
+    }
+  </div>
+}
