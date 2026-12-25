@@ -20,6 +20,10 @@
       <button ui-button type="button" (click)="sheets.useSheet()">Load the sheet’s version</button>
     </div>
   </div>
+} @else if (!sheets.linked()) {
+  <ui-input label="Google OAuth client ID" [value]="client() || google.settings().clientId" (valueChange)="client.set($event)" hint="Paste the Web application client ID, not your email or a client secret." />
+  @if (error()) { <p class="text-sm text-danger" role="alert">{{ error() }}</p> }
+  <button ui-button type="button" variant="primary" [disabled]="busy()" (click)="connect()">{{ busy() ? 'Connecting…' : 'Connect Google Sheets' }}</button>
 } @else if (sheets.status() === 'reconnect') {
   <button ui-button type="button" (click)="sheets.reconnect()">Sign in again</button>
 } @else {
