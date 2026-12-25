@@ -38,6 +38,7 @@ interface RemoteState {
 export interface SheetsChoice { remote: PlannerData; remoteRecords: number; localRecords: number; }
 
 const LINK_KEY = 'gsheets-link';
+export const OWNER_SHEET = 'https://docs.google.com/spreadsheets/d/11fnLihUayBPFJf82eKTMjtDDgAIb4R7mDvoBynOmPkg/edit';
 const TOKEN_KEY = 'gsheets-token';
 const SAVE_DELAY = 1500;
 const RETRY_DELAY = 15000;
@@ -84,12 +85,13 @@ export class GoogleSheetsSyncService {
   private libPromise?: Promise<XlsxLib>;
   /** The planner as it was at the last save or load, to spot edits before the change effect runs. */
   private synced: PlannerData | null = null;
+  private ownerLogin = false;
 
   constructor() {
     effect(() => {
       const data = this.store.data();
       untracked(() => {
-        if (!data || !this.link) return;
+        if (!data || !this.link || this.store.session() === 'guest') return;
         if (this.skipNext) {
           this.skipNext = false;
           return;
@@ -110,8 +112,47 @@ export class GoogleSheetsSyncService {
 
   /* --------------------------------------------------------------- lifecycle */
 
+  /** Google authenticates the user. Access to the private planner is enforced by the sheet's permissions. */
+  async openOwner(): Promise<boolean> {
+    if (this.store.session() !== 'landing' || this.ownerLogin) return false;
+    this.ownerLogin = true;
+    this.status.set('connecting');
+    this.message.set('');
+    try {
+      await this.signIn('select_account');
+      const spreadsheetId = spreadsheetIdFrom(OWNER_SHEET);
+      this.link = { spreadsheetId, title: '', lastHash: '', dirty: false };
+      const remote = await this.read();
+      if (!remote.data) throw new Error('The Google Sheet has no planner layout. No data was written.');
+      this.spreadsheetId.set(spreadsheetId);
+      this.store.beginSession('owner');
+      this.useRemote(remote, 'Loaded your planner from Google Sheets.');
+      return true;
+    } catch (error) {
+      this.link = null;
+      this.forgetToken();
+      this.status.set('off');
+      this.message.set(error instanceof Error ? error.message : 'Could not open the planner.');
+      return false;
+    } finally {
+      this.ownerLogin = false;
+    }
+  }
+
+  async leaveSession(): Promise<void> {
+    if (this.store.session() === 'owner') {
+      if (this.localChanges()) {
+        await this.flush();
+        if (this.status() !== 'saved' || this.localChanges()) return;
+      }
+      await this.unlink();
+    }
+    this.store.beginSession('landing');
+  }
+
   /** Called at start-up: finds the linked sheet. Google may need you to sign in again. */
   async restore(): Promise<void> {
+    if (this.store.session() !== 'legacy') return;
     const saved = await idbGet<SheetsLink>(LINK_KEY).catch(() => undefined);
     if (!saved?.spreadsheetId) return;
     this.link = { ...saved };
@@ -139,6 +180,7 @@ export class GoogleSheetsSyncService {
 
   /** Links a sheet (link or ID). Call it straight from a click, so the Google window is not blocked. */
   async connect(input: string): Promise<boolean> {
+    if (this.store.session() !== 'legacy') return false;
     const spreadsheetId = spreadsheetIdFrom(input);
     if (!spreadsheetId) {
       this.message.set('Paste the link of your Google Sheet. It looks like https://docs.google.com/spreadsheets/d/…/edit');
@@ -189,7 +231,7 @@ export class GoogleSheetsSyncService {
     this.choice.set(null);
     this.status.set('off');
     this.message.set('');
-    await idbDelete(LINK_KEY).catch(() => undefined);
+    if (this.store.session() === 'legacy') await idbDelete(LINK_KEY).catch(() => undefined);
   }
 
   /** Writes now instead of waiting. */
@@ -262,7 +304,10 @@ export class GoogleSheetsSyncService {
       return;
     }
     // The sheet changed in Google Sheets since the last sync.
-    if (!remote.data) return this.pushOrFail(remote);
+    if (!remote.data) {
+      if (this.store.session() === 'owner') throw new Error('The planner layout is missing from Google Sheets. No data was written.');
+      return this.pushOrFail(remote);
+    }
     if (!this.localChanges()) {
       this.useRemote(remote, 'Loaded the changes made in Google Sheets.');
       return this.saveLink();
@@ -283,6 +328,7 @@ export class GoogleSheetsSyncService {
   }
 
   private async write(): Promise<void> {
+    if (this.store.session() === 'guest' || this.store.session() === 'landing') return;
     if (!this.link || !this.store.data()) return;
     if (['choose', 'reconnect', 'connecting'].includes(this.status())) return;
     await this.writeOrFail(false);
@@ -297,6 +343,11 @@ export class GoogleSheetsSyncService {
     try {
       this.status.set('saving');
       const remote = await this.read();
+      if (this.store.session() === 'owner' && !force && !this.localChanges() && remote.hash === this.link.lastHash) {
+        this.status.set('saved');
+        return;
+      }
+      if (this.store.session() === 'owner' && !remote.data) throw new Error('The planner layout is missing from Google Sheets. No data was written.');
       if (!force && this.link.lastHash && remote.hash !== this.link.lastHash && remote.data) {
         if (!this.localChanges()) {
           // Only the sheet changed: take its version.
@@ -455,7 +506,7 @@ export class GoogleSheetsSyncService {
   }
 
   private async saveLink(): Promise<void> {
-    if (this.link) await idbSet(LINK_KEY, { ...this.link }).catch(() => undefined);
+    if (this.link && this.store.session() === 'legacy') await idbSet(LINK_KEY, { ...this.link }).catch(() => undefined);
   }
 
   private fail(error: unknown): void {
@@ -479,7 +530,7 @@ export class GoogleSheetsSyncService {
   private needsSignIn(): void {
     this.forgetToken();
     this.status.set('reconnect');
-    this.message.set('Google sign-in lasts about an hour. Sign in again to keep saving to your sheet. Your changes are safe in this browser.');
+    this.message.set('Google sign-in expired. Keep this tab open and sign in again to save your pending changes.');
   }
 
   private hasToken(): boolean {
@@ -492,7 +543,7 @@ export class GoogleSheetsSyncService {
     this.token = response.access_token;
     this.expires = Date.now() + (Number(response.expires_in) || 3600) * 1000 - 60_000;
     try {
-      sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: this.token, expires: this.expires }));
+      if (this.store.session() === 'legacy') sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token: this.token, expires: this.expires }));
     } catch {
       // Kept in memory only.
     }
