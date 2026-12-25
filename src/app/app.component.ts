@@ -1,6 +1,7 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ExcelSyncService } from './core/storage/excel-sync.service';
+import { GoogleSheetsSyncService } from './core/google/google-sheets-sync.service';
 import { PlannerStore } from './core/storage/planner-store.service';
 import { ThemeService } from './core/storage/theme.service';
 import { RecordDialogComponent } from './shared/record-dialog/record-dialog.component';
@@ -25,6 +26,7 @@ import { WelcomeComponent } from './welcome/welcome.component';
 export class AppComponent {
   readonly store = inject(PlannerStore);
   private readonly sync = inject(ExcelSyncService);
+  private readonly sheets = inject(GoogleSheetsSyncService);
   readonly layout = inject(LayoutService);
   readonly quickAdd = signal(false);
   readonly newPage = signal(false);
@@ -33,7 +35,7 @@ export class AppComponent {
 
   constructor() {
     inject(ThemeService);
-    void this.store.load().then(() => this.sync.restore());
+    void this.store.load().then(() => Promise.all([this.sync.restore(), this.sheets.restore()]));
     // Start loading embedded sites (like Hydraa) quietly after the app opens, so their page shows at once.
     effect(() => {
       const data = this.store.data();
