@@ -1,7 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { GoogleCalendarService } from '../core/google/google-calendar.service';
-import { loadGoogleIdentity } from '../core/google/google-identity';
-import { GoogleSheetsSyncService } from '../core/google/google-sheets-sync.service';
+import { PlannerAuthService } from '../core/auth/planner-auth.service';
 import { PlannerStore } from '../core/storage/planner-store.service';
 import { ButtonComponent } from '../ui/button/button.component';
 import { InputComponent } from '../ui/input/input.component';
@@ -17,25 +15,21 @@ export const CURRENCIES = [
 })
 export class WelcomeComponent {
   private readonly store = inject(PlannerStore);
-  readonly sheets = inject(GoogleSheetsSyncService);
-  readonly google = inject(GoogleCalendarService);
+  readonly auth = inject(PlannerAuthService);
   readonly choice = signal<'choose' | 'user'>('choose');
-  readonly client = signal('');
-  readonly error = signal('');
+  readonly username = signal('');
+  readonly password = signal('');
 
   chooseUser(): void {
+    this.auth.error.set('');
     this.choice.set('user');
-    void loadGoogleIdentity().catch(() => undefined);
   }
-
-  async signIn(): Promise<void> {
-    this.error.set('');
-    if (this.client().trim() && !this.google.setClientId(this.client().trim())) {
-      this.error.set('Enter a valid Google OAuth client ID.');
-      return;
-    }
-    await this.sheets.openOwner();
+  async signIn(event: Event): Promise<void> {
+    event.preventDefault();
+    if (this.auth.busy() || !this.username().trim() || !this.password()) return;
+    const password = this.password();
+    this.password.set('');
+    await this.auth.login(this.username().trim(), password);
   }
-
   guest(): void { this.store.beginSession('guest'); }
 }
