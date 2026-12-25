@@ -1,10 +1,9 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ExcelSyncService } from './core/storage/excel-sync.service';
-import { GoogleSheetsSyncService } from './core/google/google-sheets-sync.service';
 import { PlannerStore } from './core/storage/planner-store.service';
 import { ThemeService } from './core/storage/theme.service';
 import { RecordDialogComponent } from './shared/record-dialog/record-dialog.component';
+import { RecordDialogService } from './shared/record-dialog/record-dialog.service';
 import { DeleteConfirmService } from './shared/delete-confirm.service';
 import { ButtonComponent } from './ui/button/button.component';
 import { DialogComponent } from './ui/dialog/dialog.component';
@@ -29,24 +28,35 @@ import { WelcomeComponent } from './welcome/welcome.component';
 export class AppComponent {
   readonly store = inject(PlannerStore);
   readonly deletion = inject(DeleteConfirmService);
-  private readonly sync = inject(ExcelSyncService);
-  private readonly sheets = inject(GoogleSheetsSyncService);
   readonly layout = inject(LayoutService);
   readonly quickAdd = signal(false);
   readonly newPage = signal(false);
   private readonly keeper = inject(EmbedKeeperService);
+  private readonly records = inject(RecordDialogService);
   private preloaded = false;
+  private preloadTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     inject(ThemeService);
-    void this.store.load().then(() => Promise.all([this.sync.restore(), this.sheets.restore()]));
+    this.store.beginSession('landing');
     // Start loading embedded sites (like Hydraa) quietly after the app opens, so their page shows at once.
     effect(() => {
       const data = this.store.data();
-      if (!data || this.preloaded) return;
+      if (!data) {
+        clearTimeout(this.preloadTimer);
+        this.preloaded = false;
+        this.keeper.kept.set([]);
+        this.keeper.active.set(null);
+        this.records.close();
+        this.quickAdd.set(false);
+        this.newPage.set(false);
+        return;
+      }
+      if (this.store.session() !== 'owner') return;
+      if (this.preloaded) return;
       this.preloaded = true;
       const urls = [...new Set(data.blocks.filter((block) => block.type === 'embed').map((block) => safeEmbedUrl(block.settings['url'])).filter(Boolean))];
-      if (urls.length) setTimeout(() => urls.forEach((url) => this.keeper.keep(url)), 1500);
+      if (urls.length) this.preloadTimer = setTimeout(() => urls.forEach((url) => this.keeper.keep(url)), 1500);
     });
   }
 
