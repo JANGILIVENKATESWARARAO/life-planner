@@ -1,4 +1,5 @@
 import { addDays, monthKey, startOfWeek } from './dates';
+import { dailyLog, moodIcon } from './check-in';
 import { ChartData } from './chart-engine';
 import { formatAmount } from './fields';
 import { Collection, Field, PlannerData, PlannerRecord, firstField, titleField } from './model';
@@ -39,6 +40,7 @@ export interface InsightCharts {
   dailySpend: ChartData;
   tasksWeek: ChartData;
   energy: ChartData;
+  moods: { date: string; label: string; mood: string; icon: string }[];
 }
 
 const INCOME = /income|earn|salary|revenue/i;
@@ -253,19 +255,28 @@ export function buildInsightCharts(data: PlannerData, today: string, period: Ins
     { key: 'open', label: 'Still open', values: open7 },
   ]);
 
-  // Energy from the daily log, last 14 days (0 means not logged).
-  const log = data.collections.find((c) => c.id === 'c-daily') ?? data.collections.find((c) => firstField(c, 'date') && c.fields.some((f) => /energy/i.test(`${f.id} ${f.name}`)));
+  // Read the same daily log that Today writes to.
+  const log = dailyLog(data.collections);
+  const moodField = log?.fields.find((f) => f.type === 'select' && /mood|feel/i.test(`${f.id} ${f.name}`));
+  const moodByDay = new Map<string, string>();
   const energyField = log?.fields.find((f) => (f.type === 'rating' || f.type === 'number') && /energy/i.test(`${f.id} ${f.name}`));
   const energyByDay = new Map<string, number>();
-  if (log && energyField) {
+  if (log) {
     const date = firstField(log, 'date');
     for (const r of records(log)) {
       const d = dateOf(r, date);
-      const v = Number(r.values[energyField.id]) || 0;
+      if (d < days14[0] || d > today) continue;
+      const mood = moodField ? String(r.values[moodField.id] ?? '').trim() : '';
+      if (mood) moodByDay.set(d, mood);
+      const v = energyField ? Number(r.values[energyField.id]) || 0 : 0;
       if (v > 0) energyByDay.set(d, v);
     }
   }
+  const moods = days14.map((date) => {
+    const mood = moodByDay.get(date) ?? '';
+    return { date, label: dayLabel(date), mood, icon: mood ? moodIcon(mood) : '' };
+  });
   const energy = chart(days14, days14.map(dayLabel), [{ key: 'energy', label: 'Energy', values: days14.map((d) => energyByDay.get(d) ?? 0) }]);
 
-  return { byCategory, dailySpend, tasksWeek, energy };
+  return { byCategory, dailySpend, tasksWeek, energy, moods };
 }

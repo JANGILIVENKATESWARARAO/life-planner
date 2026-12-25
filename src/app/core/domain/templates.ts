@@ -1,6 +1,7 @@
 import { addDays, addMonths, monthKey, pad, startOfWeek } from './dates';
 import { fieldKey } from './chart-adapter';
 import { BLOCK_DEFS } from './blocks';
+import { DAILY_MOODS } from './check-in';
 import { unifyStarterCalendar } from './calendar-view';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, createId,
@@ -50,7 +51,7 @@ export function coreCollections(): Collection[] {
       f('habit', 'Habit', 'select', ['Read 20 pages', 'Morning walk', 'Journal', 'No phone after 10 pm']), f('date', 'Date', 'date'),
     ]),
     col('c-daily', 'Daily log', 'drop', 'teal', ['water', 'mood'], [
-      f('date', 'Date', 'date'), f('water', 'Water', 'number'), f('mood', 'Mood', 'select', ['Low', 'Okay', 'Good', 'Great']), f('energy', 'Energy', 'rating'),
+      f('date', 'Date', 'date'), f('water', 'Water', 'number'), f('mood', 'Mood', 'select', [...DAILY_MOODS]), f('energy', 'Energy', 'rating'),
     ]),
     col('c-goals', 'Goals', 'star', 'plum', ['goal', 'dream'], [
       f('title', 'Goal', 'text'), f('area', 'Area', 'select', ['Health', 'Career', 'Money', 'Travel', 'Learning', 'Home']),
@@ -82,7 +83,7 @@ export const HYDRA_URL = 'https://jangilihydraa.netlify.app/';
 const NOTEBOOK_PAGE: Page = { id: 'p-notebook', title: 'Notebook', icon: 'notebook', locked: true, hidden: false, order: 3 };
 const ASSISTANT_PAGE: Page = { id: 'p-assistant', title: 'Assistant', icon: 'bot', locked: true, hidden: false, order: 4 };
 const DIARY_PAGE: Page = { id: 'p-diary', title: 'Diary', icon: 'book', locked: true, hidden: false, order: 5 };
-const HYDRA_PAGE: Page = { id: 'p-hydra', title: 'Hydra', icon: 'drop', locked: true, hidden: false, order: 6 };
+const HYDRA_PAGE: Page = { id: 'p-hydra', title: 'Hydraa', icon: 'drop', locked: true, hidden: false, order: 6 };
 const INSIGHTS_PAGE: Page = { id: 'p-insights', title: 'Insights', icon: 'sparkle', locked: true, hidden: false, order: 1 };
 
 function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
@@ -168,7 +169,17 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  return renameYearNote(ensureCorePages(unifyStarterCalendar(data)));
+  const upgraded = renameYearNote(ensureCorePages(unifyStarterCalendar(data)));
+  return {
+    ...upgraded,
+    pages: upgraded.pages.map((page) => page.id === 'p-hydra' && page.title === 'Hydra' ? { ...page, title: 'Hydraa' } : page),
+    collections: upgraded.collections.map((list) => list.id === 'c-daily' ? {
+      ...list,
+      // Keep existing choices and values for old entries and imports.
+      fields: list.fields.map((field) => field.id === 'mood' && field.type === 'select'
+        ? { ...field, options: [...new Set([...DAILY_MOODS, ...field.options])] } : field),
+    } : list),
+  };
 }
 
 /** The starter Vision Board used to say "2027". The planner works for every year, so it now says "This year". */
