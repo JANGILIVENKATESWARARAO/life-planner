@@ -12,10 +12,16 @@
   @case ('note') { <app-note-block [block]="block()" /> }
   @case ('insights') { <app-insights-block [block]="block()" /> }
   @case ('notebook') { <app-notebook-block [block]="block()" /> }
-  @case ('assistant') { <app-assistant-block /> }
+  @case ('assistant') {
+    @if (session() !== 'guest') { <app-assistant-block /> }
+    @else { <p class="text-sm text-ink-muted">The Assistant is only available in user mode.</p> }
+  }
   @case ('diary') { <app-diary-block [block]="block()" /> }
   @case ('focus') { <app-focus-block /> }
   @case ('focusStats') { <app-focus-stats-block [block]="block()" /> }
   @case ('kaizen') { <app-kaizen-block /> }
-  @case ('embed') { <app-embed-block [block]="block()" /> }
+  @case ('embed') {
+    @if (session() !== 'guest') { <app-embed-block [block]="block()" /> }
+    @else { <p class="text-sm text-ink-muted">Connected websites are not opened in guest mode.</p> }
+  }
 }

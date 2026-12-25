@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { Block } from '../../core/domain/model';
+import { PlannerStore } from '../../core/storage/planner-store.service';
 import { AssistantBlockComponent } from '../assistant-block/assistant-block.component';
 import { BoardBlockComponent } from '../board-block/board-block.component';
 import { CalendarBlockComponent } from '../calendar-block/calendar-block.component';
@@ -29,5 +30,6 @@ import { TodayBlockComponent } from '../today-block/today-block.component';
   host: { class: 'block min-w-0' },
 })
 export class BlockHostComponent {
+  readonly session = inject(PlannerStore).session;
   readonly block = input.required<Block>();
 }
