@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { PROVIDERS, ProviderId, keyFor } from '../../core/assistant/assistant';
 import { AssistantService } from '../../core/assistant/assistant.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { InputComponent } from '../../ui/input/input.component';
@@ -17,6 +18,10 @@ import { ToggleComponent } from '../../ui/toggle/toggle.component';
 })
 export class AssistantSettingsComponent {
   readonly assistant = inject(AssistantService);
+  private readonly deletion = inject(DeleteConfirmService);
+  removeKey(): void {
+    this.deletion.ask('Remove assistant key?', 'Remove this key from this browser?', () => this.assistant.setKey(''));
+  }
   /** Shorter version for the Assistant page, before the first question. */
   readonly compact = input(false);
 
