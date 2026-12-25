@@ -25,6 +25,22 @@ describe('BlockSettingsComponent', () => {
     expect(keys()).not.toContain('target');
   });
 
+  it('moves selected columns by drag and keyboard while keeping hidden columns hidden', () => {
+    const table = store.blocks('p-money').find((b) => b.type === 'table')!;
+    const fixture = TestBed.createComponent(BlockSettingsComponent);
+    fixture.componentRef.setInput('blockId', table.id);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const first = c.columnIds('columns')[0];
+    const hidden = c.orderedFields('columns').find((item) => !item.on)?.field.id;
+    c.dropColumn('columns', { previousIndex: 0, currentIndex: 2 } as never);
+    expect(c.columnIds('columns')[2]).toBe(first);
+    c.moveColumnByKey(new KeyboardEvent('keydown'), 'columns', first, -1);
+    expect(c.columnIds('columns')[1]).toBe(first);
+    if (hidden) expect(c.columnIds('columns')).not.toContain(hidden);
+    expect(c.reorderAnnouncement()).toContain('position 2');
+  });
+
   it('turns table columns on and off and reorders them', () => {
     const table = store.blocks('p-money').find((b) => b.type === 'table')!;
     const fixture = TestBed.createComponent(BlockSettingsComponent);

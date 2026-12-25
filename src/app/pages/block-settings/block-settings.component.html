@@ -45,14 +45,15 @@
         @case ('fields') {
           <div class="grid gap-2">
             <span class="text-sm font-medium text-ink-muted">{{ setting.label }}</span>
-            <ul class="grid gap-0.5">
-              @for (item of orderedFields(setting.key); track item.field.id; let first = $first; let last = $last) {
-                <li class="flex items-center gap-0.5" [class.opacity-70]="!item.on">
-                  <ui-toggle class="flex-1" [label]="item.field.name" [checked]="item.on" (checkedChange)="toggleColumn(setting.key, item.field.id)" />
+            <p class="text-sm text-ink-muted">Drag the six dots to reorder selected columns, or use the up and down arrow keys on the handle.</p>
+            <p class="sr-only" aria-live="polite">{{ reorderAnnouncement() }}</p>
+            <ul class="grid gap-0.5" cdkDropList (cdkDropListDropped)="dropColumn(setting.key, $event)">
+              @for (item of orderedFields(setting.key); track item.field.id) {
+                <li class="flex items-center gap-0.5 [&.cdk-drag-placeholder]:opacity-30 [&.cdk-drag-preview]:bg-surface [&.cdk-drag-preview]:shadow-lift" [class.opacity-70]="!item.on" cdkDrag [cdkDragDisabled]="!item.on">
                   @if (item.on) {
-                    <button type="button" class="grid size-7 place-items-center rounded-[8px] text-ink-muted hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:opacity-30" [attr.aria-label]="'Move ' + item.field.name + ' up'" [disabled]="first" (click)="moveColumn(setting.key, item.field.id, -1)"><ui-icon name="up" [size]="14" /></button>
-                    <button type="button" class="grid size-7 place-items-center rounded-[8px] text-ink-muted hover:enabled:bg-surface-muted hover:enabled:text-ink disabled:opacity-30" [attr.aria-label]="'Move ' + item.field.name + ' down'" (click)="moveColumn(setting.key, item.field.id, 1)"><ui-icon name="down" [size]="14" /></button>
+                    <button ui-button type="button" size="icon" variant="ghost" class="touch-none cursor-grab active:cursor-grabbing" cdkDragHandle [attr.aria-label]="'Reorder ' + item.field.name + '. Use up and down arrow keys.'" (keydown.arrowup)="moveColumnByKey($event, setting.key, item.field.id, -1)" (keydown.arrowdown)="moveColumnByKey($event, setting.key, item.field.id, 1)"><ui-icon name="grip" [size]="18" /></button>
                   }
+                  <ui-toggle class="flex-1" [label]="item.field.name" [checked]="item.on" (checkedChange)="toggleColumn(setting.key, item.field.id)" />
                 </li>
               }
             </ul>
