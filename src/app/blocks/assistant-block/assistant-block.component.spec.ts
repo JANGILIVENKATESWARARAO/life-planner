@@ -24,6 +24,15 @@ describe('AssistantBlockComponent', () => {
     expect(fixture.nativeElement.querySelector('input[type="password"]')).toBeTruthy();
   });
 
+  it('shows a provider-reported daily request count', () => {
+    assistant.updateSettings({ provider: 'groq', keys: { groq: 'gsk_1' } });
+    assistant.dailyQuota.set({ limit: 100, remaining: 23, source: 'groq-response' });
+    const fixture = TestBed.createComponent(AssistantBlockComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('23 / 100 daily requests left');
+    expect(fixture.nativeElement.textContent).toContain('last response');
+  });
+
   it('shows suggestions once a key is set', () => {
     assistant.updateSettings({ provider: 'groq', keys: { groq: 'gsk_1' } });
     const fixture = TestBed.createComponent(AssistantBlockComponent);

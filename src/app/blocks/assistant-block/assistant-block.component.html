@@ -19,6 +19,27 @@
         <span class="size-2 flex-none rounded-full bg-success" [class.animate-blink]="assistant.busy()" aria-hidden="true"></span>
         <span class="min-w-0 truncate">{{ serviceLabel() }} · {{ assistant.model() }}</span>
       </span>
+      @if (assistant.settings().provider === 'groq' || assistant.canCheckOpenRouterQuota()) {
+        <span class="text-xs text-ink-muted tabular-nums" role="status" aria-live="polite" title="Provider snapshot. Other rate limits may also apply.">
+          @if (assistant.dailyQuota(); as quota) {
+            {{ quota.remaining }} / {{ quota.limit }} {{ quota.source === 'openrouter-free' ? 'free-model requests' : 'daily requests' }} left
+            <span class="text-ink-faint">({{ quota.source === 'groq-response' ? 'last response' : 'last checked' }})</span>
+          } @else if (assistant.quotaBusy()) {
+            Checking daily requests…
+          } @else if (assistant.quotaUnavailable()) {
+            Daily requests remaining unavailable from provider.
+          } @else if (assistant.settings().provider === 'groq') {
+            Send a message to check daily requests, if available.
+          } @else {
+            Check your free-model daily allowance.
+          }
+        </span>
+        @if (assistant.canCheckOpenRouterQuota()) {
+          <button ui-button type="button" size="sm" variant="ghost" [disabled]="assistant.quotaBusy()" (click)="assistant.refreshDailyQuota()">Refresh quota</button>
+        }
+      } @else if (assistant.settings().provider === 'gemini') {
+        <span class="text-xs text-ink-muted">Daily requests remaining: check Google AI Studio.</span>
+      }
       <span class="flex-1"></span>
       <ui-toggle label="Read my planner" [checked]="assistant.settings().includePlanner" (checkedChange)="assistant.updateSettings({ includePlanner: $event })" />
       <button ui-button size="icon" variant="ghost" aria-label="Assistant settings" title="Assistant settings" (click)="showSetup.set(true)"><ui-icon name="gear" [size]="16" /></button>
