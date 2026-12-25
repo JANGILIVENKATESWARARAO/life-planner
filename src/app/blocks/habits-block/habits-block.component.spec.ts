@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { todayIso } from '../../core/domain/dates';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { HabitsBlockComponent } from './habits-block.component';
 
 describe('HabitsBlockComponent', () => {
@@ -30,7 +31,7 @@ describe('HabitsBlockComponent', () => {
     expect(habits.rows().find((r) => r.name === 'Stretch')?.count).toBe(1);
   });
 
-  it('adds a habit log record when a box is ticked and removes it on the next tap', () => {
+  it('asks before removing a habit check-in, and cancel keeps it', () => {
     const block = store.blocks('p-today').find((b) => b.type === 'habits')!;
     const fixture = TestBed.createComponent(HabitsBlockComponent);
     fixture.componentRef.setInput('block', block);
@@ -39,6 +40,12 @@ describe('HabitsBlockComponent', () => {
     fixture.componentInstance.toggle('Journal', todayIso());
     expect(store.records('c-habits').length).toBe(1);
     fixture.componentInstance.toggle('Journal', todayIso());
+    expect(store.records('c-habits').length).toBe(1);
+    const deletion = TestBed.inject(DeleteConfirmService);
+    deletion.cancel();
+    expect(store.records('c-habits').length).toBe(1);
+    fixture.componentInstance.toggle('Journal', todayIso());
+    deletion.confirm();
     expect(store.records('c-habits').length).toBe(0);
   });
 });
