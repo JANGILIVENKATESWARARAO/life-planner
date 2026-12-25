@@ -5,6 +5,9 @@ import { GoogleSheetsSyncService } from './core/google/google-sheets-sync.servic
 import { PlannerStore } from './core/storage/planner-store.service';
 import { ThemeService } from './core/storage/theme.service';
 import { RecordDialogComponent } from './shared/record-dialog/record-dialog.component';
+import { DeleteConfirmService } from './shared/delete-confirm.service';
+import { ButtonComponent } from './ui/button/button.component';
+import { DialogComponent } from './ui/dialog/dialog.component';
 import { EmbedKeeperComponent } from './shell/embed-keeper/embed-keeper.component';
 import { EmbedKeeperService } from './shell/embed-keeper/embed-keeper.service';
 import { safeEmbedUrl } from './blocks/embed-block/embed-block.component';
@@ -18,13 +21,14 @@ import { WelcomeComponent } from './welcome/welcome.component';
 /** Loads the planner, then shows the welcome screen or the app. Ctrl+K opens quick add, Ctrl+Z undoes. */
 @Component({
   selector: 'app-root',
-  imports: [EmbedKeeperComponent, PageDialogComponent, QuickAddComponent, RecordDialogComponent, RouterOutlet, SideNavComponent, ToastComponent, WelcomeComponent],
+  imports: [ButtonComponent, DialogComponent, EmbedKeeperComponent, PageDialogComponent, QuickAddComponent, RecordDialogComponent, RouterOutlet, SideNavComponent, ToastComponent, WelcomeComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
   host: { class: 'block', '(document:keydown)': 'onKey($event)' },
 })
 export class AppComponent {
   readonly store = inject(PlannerStore);
+  readonly deletion = inject(DeleteConfirmService);
   private readonly sync = inject(ExcelSyncService);
   private readonly sheets = inject(GoogleSheetsSyncService);
   readonly layout = inject(LayoutService);

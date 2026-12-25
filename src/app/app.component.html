@@ -21,3 +21,12 @@
   }
   <app-toast />
 }
+@if (deletion.pending(); as request) {
+  <ui-dialog [heading]="request.title" (closed)="deletion.cancel()">
+    <p class="text-base text-ink-muted">{{ request.detail }}</p>
+    <div class="mt-5 flex flex-wrap justify-end gap-2">
+      <button ui-button type="button" (click)="deletion.cancel()">Cancel</button>
+      <button ui-button type="button" variant="danger" (click)="deletion.confirm()">{{ request.confirmLabel }}</button>
+    </div>
+  </ui-dialog>
+}
