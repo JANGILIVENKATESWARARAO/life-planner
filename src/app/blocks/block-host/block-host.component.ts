@@ -8,6 +8,9 @@ import { ChecklistBlockComponent } from '../checklist-block/checklist-block.comp
 import { DiaryBlockComponent } from '../diary-block/diary-block.component';
 import { EmbedBlockComponent } from '../embed-block/embed-block.component';
 import { CounterBlockComponent } from '../counter-block/counter-block.component';
+import { FocusBlockComponent } from '../focus-block/focus-block.component';
+import { FocusStatsBlockComponent } from '../focus-stats-block/focus-stats-block.component';
+import { KaizenBlockComponent } from '../kaizen-block/kaizen-block.component';
 import { GalleryBlockComponent } from '../gallery-block/gallery-block.component';
 import { HabitsBlockComponent } from '../habits-block/habits-block.component';
 import { NoteBlockComponent } from '../note-block/note-block.component';
@@ -20,7 +23,7 @@ import { TodayBlockComponent } from '../today-block/today-block.component';
 /** Picks the component for a block type. A new block type is one more case here. */
 @Component({
   selector: 'app-block-host',
-  imports: [AssistantBlockComponent, BoardBlockComponent, CalendarBlockComponent, ChartBlockComponent, ChecklistBlockComponent, CounterBlockComponent, DiaryBlockComponent, EmbedBlockComponent, GalleryBlockComponent, HabitsBlockComponent, InsightsBlockComponent, NoteBlockComponent, NotebookBlockComponent, StatBlockComponent, TableBlockComponent, TodayBlockComponent],
+  imports: [AssistantBlockComponent, BoardBlockComponent, CalendarBlockComponent, ChartBlockComponent, ChecklistBlockComponent, CounterBlockComponent, DiaryBlockComponent, EmbedBlockComponent, FocusBlockComponent, FocusStatsBlockComponent, GalleryBlockComponent, HabitsBlockComponent, InsightsBlockComponent, KaizenBlockComponent, NoteBlockComponent, NotebookBlockComponent, StatBlockComponent, TableBlockComponent, TodayBlockComponent],
   templateUrl: './block-host.component.html',
   styleUrl: './block-host.component.scss',
   host: { class: 'block min-w-0' },
