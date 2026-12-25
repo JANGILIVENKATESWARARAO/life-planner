@@ -29,17 +29,17 @@ export const PROVIDERS: ProviderDef[] = [
   {
     id: 'groq', label: 'Groq (recommended)', kind: 'openai', baseUrl: 'https://api.groq.com/openai/v1', defaultModel: 'openai/gpt-oss-120b',
     keyUrl: 'https://console.groq.com/keys', needsKey: true,
-    freeNote: 'Free key, no card needed. Very fast. About 30 questions a minute and 1,000 a day.',
+    freeNote: 'Free key, no card needed. Limits vary by model and account. Check Groq for your current limits.',
   },
   {
     id: 'gemini', label: 'Google Gemini', kind: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-3.8-flash',
     keyUrl: 'https://aistudio.google.com/apikey', needsKey: true,
-    freeNote: 'Free key from Google AI Studio. Flash allows about 20 questions a day. Pick a Flash-Lite model with "Load models" for about 500 a day.',
+    freeNote: 'Free key from Google AI Studio. Limits vary by model and project; check Google AI Studio for your quota.',
   },
   {
     id: 'openrouter', label: 'OpenRouter', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'openrouter/free',
     keyUrl: 'https://openrouter.ai/keys', needsKey: true,
-    freeNote: 'One key for many models. Free models end in ":free". About 50 free questions a day.',
+    freeNote: 'One key for many models. Free models end in ":free". The daily allowance depends on your account.',
   },
   {
     id: 'custom', label: 'My own computer (Ollama or LM Studio)', kind: 'openai', baseUrl: 'http://localhost:11434/v1', defaultModel: 'llama3.2',

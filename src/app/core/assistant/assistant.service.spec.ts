@@ -37,6 +37,48 @@ describe('AssistantService', () => {
     expect(service.busy()).toBe(false);
   });
 
+  it('reads Groq daily request counts from the response and clears them on model change', async () => {
+    service.fetcher = async () => new Response('data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n', {
+      status: 200, headers: { 'x-ratelimit-limit-requests': '100', 'x-ratelimit-remaining-requests': '23' },
+    });
+    await service.send('Hi');
+    expect(service.dailyQuota()).toEqual({ limit: 100, remaining: 23, source: 'groq-response' });
+    service.setModel('another-model');
+    expect(service.dailyQuota()).toBeNull();
+  });
+
+  it('does not make up a remaining count when the provider hides headers', async () => {
+    service.fetcher = async () => streamOf('data: {"choices":[{"delta":{"content":"Hello"}}]}\n');
+    await service.send('Hi');
+    expect(service.dailyQuota()).toBeNull();
+    expect(service.quotaUnavailable()).toBe(true);
+  });
+
+  it('reads OpenRouter free-model quota without using a chat request', async () => {
+    service.updateSettings({ provider: 'openrouter', keys: { openrouter: 'test-key' }, models: {} });
+    service.fetcher = async (url, init) => {
+      expect(url).toBe('https://openrouter.ai/api/v1/key');
+      expect(init.method).toBe('GET');
+      return new Response(JSON.stringify({ data: { free_model_daily_requests: { limit: 50, remaining: 11 } } }), { status: 200 });
+    };
+    await service.refreshDailyQuota();
+    expect(service.dailyQuota()).toEqual({ limit: 50, remaining: 11, source: 'openrouter-free' });
+    service.updateSettings({ provider: 'gemini' });
+    expect(service.dailyQuota()).toBeNull();
+  });
+
+  it('ignores an OpenRouter quota response after changing provider', async () => {
+    service.updateSettings({ provider: 'openrouter', keys: { openrouter: 'test-key' }, models: {} });
+    let finish!: (response: Response) => void;
+    service.fetcher = () => new Promise<Response>((resolve) => { finish = resolve; });
+    const pending = service.refreshDailyQuota();
+    service.setProvider('gemini');
+    finish(new Response(JSON.stringify({ data: { free_model_daily_requests: { limit: 50, remaining: 12 } } }), { status: 200 }));
+    await pending;
+    expect(service.dailyQuota()).toBeNull();
+    expect(service.quotaBusy()).toBe(false);
+  });
+
   it('shows a plain error when the key is wrong, and can retry', async () => {
     service.fetcher = async () => new Response('{"error":{"message":"Invalid API Key"}}', { status: 401 });
     await service.send('Hi');

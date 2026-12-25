@@ -8,6 +8,7 @@ import {
   deltaText, errorText, isReady, modelFor, parseModels, plannerContext, providerDef, readSettings, streamError, systemPrompt,
 } from './assistant';
 import { ActionResult, actionInstructions, parseActions, plannerSchema, resolveAction, visibleWhileStreaming } from './assistant-actions';
+import { DailyQuota, groqDailyQuota, isOpenRouterFreeModel, openRouterDailyQuota } from './assistant-quota';
 
 const SETTINGS_KEY = 'assistant-settings';
 const CHAT_KEY = 'assistant-chat';
@@ -31,6 +32,12 @@ export class AssistantService {
   readonly provider = computed(() => providerDef(this.settings().provider));
   readonly model = computed(() => modelFor(this.settings()));
   readonly ready = computed(() => isReady(this.settings()));
+  /** Last provider-reported snapshot; never an estimate from local message counts. */
+  readonly dailyQuota = signal<DailyQuota | null>(null);
+  readonly quotaUnavailable = signal(false);
+  readonly quotaBusy = signal(false);
+  readonly canCheckOpenRouterQuota = computed(() => this.ready() && this.settings().provider === 'openrouter' && isOpenRouterFreeModel(this.model()));
+  private quotaGeneration = 0;
 
   /** Swappable in tests. */
   fetcher: (url: string, init: RequestInit) => Promise<Response> = (url, init) => fetch(url, init);
@@ -58,8 +65,49 @@ export class AssistantService {
   }
 
   updateSettings(patch: Partial<AssistantSettings>): void {
-    this.settings.update((s) => ({ ...s, ...patch }));
-    void idbSet(SETTINGS_KEY, this.settings()).catch((e) => console.error('Could not save the assistant settings', e));
+    const before = this.settings();
+    const next = { ...before, ...patch };
+    this.settings.set(next);
+    if (!this.sameQuotaContext(before, next)) this.clearQuota();
+    void idbSet(SETTINGS_KEY, next).catch((e) => console.error('Could not save the assistant settings', e));
+  }
+
+  private sameQuotaContext(a: AssistantSettings, b: AssistantSettings): boolean {
+    return a.provider === b.provider && modelFor(a) === modelFor(b) && a.keys[a.provider] === b.keys[b.provider];
+  }
+
+  private clearQuota(): void {
+    this.quotaGeneration++;
+    this.dailyQuota.set(null);
+    this.quotaUnavailable.set(false);
+    this.quotaBusy.set(false);
+  }
+
+  /** Refresh the free-model allowance without spending a chat request. */
+  async refreshDailyQuota(): Promise<void> {
+    const settings = this.settings();
+    if (!this.canCheckOpenRouterQuota() || this.quotaBusy()) return;
+    const key = settings.keys.openrouter;
+    if (!key) return;
+    const generation = ++this.quotaGeneration;
+    this.quotaBusy.set(true);
+    this.quotaUnavailable.set(false);
+    try {
+      const response = await this.fetcher('https://openrouter.ai/api/v1/key', {
+        method: 'GET', headers: { Authorization: `Bearer ${key}` },
+      });
+      const quota = response.ok ? openRouterDailyQuota(await response.json()) : null;
+      if (generation !== this.quotaGeneration || !this.sameQuotaContext(settings, this.settings())) return;
+      this.dailyQuota.set(quota);
+      this.quotaUnavailable.set(!quota);
+    } catch {
+      if (generation === this.quotaGeneration && this.sameQuotaContext(settings, this.settings())) {
+        this.dailyQuota.set(null);
+        this.quotaUnavailable.set(true);
+      }
+    } finally {
+      if (generation === this.quotaGeneration) this.quotaBusy.set(false);
+    }
   }
   setProvider(provider: ProviderId): void {
     this.updateSettings({ provider });
@@ -125,7 +173,9 @@ export class AssistantService {
     const controller = new AbortController();
     this.controller = controller;
     this.busy.set(true);
+    if (settings.provider === 'openrouter') this.clearQuota();
     let text = '';
+    let receivedResponse = false;
     try {
       const data = this.store.data();
       const today = todayIso();
@@ -140,6 +190,12 @@ export class AssistantService {
       } catch (error) {
         if (controller.signal.aborted) throw error;
         throw new AssistantError(errorText(0, '', def));
+      }
+      receivedResponse = true;
+      if (settings.provider === 'groq' && this.sameQuotaContext(settings, this.settings())) {
+        const quota = groqDailyQuota(response.headers);
+        this.dailyQuota.set(quota);
+        this.quotaUnavailable.set(!quota);
       }
       if (!response.ok || !response.body) throw new AssistantError(errorText(response.status, await response.text().catch(() => ''), def));
       const reader = response.body.getReader();
@@ -172,6 +228,9 @@ export class AssistantService {
     } finally {
       this.busy.set(false);
       this.controller = undefined;
+      if (receivedResponse && settings.provider === 'openrouter' && this.sameQuotaContext(settings, this.settings())) {
+        void this.refreshDailyQuota();
+      }
       void idbSet(CHAT_KEY, this.messages().slice(-CHAT_LIMIT)).catch(() => undefined);
     }
   }
