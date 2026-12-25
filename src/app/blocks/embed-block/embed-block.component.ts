@@ -23,7 +23,7 @@ export function safeEmbedUrl(raw: unknown): string {
 const HEIGHTS: Record<string, string> = { screen: 'calc(100dvh - 13rem)', tall: '900px', medium: '600px' };
 
 /**
- * Shows another website inside the page, for example your own Hydra app.
+ * Shows another website inside the page, for example your own Hydraa app.
  * The live frame is kept loaded by the app (see EmbedKeeperService) and drawn over this placeholder,
  * so switching back to the page is instant.
  */

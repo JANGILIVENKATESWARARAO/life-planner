@@ -16,7 +16,7 @@ describe('EmbedBlockComponent', () => {
     expect(safeEmbedUrl('')).toBe('');
   });
 
-  it('shows Hydra on its own page', () => {
+  it('shows Hydraa on its own page', () => {
     const store = TestBed.inject(PlannerStore);
     const fixture = TestBed.createComponent(EmbedBlockComponent);
     fixture.componentRef.setInput('block', store.blocks('p-hydra')[0]);
