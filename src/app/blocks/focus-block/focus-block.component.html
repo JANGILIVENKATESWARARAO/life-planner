@@ -50,7 +50,7 @@
       @if (!idle()) {
         <button ui-button type="button" (click)="timer.stop()"><ui-icon [name]="state().phase === 'focus' ? 'check' : 'skip-forward'" [size]="16" /> {{ state().phase === 'focus' ? 'Stop and save' : 'Skip break' }}</button>
       }
-      <button ui-button type="button" size="icon" variant="ghost" aria-label="Reset the timer without saving" title="Reset" (click)="timer.reset()"><ui-icon name="rotate-ccw" [size]="16" /></button>
+      <button ui-button type="button" size="icon" variant="ghost" aria-label="Reset the timer without saving" title="Reset" (click)="resetTimer()"><ui-icon name="rotate-ccw" [size]="16" /></button>
     </div>
     <p class="text-xs text-ink-faint tabular-nums">Next: {{ nextFocus() }} min focus · {{ nextBreak() }} min break</p>
   </div>
