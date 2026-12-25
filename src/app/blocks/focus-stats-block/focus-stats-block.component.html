@@ -1,0 +1,41 @@
+@if (!hasList()) {
+  <p class="text-ink-muted">The Focus sessions list was deleted. Start over or import a planner that has it.</p>
+} @else if (stats(); as s) {
+  <div class="grid gap-4">
+    <h2 class="flex items-center gap-2 text-lg font-[650] tracking-[-0.015em]"><ui-icon name="chart" [size]="18" /> {{ block().title || 'Focus stats' }}</h2>
+
+    <div class="grid gap-2">
+      <div class="flex items-baseline justify-between gap-3">
+        <p class="text-[length:clamp(28px,3cqi_+_12px,40px)] font-bold leading-none tracking-[-0.035em] tabular-nums">{{ duration(s.todayMinutes) }}</p>
+        <p class="text-sm tabular-nums text-ink-muted">of {{ duration(goal()) }} today</p>
+      </div>
+      <div class="h-2.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-label="Daily focus goal" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="percent()">
+        <span class="block h-full rounded-[inherit] bg-blue transition-[width] duration-700 ease-glide motion-reduce:transition-none" [style.width.%]="percent()"></span>
+      </div>
+    </div>
+
+    <dl class="grid grid-cols-3 gap-2">
+      <div class="grid gap-0.5 rounded-md bg-surface-muted p-3">
+        <dt class="text-xs text-ink-muted">Sessions today</dt>
+        <dd class="text-xl font-bold tabular-nums">{{ s.todaySessions }}@if (s.stoppedToday) {<span class="text-sm font-normal text-ink-faint"> +{{ s.stoppedToday }} stopped</span>}</dd>
+      </div>
+      <div class="grid gap-0.5 rounded-md bg-surface-muted p-3">
+        <dt class="text-xs text-ink-muted">Streak</dt>
+        <dd class="text-xl font-bold tabular-nums">{{ s.streak }} <span class="text-sm font-normal text-ink-muted">{{ s.streak === 1 ? 'day' : 'days' }}</span></dd>
+      </div>
+      <div class="grid gap-0.5 rounded-md bg-surface-muted p-3">
+        <dt class="text-xs text-ink-muted">Focus quality</dt>
+        <dd class="text-xl font-bold tabular-nums">@if (s.averageRating) { {{ s.averageRating }}<span class="text-sm font-normal text-ink-muted">/5</span>} @else {<span class="text-sm font-normal text-ink-faint">Not rated</span>}</dd>
+      </div>
+    </dl>
+
+    <div class="grid gap-2">
+      <p class="flex justify-between text-sm"><span class="font-semibold">Last 7 days</span><span class="tabular-nums text-ink-muted">{{ duration(s.weekMinutes) }}</span></p>
+      @if (s.weekMinutes) {
+        <app-bar-chart [data]="s.week" palette="cool" unit="number" [height]="180" />
+      } @else {
+        <p class="py-6 text-center text-ink-muted">Finish a focus session to see it here.</p>
+      }
+    </div>
+  </div>
+}
