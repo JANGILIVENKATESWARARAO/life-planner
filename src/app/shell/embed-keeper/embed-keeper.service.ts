@@ -4,7 +4,7 @@ export interface EmbedSlot { url: string; title: string; el: HTMLElement; }
 const MAX_KEPT = 3;
 
 /**
- * Keeps embedded websites (like Hydra) loaded while you use other pages, so coming back is instant.
+ * Keeps embedded websites (like Hydraa) loaded while you use other pages, so coming back is instant.
  * Pages show a placeholder; the app draws the live frame exactly over it.
  */
 @Injectable({ providedIn: 'root' })
