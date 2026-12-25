@@ -20,6 +20,9 @@ describe('TodayBlockComponent', () => {
     expect(labels).toEqual(expect.arrayContaining(['Tasks', 'Schedule', 'Habit log', 'Water', 'Workouts']));
     const stones = [...fixture.nativeElement.querySelectorAll('.stone')] as HTMLElement[];
     expect(stones.length).toBe(labels.length);
+    const bars = fixture.nativeElement.querySelectorAll('ui-progress-bar [role="progressbar"]');
+    expect(bars.length).toBe(labels.length);
+    expect(bars[0].getAttribute('aria-label')).toBe(`${labels[0]} progress`);
     // Smallest on top, biggest at the base.
     const widths = stones.map((s) => parseFloat(s.style.width));
     expect(widths).toEqual([...widths].sort((a, b) => a - b));

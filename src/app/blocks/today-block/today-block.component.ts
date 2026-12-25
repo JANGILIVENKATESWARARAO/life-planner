@@ -4,6 +4,7 @@ import { dayPercent, dayStones } from '../../core/domain/day-progress';
 import { formatDate, todayIso } from '../../core/domain/dates';
 import { Block, Collection, Field, PlannerRecord } from '../../core/domain/model';
 import { IconComponent } from '../../ui/icon/icon.component';
+import { ProgressBarComponent } from '../../ui/progress-bar/progress-bar.component';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 
 /**
@@ -12,7 +13,7 @@ import { PlannerStore } from '../../core/storage/planner-store.service';
  */
 @Component({
   selector: 'app-today-block',
-  imports: [IconComponent],
+  imports: [IconComponent, ProgressBarComponent],
   templateUrl: './today-block.component.html',
   styleUrl: './today-block.component.scss',
   host: { class: 'block' },
