@@ -85,6 +85,20 @@ describe('PageViewComponent', () => {
     expect(element.querySelector('app-block-frame')).toBeNull();
   });
 
+  it('shows the same water counter on Hydraa and Today', () => {
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', 'p-hydra');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('h1')?.textContent).toBe('Hydraa');
+    const water = store.blocks('p-today').find((block) => block.type === 'counter');
+    expect(fixture.componentInstance.sharedWater()?.id).toBe(water?.id);
+    el.querySelector<HTMLButtonElement>('app-counter-block [aria-label="One more"]')!.click();
+    fixture.componentRef.setInput('pageId', 'p-today');
+    fixture.detectChanges();
+    expect(el.querySelector('app-counter-block strong')?.textContent).toBe('5');
+  });
+
   it('saves a new order after a drop', () => {
     const fixture = TestBed.createComponent(PageViewComponent);
     fixture.componentRef.setInput('pageId', 'p-today');

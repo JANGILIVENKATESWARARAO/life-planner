@@ -46,6 +46,12 @@
         <p class="-mt-2 mb-4 flex flex-wrap items-center gap-1 text-sm text-ink-muted">Drag <ui-icon name="grip" [size]="14" /> to move a block. <span class="hidden @min-[680px]/page:inline">Pull its right edge to resize.</span> <ui-icon name="gear" [size]="14" /> opens its settings.</p>
       }
 
+      @if (sharedWater(); as water) {
+        <div class="mb-4">
+          <p class="mb-2 text-sm text-ink-muted">This water count and Today stay in sync.</p>
+          <app-block-frame [block]="water" />
+        </div>
+      }
       @if (blocks().length) {
         <div class="grid grid-cols-12 items-stretch gap-4 @min-[1000px]/page:gap-5" cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="!editing()" (cdkDropListDropped)="drop($event)">
           @for (block of blocks(); track block.id) {

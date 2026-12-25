@@ -50,6 +50,10 @@ export class PageViewComponent {
 
   readonly page = computed(() => this.store.page(this.pageId()));
   readonly blocks = computed(() => this.store.blocks(this.pageId()));
+  readonly sharedWater = computed(() => this.pageId() === 'p-hydra'
+    ? this.store.blocks('p-today').find((block) => block.type === 'counter' && block.collectionId === 'c-daily'
+      && (!block.settings['valueFieldId'] || block.settings['valueFieldId'] === 'water'))
+    : undefined);
 
   readonly mask = inject(MoneyMask);
 
