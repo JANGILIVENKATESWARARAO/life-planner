@@ -6,6 +6,7 @@ import { recordMeta, recordMoney, recordTitle } from '../../core/domain/record-t
 import { MoneyMask } from '../../shared/money-mask.service';
 import { SecretComponent } from '../../ui/secret/secret.component';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -21,6 +22,7 @@ import { PagerComponent } from '../../ui/pager/pager.component';
 })
 export class ChecklistBlockComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   private readonly dialog = inject(RecordDialogService);
   readonly block = input.required<Block>();
   readonly page = signal(1);
@@ -73,7 +75,7 @@ export class ChecklistBlockComponent {
     this.dialog.edit(record.collectionId, record.id);
   }
   remove(record: PlannerRecord): void {
-    this.store.removeRecord(record.id);
+    this.deletion.ask('Delete item?', `Delete "${this.title(record)}"?`, () => this.store.removeRecord(record.id));
   }
 
   /** New items get today's date when the list shows today or later. */
