@@ -1,29 +1,25 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { GoogleSheetsSyncService } from '../../core/google/google-sheets-sync.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { SheetsSettingsComponent } from './sheets-settings.component';
 
 describe('SheetsSettingsComponent', () => {
-  beforeEach(() => TestBed.inject(PlannerStore).start({ name: 'Test', currency: 'INR', theme: 'light' }, false));
-
-  it('asks for the sheet link when nothing is linked', () => {
+  it('shows sync state rather than letting the user switch to another sheet', () => {
     const fixture = TestBed.createComponent(SheetsSettingsComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('No Google Sheet linked');
-    expect(fixture.nativeElement.textContent).toContain('Google Sheet link');
-    expect(fixture.componentInstance.link()).toContain('11fnLihUayBPFJf82eKTMjtDDgAIb4R7mDvoBynOmPkg');
+    expect(fixture.nativeElement.textContent).toContain('Google Sheets');
+    expect(fixture.nativeElement.querySelector('input')).toBeNull();
   });
-
-  it('shows both choices when the browser and the sheet both changed', () => {
+  it('shows both choices when both versions changed', () => {
+    const store = TestBed.inject(PlannerStore);
+    store.start({ name: 'Test', currency: 'INR', theme: 'light' }, false);
     const sheets = TestBed.inject(GoogleSheetsSyncService);
     sheets.status.set('choose');
-    sheets.choice.set({ remote: TestBed.inject(PlannerStore).data()!, remoteRecords: 4, localRecords: 7 });
+    sheets.choice.set({ remote: store.data()!, remoteRecords: 4, localRecords: 7 });
     const fixture = TestBed.createComponent(SheetsSettingsComponent);
     fixture.detectChanges();
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Keep this browser’s planner');
-    expect(text).toContain('Use the sheet’s planner');
-    expect(text).toContain('7');
+    expect(fixture.nativeElement.textContent).toContain('Replace sheet data with my changes');
+    expect(fixture.nativeElement.textContent).toContain('Load the sheet’s version');
   });
 });
