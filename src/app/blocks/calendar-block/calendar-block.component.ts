@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { formatDate, formatTime12, monthGrid, monthKey, pad, todayIso } from '../../core/domain/dates';
-import { CALENDAR_VIEWS, CalendarView, calendarDates, shiftCalendar } from '../../core/domain/calendar-view';
+import { CALENDAR_VIEWS, CalendarView, calendarDates, plannerCalendarTone, shiftCalendar } from '../../core/domain/calendar-view';
 import { Block, PlannerRecord, fieldOf, firstField } from '../../core/domain/model';
 import { ShownGoogleItem, timeLabel } from '../../core/google/google-calendar';
 import { GoogleCalendarService } from '../../core/google/google-calendar.service';
@@ -61,7 +61,8 @@ export class CalendarBlockComponent {
   readonly dateField = computed(() => fieldOf(this.collection(), String(this.block().settings['dateFieldId'] ?? '')) ?? firstField(this.collection(), 'date'));
   readonly taskCollection = computed(() => this.block().settings['includePlannerTasks'] === true && this.block().collectionId !== 'c-tasks' ? this.store.collection('c-tasks') : undefined);
   readonly taskDateField = computed(() => fieldOf(this.taskCollection(), String(this.block().settings['taskDateFieldId'] ?? '')) ?? firstField(this.taskCollection(), 'date'));
-  readonly showGoogle = computed(() => this.block().settings['hideGoogle'] !== true);
+  readonly showMicrosoft = computed(() => this.store.session() !== 'guest');
+  readonly showGoogle = computed(() => this.showMicrosoft() && this.block().settings['hideGoogle'] !== true);
   readonly dates = computed(() => calendarDates(this.anchor(), this.view(), this.dayCount()));
   private readonly monthForDate = computed(() => {
     const month = this.month();
@@ -84,7 +85,7 @@ export class CalendarBlockComponent {
         if (!day) continue;
         append(day, {
           key: `p:${collection.id}:${record.id}`, title: recordTitle(record, collection),
-          tone: `var(--color-${collection.tone})`, done: !!done && record.values[done.id] === true, record,
+          tone: plannerCalendarTone(collection), done: !!done && record.values[done.id] === true, record,
           time: time ? String(record.values[time.id] ?? '') : '', source: collection.name,
           kind: collection.id === 'c-tasks' ? 'task' : 'event',
         });
@@ -100,14 +101,16 @@ export class CalendarBlockComponent {
         }
       });
     }
-    const months = this.monthForDate();
-    const outlook = new Map([...new Set(months.values())].map((month) => [month, this.microsoft.byDay(month)]));
-    months.forEach((month, day) => {
-      for (const item of outlook.get(month)?.get(day) ?? []) {
-        append(day, { key: `m:${item.id}`, title: item.title, tone: `var(--color-${item.tone})`,
-          done: item.done, microsoft: item, time: item.allDay || item.start !== day ? '' : item.time, source: item.source, kind: item.kind });
-      }
-    });
+    if (this.showMicrosoft()) {
+      const months = this.monthForDate();
+      const outlook = new Map([...new Set(months.values())].map((month) => [month, this.microsoft.byDay(month)]));
+      months.forEach((month, day) => {
+        for (const item of outlook.get(month)?.get(day) ?? []) {
+          append(day, { key: `m:${item.id}`, title: item.title, tone: `var(--color-${item.tone})`,
+            done: item.done, microsoft: item, time: item.allDay || item.start !== day ? '' : item.time, source: item.source, kind: item.kind });
+        }
+      });
+    }
     map.forEach((entries) => entries.sort((a, b) => a.time.localeCompare(b.time) || a.title.localeCompare(b.title)));
     return map;
   });
@@ -141,6 +144,7 @@ export class CalendarBlockComponent {
       if (ready) untracked(() => { for (const month of months) void this.google.load(month); });
     });
     effect(() => {
+      if (!this.showMicrosoft()) return;
       const months = new Set(this.monthForDate().values());
       this.microsoft.version();
       untracked(() => { for (const month of months) this.microsoft.load(month); });
