@@ -89,6 +89,13 @@ export class PlannerStore {
     this.scheduleSave();
   }
 
+  /** Uses a planner read from a file or Google Sheets when this browser has none yet. */
+  open(next: PlannerData): void {
+    this.history = [];
+    this.data.set(upgradePlanner(next));
+    this.scheduleSave();
+  }
+
   /** Swaps in a whole planner, e.g. one read from Excel. Can be undone. */
   replace(next: PlannerData, message?: string): void {
     this.commit(() => next, message, true);

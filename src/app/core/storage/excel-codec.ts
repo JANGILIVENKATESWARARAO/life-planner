@@ -179,6 +179,13 @@ export function guessType(header: string, values: unknown[]): FieldType {
   return 'text';
 }
 
+/** Sheets the planner owns in a workbook: its layout sheets plus one sheet per list. Empty when it is not a planner. */
+export function plannerSheetNames(X: XlsxLib, workbook: WorkBook): string[] {
+  if (!workbook.Sheets[META.collections]) return [];
+  const lists = objects(toGrid(X, workbook.Sheets[META.collections])).map((r) => text(r['sheet'])).filter(Boolean);
+  return [...new Set([...Object.values(META), ...lists])].filter((name) => workbook.Sheets[name]);
+}
+
 /** Writes the planner into a workbook. Sheets the app does not own are kept as they are. */
 export function encodeWorkbook(X: XlsxLib, data: PlannerData, base?: WorkBook): { workbook: WorkBook; bytes: ArrayBuffer } {
   const workbook = base ?? X.utils.book_new();
