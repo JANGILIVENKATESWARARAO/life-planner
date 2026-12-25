@@ -1,50 +1,41 @@
 import { Component, inject, signal } from '@angular/core';
-import { ExcelSyncService } from '../core/storage/excel-sync.service';
+import { GoogleCalendarService } from '../core/google/google-calendar.service';
+import { loadGoogleIdentity } from '../core/google/google-identity';
+import { GoogleSheetsSyncService } from '../core/google/google-sheets-sync.service';
 import { PlannerStore } from '../core/storage/planner-store.service';
 import { ButtonComponent } from '../ui/button/button.component';
-import { IconComponent } from '../ui/icon/icon.component';
 import { InputComponent } from '../ui/input/input.component';
-import { SelectComponent } from '../ui/select/select.component';
 
 export const CURRENCIES = [
   { value: 'INR', label: 'Indian rupee (₹)' }, { value: 'USD', label: 'US dollar ($)' },
   { value: 'EUR', label: 'Euro (€)' }, { value: 'GBP', label: 'British pound (£)' },
 ];
 
-/** The first screen: your name, your currency, and where to start. */
 @Component({
-  selector: 'app-welcome',
-  imports: [ButtonComponent, IconComponent, InputComponent, SelectComponent],
-  templateUrl: './welcome.component.html',
-  styleUrl: './welcome.component.scss',
-  host: { class: 'block' },
+  selector: 'app-welcome', imports: [ButtonComponent, InputComponent],
+  templateUrl: './welcome.component.html', styleUrl: './welcome.component.scss', host: { class: 'block' },
 })
 export class WelcomeComponent {
   private readonly store = inject(PlannerStore);
-  readonly sync = inject(ExcelSyncService);
-  readonly name = signal('');
-  readonly currency = signal('INR');
-  readonly currencies = CURRENCIES;
-  readonly notes = signal<string[]>([]);
-  readonly busy = signal(false);
+  readonly sheets = inject(GoogleSheetsSyncService);
+  readonly google = inject(GoogleCalendarService);
+  readonly choice = signal<'choose' | 'user'>('choose');
+  readonly client = signal('');
+  readonly error = signal('');
 
-  start(sample: boolean): void {
-    this.store.start({ name: this.name().trim(), currency: this.currency(), theme: 'system' }, sample);
+  chooseUser(): void {
+    this.choice.set('user');
+    void loadGoogleIdentity().catch(() => undefined);
   }
-  async startWithFile(): Promise<void> {
-    this.start(false);
-    await this.sync.linkNewFile();
+
+  async signIn(): Promise<void> {
+    this.error.set('');
+    if (this.client().trim() && !this.google.setClientId(this.client().trim())) {
+      this.error.set('Enter a valid Google OAuth client ID.');
+      return;
+    }
+    await this.sheets.openOwner();
   }
-  async open(): Promise<void> {
-    this.busy.set(true);
-    await this.sync.openFile();
-    this.busy.set(false);
-  }
-  async import(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    this.busy.set(true);
-    this.notes.set(await this.sync.importFile(file));
-    this.busy.set(false);
-  }
+
+  guest(): void { this.store.beginSession('guest'); }
 }
