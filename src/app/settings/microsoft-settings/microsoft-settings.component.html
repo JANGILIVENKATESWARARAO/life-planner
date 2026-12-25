@@ -34,7 +34,7 @@
       } @else {
         <button ui-button variant="primary" [disabled]="microsoft.connecting()" (click)="microsoft.connect(account.id)">{{ microsoft.status(account.id).state === 'connecting' ? 'Connecting…' : 'Sign in with Microsoft' }}</button>
       }
-      <button ui-button variant="ghost" [disabled]="microsoft.connecting()" (click)="microsoft.remove(account.id)">Remove</button>
+      <button ui-button variant="ghost" [disabled]="microsoft.connecting()" (click)="removeAccount(account.id, account.label)">Remove</button>
     </div>
   </section>
 }
