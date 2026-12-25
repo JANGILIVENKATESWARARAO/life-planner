@@ -6,7 +6,8 @@
 @switch (current()) {
   @case ('profile') {
     <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
-      <button ui-button class="justify-self-start" type="button" (click)="leave()">{{ store.session() === 'guest' ? 'Leave guest mode' : 'Sign out' }}</button>
+      <button ui-button class="justify-self-start" type="button" [disabled]="auth.busy()" (click)="leave()">{{ store.session() === 'guest' ? 'Leave guest mode' : 'Sign out' }}</button>
+      @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
       <ui-input label="Your name" [value]="store.profile().name" (committed)="setName($event)" />
       <ui-select label="Currency" [value]="store.profile().currency" [choices]="currencies" (valueChange)="setCurrency($event)" />
       <div class="grid gap-2">
