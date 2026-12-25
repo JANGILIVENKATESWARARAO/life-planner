@@ -31,6 +31,23 @@
 
     <div class="grid gap-2">
       <p class="flex justify-between text-sm"><span class="font-semibold">Last 7 days</span><span class="tabular-nums text-ink-muted">{{ duration(s.weekMinutes) }}</span></p>
+      @if (s.weekMinutes || s.previousWeekMinutes) {
+        <dl class="grid gap-2 rounded-md bg-surface-muted p-3 text-sm">
+          <div class="flex flex-wrap justify-between gap-x-3"><dt class="text-ink-muted">Previous 7 days</dt><dd class="font-semibold tabular-nums">{{ duration(s.previousWeekMinutes) }}</dd></div>
+          <div class="flex flex-wrap justify-between gap-x-3">
+            <dt class="text-ink-muted">Change in focus time</dt>
+            <dd class="font-semibold tabular-nums">
+              @if (s.weekMinutes > s.previousWeekMinutes) { {{ duration(s.weekMinutes - s.previousWeekMinutes) }} more }
+              @else if (s.weekMinutes < s.previousWeekMinutes) { {{ duration(s.previousWeekMinutes - s.weekMinutes) }} less }
+              @else { No change }
+            </dd>
+          </div>
+          <div class="flex flex-wrap justify-between gap-x-3"><dt class="text-ink-muted">Days with focus</dt><dd class="font-semibold tabular-nums">{{ s.activeDays }} / 7</dd></div>
+          @if (s.bestDay; as bestDay) {
+            <div class="flex flex-wrap justify-between gap-x-3"><dt class="text-ink-muted">Strongest day</dt><dd class="font-semibold tabular-nums">{{ bestDay.label }}, {{ duration(bestDay.minutes) }}</dd></div>
+          }
+        </dl>
+      }
       @if (s.weekMinutes) {
         <app-bar-chart [data]="s.week" palette="cool" unit="number" [height]="180" />
       } @else {
