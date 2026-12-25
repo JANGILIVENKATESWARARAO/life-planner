@@ -30,6 +30,20 @@ Versions: Angular 22.3, Angular CDK 22.3, TypeScript 6.0, Vitest 5.1, SheetJS 0.
 2. **In your Excel file**, a moment later, when you link one (Chrome and Edge). If Excel has the file open, the app waits and tries again. Nothing is lost.
 3. **Edits in Excel come back.** Change the file in Excel, return to the app, and it reads your changes.
 4. **Other browsers** (Firefox, Safari): use Download Excel and Import Excel in Settings.
+5. **Or in a Google Sheet** (any browser). See below.
+
+### Google Sheets as the data source
+
+Settings → Google Sheets. Paste the sheet link (yours is filled in) and press **Connect Google Sheet**.
+
+- The sheet uses the same layout as the Excel file (table below). One tab per list, plus the `_` tabs.
+- Every change is saved in this browser first. About 1.5 seconds later it is written to the sheet in one update. If any part fails, Google keeps the sheet as it was.
+- Edit rows in Google Sheets, come back to the planner tab, and your edits load.
+- If both the browser and the sheet changed, the planner asks which one to keep. Nothing is overwritten without asking.
+- First connect: an empty sheet gets this browser's planner. An empty browser gets the sheet's planner.
+- Tabs you add yourself are kept. Assistant keys and sign-in details never go to the sheet.
+- Sign-in runs in the browser (no server). Google's access lasts about an hour, then the planner asks you to sign in again. Your changes wait safely in the browser.
+- One-time setup: turn on the Google Sheets API in your Google Cloud project, and use the same OAuth client ID as Google Calendar. The steps are listed in Settings.
 
 ### Excel layout
 
