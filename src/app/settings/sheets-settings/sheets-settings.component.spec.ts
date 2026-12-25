@@ -5,11 +5,12 @@ import { PlannerStore } from '../../core/storage/planner-store.service';
 import { SheetsSettingsComponent } from './sheets-settings.component';
 
 describe('SheetsSettingsComponent', () => {
-  it('shows sync state rather than letting the user switch to another sheet', () => {
+  it('shows client setup without a spreadsheet picker', () => {
     const fixture = TestBed.createComponent(SheetsSettingsComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Google Sheets');
-    expect(fixture.nativeElement.querySelector('input')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Google OAuth client ID');
+    expect(fixture.nativeElement.textContent).not.toContain('Google Sheet link');
   });
   it('shows both choices when both versions changed', () => {
     const store = TestBed.inject(PlannerStore);

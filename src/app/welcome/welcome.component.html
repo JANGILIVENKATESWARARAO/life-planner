@@ -10,17 +10,16 @@
       </div>
       <p class="text-sm text-ink-muted">Guest entries are examples and never connect to your Google Sheet.</p>
     } @else {
-      <p class="text-lg text-ink-muted">Sign in with the Google account that can access your private sheet.</p>
-      @if (!google.settings().clientId) {
-        <ui-input label="Google OAuth client ID" [value]="client()" (valueChange)="client.set($event)" hint="Use the web client ID from the Google Cloud project with the Sheets API enabled." />
-      }
-      @if (error() || sheets.message()) {
-        <p class="text-sm text-danger" role="alert">{{ error() || sheets.message() }}</p>
-      }
-      <div class="flex flex-wrap gap-2">
-        <button ui-button type="button" variant="primary" [disabled]="sheets.status() === 'connecting' || (!google.settings().clientId && !client().trim())" (click)="signIn()">{{ sheets.status() === 'connecting' ? 'Opening planner…' : 'Sign in with Google' }}</button>
-        <button ui-button type="button" [disabled]="sheets.status() === 'connecting'" (click)="choice.set('choose')">Back</button>
-      </div>
+      <p class="text-lg text-ink-muted">Sign in to Life Planner. Connect Google Sheets separately in Settings.</p>
+      <form class="grid gap-4" (submit)="signIn($event)">
+        <ui-input label="Username" [value]="username()" (valueChange)="username.set($event)" />
+        <ui-input label="Password" type="password" [value]="password()" (valueChange)="password.set($event)" />
+        @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
+        <div class="flex flex-wrap gap-2">
+          <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || !username().trim() || !password()">{{ auth.busy() ? 'Signing in…' : 'Sign in' }}</button>
+          <button ui-button type="button" [disabled]="auth.busy()" (click)="password.set(''); choice.set('choose')">Back</button>
+        </div>
+      </form>
     }
   </section>
 </main>

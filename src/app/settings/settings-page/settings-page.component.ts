@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { TEMPLATES } from '../../core/domain/templates';
+import { PlannerAuthService } from '../../core/auth/planner-auth.service';
 import { GoogleSheetsSyncService } from '../../core/google/google-sheets-sync.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { DeleteConfirmService } from '../../shared/delete-confirm.service';
@@ -36,6 +37,7 @@ const SECTIONS: { value: Section; label: string }[] = [
 export class SettingsPageComponent {
   readonly store = inject(PlannerStore);
   private readonly deletion = inject(DeleteConfirmService);
+  readonly auth = inject(PlannerAuthService);
   readonly sheets = inject(GoogleSheetsSyncService);
   private readonly router = inject(Router);
   /** From the URL: /settings?section=sheets */
@@ -96,7 +98,7 @@ export class SettingsPageComponent {
   leave(): void {
     if (this.store.session() === 'guest') {
       this.deletion.ask('Leave guest mode?', 'Discard the guest session? Your Google Sheet is not touched.', () => void this.sheets.leaveSession(), 'Leave guest mode');
-    } else void this.sheets.leaveSession();
+    } else void this.auth.logout();
   }
   removePage(id: string, title: string): void {
     this.deletion.ask('Delete page?', `Delete "${title}" and its blocks? Its lists are kept.`, () => this.store.removePage(id));
