@@ -41,12 +41,27 @@
         }
       </section>
       <section class="grid content-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-card animate-pop [animation-delay:120ms]" aria-labelledby="ins-chart-energy">
-        <h2 id="ins-chart-energy" class="flex items-center gap-2.5 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-amber/15 text-amber"><ui-icon name="zap" [size]="17" /></span>Energy, last 14 days</h2>
+        <h2 id="ins-chart-energy" class="flex items-center gap-2.5 text-base font-semibold"><span class="grid size-8 flex-none place-items-center rounded-md bg-amber/15 text-amber"><ui-icon name="zap" [size]="17" /></span>Mood and energy, last 14 days</h2>
         @if (hasData(c.energy)) {
           <app-line-chart [data]="c.energy" palette="calm" unit="number" [currency]="currency()" [height]="220" />
         } @else {
           <p class="py-6 text-center text-ink-muted">Set your energy on Today to see it here.</p>
         }
+        <h3 class="border-t border-line pt-3 text-sm font-semibold">Daily mood</h3>
+        <ul class="grid grid-cols-7 gap-1" aria-label="Daily mood for the last 14 days">
+          @for (day of c.moods; track day.date) {
+            <li class="grid min-w-0 justify-items-center gap-1 rounded-sm bg-surface-muted px-0.5 py-2 text-center" [attr.title]="day.mood || 'Not logged'">
+              <span class="sr-only">{{ day.label }}: {{ day.mood || 'Not logged' }}</span>
+              <span aria-hidden="true" class="text-xs text-ink-muted">{{ day.label }}</span>
+              @if (day.mood) {
+                <ui-icon aria-hidden="true" class="text-primary" [name]="day.icon" [size]="20" />
+              } @else {
+                <span aria-hidden="true" class="leading-5 text-ink-faint">·</span>
+              }
+              <span aria-hidden="true" class="text-2xs text-ink-muted">{{ day.mood || ' ' }}</span>
+            </li>
+          }
+        </ul>
       </section>
     </div>
   }
