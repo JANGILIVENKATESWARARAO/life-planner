@@ -62,7 +62,7 @@ export function clock(ms: number): string {
 export class FocusTimerService implements OnDestroy {
   private readonly store = inject(PlannerStore);
   private readonly doc = inject(DOCUMENT);
-  readonly state = signal<TimerState>(readSaved());
+  readonly state = signal<TimerState>(this.store.session() === 'legacy' ? readSaved() : { ...DEFAULTS });
   readonly now = signal(Date.now());
   /** The session just saved, so the timer can ask how well it went. */
   readonly lastSession = signal<SavedSession | null>(null);
@@ -86,8 +86,17 @@ export class FocusTimerService implements OnDestroy {
 
   constructor() {
     this.baseTitle = this.doc.title;
+    let session = this.store.session();
+    effect(() => {
+      const next = this.store.session();
+      if (next === session) return;
+      session = next;
+      this.reset();
+      this.state.set({ ...DEFAULTS });
+    });
     effect(() => {
       const s = this.state();
+      if (this.store.session() !== 'legacy') return;
       try { globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* private mode: the timer still works */ }
     });
     effect(() => {
