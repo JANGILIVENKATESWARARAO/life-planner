@@ -95,6 +95,9 @@ export interface FocusStats {
   todaySessions: number;
   stoppedToday: number;
   weekMinutes: number;
+  previousWeekMinutes: number;
+  activeDays: number;
+  bestDay: { label: string; minutes: number } | null;
   streak: number;
   /** Average focus rating (1 to 5) over the last 7 days, 0 when nothing was rated. */
   averageRating: number;
@@ -107,6 +110,9 @@ export function buildFocusStats(data: PlannerData, today: string): FocusStats {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const perDay = new Map(days.map((d) => [d, 0]));
   const focusDays = new Set<string>();
+  const previousStart = addDays(today, -13);
+  const previousEnd = addDays(today, -7);
+  let previousWeekMinutes = 0;
   let todayMinutes = 0; let todaySessions = 0; let stoppedToday = 0; let rated = 0; let ratingSum = 0;
   for (const r of sessions) {
     const date = text(r, 'date');
@@ -118,6 +124,8 @@ export function buildFocusStats(data: PlannerData, today: string): FocusStats {
       perDay.set(date, perDay.get(date)! + minutes);
       const rating = num(r, 'rating');
       if (rating > 0) { rated++; ratingSum += rating; }
+    } else if (date >= previousStart && date <= previousEnd) {
+      previousWeekMinutes += minutes;
     }
     if (date === today) {
       todayMinutes += minutes;
@@ -127,8 +135,12 @@ export function buildFocusStats(data: PlannerData, today: string): FocusStats {
   }
   const values = days.map((d) => perDay.get(d) ?? 0);
   const weekMinutes = values.reduce((a, b) => a + b, 0);
+  const bestMinutes = Math.max(0, ...values);
+  const bestIndex = values.lastIndexOf(bestMinutes);
   return {
-    todayMinutes, todaySessions, stoppedToday, weekMinutes,
+    todayMinutes, todaySessions, stoppedToday, weekMinutes, previousWeekMinutes,
+    activeDays: values.filter((minutes) => minutes > 0).length,
+    bestDay: bestMinutes > 0 ? { label: shortDay(days[bestIndex]), minutes: bestMinutes } : null,
     streak: streak(focusDays, today),
     averageRating: rated ? Math.round((ratingSum / rated) * 10) / 10 : 0,
     week: { keys: days, labels: days.map(shortDay), series: [{ key: 'minutes', label: 'Focus minutes', values }], totals: values, grandTotal: weekMinutes, max: Math.max(0, ...values) },

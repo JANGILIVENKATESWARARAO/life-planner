@@ -16,6 +16,24 @@ describe('productivity', () => {
     expect(stats.week.series[0].values.at(-1)).toBe(25);
   });
 
+  it('compares equal seven-day windows and ignores future sessions', () => {
+    const data = starterPlanner(profile, false, today);
+    data.records = [
+      ['2026-12-11', 99], ['2026-12-12', 10], ['2026-12-18', 20],
+      ['2026-12-19', 25], ['2026-12-25', 25], ['2026-12-26', 99],
+    ].map(([date, minutes], i) => ({
+      id: `session-${i}`, collectionId: 'c-focus', created: String(date),
+      values: { date, minutes, result: 'Completed' },
+    }));
+    expect(buildFocusStats(data, today)).toMatchObject({
+      weekMinutes: 50, previousWeekMinutes: 30, activeDays: 2,
+      bestDay: { label: 'Fri', minutes: 25 },
+    });
+    expect(buildFocusStats({ ...data, records: [] }, today)).toMatchObject({
+      weekMinutes: 0, previousWeekMinutes: 0, activeDays: 0, bestDay: null,
+    });
+  });
+
   it('counts Kaizen days, streak and the 1% compound', () => {
     const k = buildKaizen(starterPlanner(profile, true, today), today);
     expect(k.today).toHaveLength(1);
