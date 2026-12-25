@@ -3,6 +3,7 @@ import { addDays, formatDate, todayIso } from '../../core/domain/dates';
 import { richTextToPlain } from '../../core/domain/fields';
 import { Block, CellValue, PlannerRecord, firstField } from '../../core/domain/model';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -43,6 +44,7 @@ export function streak(dates: ReadonlySet<string>, today: string): number {
 })
 export class DiaryBlockComponent implements OnDestroy {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   readonly block = input.required<Block>();
   readonly today = signal(todayIso());
 
@@ -132,9 +134,11 @@ export class DiaryBlockComponent implements OnDestroy {
   remove(): void {
     const entry = this.current();
     if (!entry) return;
-    this.pending = undefined;
-    clearTimeout(this.timer);
-    this.store.removeRecord(entry.record.id);
+    this.deletion.ask('Delete diary entry?', 'Delete this day’s diary entry?', () => {
+      this.pending = undefined;
+      clearTimeout(this.timer);
+      this.store.removeRecord(entry.record.id);
+    });
   }
 
   /** Updates the day's entry, or creates it when there is something worth keeping. */
