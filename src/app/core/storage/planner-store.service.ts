@@ -184,7 +184,7 @@ export class PlannerStore {
     const def = BLOCK_DEFS[type];
     const collection = this.collection(collectionId);
     const block: Block = {
-      id: createId('b'), pageId, type, title: collection && def.needsCollection ? collection.name : def.label,
+      id: createId('b'), pageId, type, title: type === 'insights' ? '' : collection && def.needsCollection ? collection.name : def.label,
       collectionId: def.needsCollection ? collectionId : '', w: def.defaultWidth, h: 'auto', order: -1, settings: def.defaults(collection),
     };
     this.commit((d) => ({ ...d, blocks: renumber([...d.blocks, block], pageId) }));
