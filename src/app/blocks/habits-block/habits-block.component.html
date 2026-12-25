@@ -4,6 +4,22 @@
     <span class="min-w-[110px] text-center text-sm text-ink-muted">{{ weekLabel() }}</span>
     <button type="button" class="grid size-7 place-items-center rounded-full text-ink-muted hover:bg-surface-muted" aria-label="Next week" (click)="shift(1)"><ui-icon name="right" [size]="16" /></button>
   </div>
+  @if (canManage()) {
+    <form class="mb-3 flex flex-wrap items-end gap-2" (submit)="$event.preventDefault(); addHabit()">
+      <ui-input class="min-w-0 flex-1" label="New habit" placeholder="e.g. Read 20 pages" [value]="habitName()" (valueChange)="habitName.set($event); habitMessage.set('')" />
+      <button ui-button type="submit" [disabled]="!habitName().trim()"><ui-icon name="plus" [size]="16" /> Add habit</button>
+    </form>
+    @if (habitMessage()) {
+      <p class="mb-2 text-sm text-ink-muted" role="status">{{ habitMessage() }}</p>
+    }
+    @if (removing()) {
+      <div class="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface-muted p-2.5" role="group" aria-label="Confirm habit removal">
+        <p class="flex-1 text-sm">Remove {{ removing() }} from the tracker? Past check-ins will be kept.</p>
+        <button ui-button type="button" size="sm" variant="ghost" (click)="removing.set('')">Cancel</button>
+        <button ui-button type="button" size="sm" variant="danger" (click)="removeHabit()">Remove habit</button>
+      </div>
+    }
+  }
   @if (rows().length) {
     <div class="overflow-x-auto overscroll-x-contain pb-1" role="region" aria-label="Scrollable habit grid" tabindex="0">
     <div class="grid min-w-[23rem] gap-1.5" role="table" [attr.aria-label]="block().title">
@@ -16,7 +32,12 @@
       </div>
       @for (row of rows(); track row.name) {
         <div class="grid grid-cols-[minmax(96px,1.6fr)_repeat(7,minmax(26px,1fr))_40px] items-center gap-1.5" role="row">
-          <span role="rowheader" class="text-base wrap-anywhere">{{ row.name }}</span>
+          <div role="rowheader" class="flex min-w-0 items-center gap-1 text-base">
+            <span class="min-w-0 flex-1 wrap-anywhere">{{ row.name }}</span>
+            @if (canManage()) {
+              <button ui-button type="button" size="icon" variant="ghost" [attr.aria-label]="'Remove habit: ' + row.name" (click)="removing.set(row.name)"><ui-icon name="trash" [size]="14" /></button>
+            }
+          </div>
           @for (cell of row.cells; track cell.date) {
             <span role="cell">
               <button type="button" class="block aspect-square max-h-[34px] w-full rounded-[9px] bg-surface-muted p-0 transition-[background-color,scale] duration-200 ease-spring hover:enabled:bg-[color-mix(in_oklab,var(--tone)_25%,var(--color-surface-muted))] active:enabled:scale-88 disabled:cursor-default disabled:opacity-40 aria-pressed:bg-(--tone) data-today:inset-ring-[1.5px] data-today:inset-ring-(--tone)/60" [attr.data-today]="cell.today || null" [disabled]="cell.future" [attr.aria-pressed]="cell.done" [attr.aria-label]="row.name + ', ' + cell.name" (click)="toggle(row.name, cell.date)"></button>
@@ -28,7 +49,7 @@
     </div>
     </div>
   } @else {
-    <ui-empty-state [message]="'Add habits as choices of the ' + field.name + ' field in Settings.'" />
+    <ui-empty-state [message]="canManage() ? 'No habits yet. Add one above.' : 'Add habits as choices of the ' + field.name + ' field in Settings.'" />
   }
 } @else {
   <ui-empty-state message="This grid needs a list with a choice field and a date field." />
