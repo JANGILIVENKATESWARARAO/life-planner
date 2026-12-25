@@ -26,6 +26,7 @@ describe('InsightsBlockComponent', () => {
     mask.active.set(true);
     mask.revealed.set(false);
     const fixture = TestBed.createComponent(InsightsBlockComponent);
+    fixture.componentRef.setInput('block', store.blocks('p-insights').find((block) => block.settings['card'] === 'expenses')!);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toMatch(/₹\s?\d/);
     mask.revealed.set(true);

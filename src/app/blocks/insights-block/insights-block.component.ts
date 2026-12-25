@@ -1,7 +1,9 @@
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
-import { todayIso } from '../../core/domain/dates';
-import { INSIGHT_PERIODS, InsightItem, InsightPeriod, buildInsightCharts, buildInsights, hasChartData } from '../../core/domain/insights';
+import { INSIGHT_PERIODS, InsightItem, hasChartData } from '../../core/domain/insights';
+import { insightCard } from '../../core/domain/insight-cards';
+import { Block } from '../../core/domain/model';
+import { InsightsState } from './insights-state.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../../shared/money-mask.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
@@ -35,23 +37,27 @@ export class InsightsBlockComponent {
   /** Money charts follow the page eye: hidden amounts draw as ••••. */
   readonly moneyUnit = computed(() => (this.mask.active() && !this.mask.revealed() ? 'hidden' : 'money'));
   readonly hasData = hasChartData;
+  private readonly state = inject(InsightsState);
+  readonly block = input<Block>();
+  readonly card = computed(() => insightCard(this.block()?.settings['card']).value);
+  readonly title = computed(() => this.block()?.title || insightCard(this.card()).label);
+  readonly headingId = computed(() => `insight-${this.block()?.id ?? 'preview'}`);
   readonly periods = INSIGHT_PERIODS;
-  readonly period = signal<InsightPeriod>('month');
-  readonly today = todayIso();
-
-  readonly insights = computed(() => {
-    const data = this.store.data();
-    return data ? buildInsights(data, this.today, this.period(), this.store.currency()) : null;
-  });
-  readonly charts = computed(() => {
-    const data = this.store.data();
-    return data ? buildInsightCharts(data, this.today, this.period()) : null;
-  });
+  readonly period = this.state.period;
+  readonly insights = this.state.insights;
+  readonly charts = this.state.charts;
   readonly periodLabel = computed(() => (this.period() === 'day' ? 'today' : this.period() === 'week' ? 'this week' : 'this month'));
 
-  jump(event: MouseEvent, id: string): void {
+  jumpHref(card: string): string | null {
+    const page = this.block()?.pageId;
+    const target = page && this.store.blocks(page).find((block) => block.type === 'insights' && block.settings['card'] === card);
+    return target ? `#insight-${target.id}` : null;
+  }
+  jump(event: MouseEvent, card: string): void {
+    const href = this.jumpHref(card);
+    if (!href) return;
     event.preventDefault();
-    const heading = this.host.nativeElement.querySelector<HTMLElement>(`#${id}`);
+    const heading = this.host.nativeElement.ownerDocument.getElementById(href.slice(1));
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
   }
