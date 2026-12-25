@@ -1,6 +1,7 @@
 import { CHART_TYPE_LABELS, CHART_TYPES, ChartType, TIME_BUCKET_LABELS, TIME_BUCKETS, fieldKey, groupableFields } from './chart-adapter';
 import { MEASURE_LABEL, MEASURES, SORT_LABEL, SORTS } from './chart-engine';
 import { DATE_RANGE_LABELS, DATE_RANGES } from './dates';
+import { INSIGHT_CARDS } from './insight-cards';
 import { BlockType, CellValue, Collection, FieldType, firstField } from './model';
 
 /* ----------------------------------------------------------------------------
@@ -147,8 +148,10 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     defaults: () => ({ text: 'Write anything here.', size: 'body' }),
   },
   insights: {
-    type: 'insights', label: 'Insights', description: 'Top expenses, overdue tasks, bills, the week ahead and your diary streak.',
-    icon: 'sparkle', needsCollection: false, defaultWidth: 12, settings: [], defaults: () => ({}),
+    type: 'insights', label: 'Insights card', description: 'Choose one card for spending, tasks, check-ins, or your diary streak.',
+    icon: 'sparkle', needsCollection: false, defaultWidth: 6,
+    settings: [{ key: 'card', label: 'Card', kind: 'select', choices: [...INSIGHT_CARDS] }],
+    defaults: () => ({ card: 'overview' }),
   },
   notebook: {
     type: 'notebook', label: 'Notebook', description: 'Notes with headings, lists, checklists and links.',
@@ -173,7 +176,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   },
 };
 
-export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today', 'embed'];
+export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today', 'embed', 'insights'];
 
 /** Choices for a "group" setting: time buckets plus groupable fields. */
 export function groupChoices(collection: Collection | undefined, includeTime: boolean, emptyLabel?: string): Choice[] {

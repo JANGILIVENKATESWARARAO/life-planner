@@ -2,6 +2,7 @@ import { addDays, addMonths, monthKey, pad, startOfWeek } from './dates';
 import { fieldKey } from './chart-adapter';
 import { BLOCK_DEFS } from './blocks';
 import { DAILY_MOODS } from './check-in';
+import { INSIGHT_CARDS, splitLegacyInsights } from './insight-cards';
 import { unifyStarterCalendar } from './calendar-view';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, createId,
@@ -131,7 +132,7 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
 const notebookBlocks = (notes: Collection) => blocksFor(NOTEBOOK_PAGE.id, [{ type: 'notebook', title: '', collection: notes, w: 12 }]);
 const assistantBlocks = () => blocksFor(ASSISTANT_PAGE.id, [{ type: 'assistant', title: '', w: 12 }]);
 const diaryBlocks = (diary: Collection) => blocksFor(DIARY_PAGE.id, [{ type: 'diary', title: '', collection: diary, w: 12 }]);
-const insightsBlocks = () => blocksFor(INSIGHTS_PAGE.id, [{ type: 'insights', title: '', w: 12 }]);
+const insightsBlocks = () => blocksFor(INSIGHTS_PAGE.id, INSIGHT_CARDS.map((card) => ({ type: 'insights', title: '', w: card.width, settings: { card: card.value } })));
 const hydraBlocks = () => blocksFor(HYDRA_PAGE.id, [{ type: 'embed', title: '', w: 12, settings: { url: HYDRA_URL } }]);
 
 /**
@@ -172,6 +173,7 @@ export function upgradePlanner(data: PlannerData): PlannerData {
   const upgraded = renameYearNote(ensureCorePages(unifyStarterCalendar(data)));
   return {
     ...upgraded,
+    blocks: splitLegacyInsights(upgraded.blocks),
     pages: upgraded.pages.map((page) => page.id === 'p-hydra' && page.title === 'Hydra' ? { ...page, title: 'Hydraa' } : page),
     collections: upgraded.collections.map((list) => list.id === 'c-daily' ? {
       ...list,
