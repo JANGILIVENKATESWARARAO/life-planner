@@ -14,7 +14,7 @@ describe('SideNavComponent', () => {
     const fixture = TestBed.createComponent(SideNavComponent);
     fixture.detectChanges();
     const labels = [...fixture.nativeElement.querySelectorAll('ul a > span')].map((e: Element) => e.textContent?.trim());
-    expect(labels).toEqual(['Today', 'Insights', 'Calendar', 'Vision Board', 'Notebook', 'Assistant', 'Diary', 'Hydraa', 'Money', 'Fitness']);
+    expect(labels).toEqual(['Today', 'Insights', 'Productivity', 'Calendar', 'Vision Board', 'Notebook', 'Assistant', 'Diary', 'Hydraa', 'Money', 'Fitness']);
     let asked = 0;
     fixture.componentInstance.newPage.subscribe(() => asked++);
     (fixture.nativeElement.querySelector('ul + button') as HTMLButtonElement).click();
