@@ -153,6 +153,19 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     settings: [{ key: 'card', label: 'Card', kind: 'select', choices: [...INSIGHT_CARDS] }],
     defaults: () => ({ card: 'overview' }),
   },
+  focus: {
+    type: 'focus', label: 'Focus timer', description: 'Pomodoro, 52 / 17, deep work, Kaizen or your own timer. Every session is saved.',
+    icon: 'timer', needsCollection: false, defaultWidth: 6, settings: [], defaults: () => ({}),
+  },
+  focusStats: {
+    type: 'focusStats', label: 'Focus stats', description: 'Focus minutes today and this week, your streak and how well you focused.',
+    icon: 'chart', needsCollection: false, defaultWidth: 6,
+    settings: [{ key: 'goal', label: 'Daily focus goal (minutes)', kind: 'number' }], defaults: () => ({ goal: 120 }),
+  },
+  kaizen: {
+    type: 'kaizen', label: 'Kaizen', description: 'One small improvement a day. Tick it off and note what you learned.',
+    icon: 'target', needsCollection: false, defaultWidth: 6, settings: [], defaults: () => ({}),
+  },
   notebook: {
     type: 'notebook', label: 'Notebook', description: 'Notes with headings, lists, checklists and links.',
     icon: 'notebook', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
@@ -176,7 +189,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   },
 };
 
-export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today', 'embed', 'insights'];
+export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today', 'embed', 'insights', 'focus', 'focusStats', 'kaizen'];
 
 /** Choices for a "group" setting: time buckets plus groupable fields. */
 export function groupChoices(collection: Collection | undefined, includeTime: boolean, emptyLabel?: string): Choice[] {

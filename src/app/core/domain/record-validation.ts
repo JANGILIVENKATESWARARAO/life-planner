@@ -1,7 +1,7 @@
 import { richTextToPlain } from './fields';
 import { CellValue, Collection, firstField } from './model';
 
-const NAMED_LISTS = new Set(['c-events', 'c-tasks', 'c-schedule']);
+const NAMED_LISTS: Record<string, string> = { 'c-events': 'event', 'c-tasks': 'task', 'c-schedule': 'schedule item', 'c-kaizen': 'improvement' };
 
 function hasWords(value: CellValue | undefined): boolean {
   return typeof value === 'string' && value.replace(/[\u200B\u200C\u200D\uFEFF]/g, '').trim() !== '';
@@ -10,8 +10,9 @@ function hasWords(value: CellValue | undefined): boolean {
 /** Dates and default values do not turn a blank new entry into a real one. */
 export function newRecordError(collection: Collection, values: Record<string, CellValue>): string {
   const title = firstField(collection, 'text');
-  if (NAMED_LISTS.has(collection.id) && title) {
-    return hasWords(values[title.id]) ? '' : `Enter a name for this ${collection.id === 'c-events' ? 'event' : collection.id === 'c-tasks' ? 'task' : 'schedule item'}.`;
+  const named = NAMED_LISTS[collection.id];
+  if (named && title) {
+    return hasWords(values[title.id]) ? '' : `Enter a name for this ${named}.`;
   }
   const body = firstField(collection, 'richtext');
   if (body && collection.id !== 'c-diary') {

@@ -3,6 +3,7 @@ import { fieldKey } from './chart-adapter';
 import { BLOCK_DEFS } from './blocks';
 import { DAILY_MOODS } from './check-in';
 import { INSIGHT_CARDS, splitLegacyInsights } from './insight-cards';
+import { FOCUS_RESULTS, KAIZEN_AREAS, KAIZEN_STATUS, TECHNIQUES } from './productivity';
 import { unifyStarterCalendar } from './calendar-view';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, createId,
@@ -60,6 +61,8 @@ export function coreCollections(): Collection[] {
     ]),
     notesCollection(),
     diaryCollection(),
+    focusCollection(),
+    kaizenCollection(),
   ];
 }
 
@@ -67,6 +70,22 @@ export function coreCollections(): Collection[] {
 export function notesCollection(): Collection {
   return col('c-notes', 'Notebook', 'notebook', 'sand', ['idea', 'jot', 'notebook'], [
     f('title', 'Title', 'text'), f('content', 'Note', 'richtext'), f('updated', 'Updated', 'date'), f('pinned', 'Pinned', 'checkbox'),
+  ]);
+}
+
+/** Focus sessions, saved by the focus timer. One row per session. */
+export function focusCollection(): Collection {
+  return col('c-focus', 'Focus sessions', 'timer', 'blue', [], [
+    f('date', 'Date', 'date'), f('time', 'Start', 'time'), f('task', 'Focus on', 'text'), f('minutes', 'Minutes', 'number'),
+    f('technique', 'Technique', 'select', TECHNIQUES.map((t) => t.label)), f('result', 'Result', 'select', [...FOCUS_RESULTS]), f('rating', 'Focus', 'rating'),
+  ]);
+}
+
+/** Kaizen: one small improvement a day. */
+export function kaizenCollection(): Collection {
+  return col('c-kaizen', 'Kaizen', 'target', 'plum', ['kaizen', 'improve'], [
+    f('date', 'Date', 'date'), f('improvement', 'Improvement', 'text'), f('area', 'Area', 'select', [...KAIZEN_AREAS]),
+    f('status', 'Status', 'select', [...KAIZEN_STATUS]), f('learned', 'What I learned', 'text'),
   ]);
 }
 
@@ -85,13 +104,15 @@ const NOTEBOOK_PAGE: Page = { id: 'p-notebook', title: 'Notebook', icon: 'notebo
 const ASSISTANT_PAGE: Page = { id: 'p-assistant', title: 'Assistant', icon: 'bot', locked: true, hidden: false, order: 4 };
 const DIARY_PAGE: Page = { id: 'p-diary', title: 'Diary', icon: 'book', locked: true, hidden: false, order: 5 };
 const HYDRA_PAGE: Page = { id: 'p-hydra', title: 'Hydraa', icon: 'drop', locked: true, hidden: false, order: 6 };
+const PRODUCTIVITY_PAGE: Page = { id: 'p-productivity', title: 'Productivity', icon: 'timer', locked: true, hidden: false, order: 2 };
 const INSIGHTS_PAGE: Page = { id: 'p-insights', title: 'Insights', icon: 'sparkle', locked: true, hidden: false, order: 1 };
 
 function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
-  const [tasks, schedule, events, habits, daily, goals, notes, diary] = c;
+  const [tasks, schedule, events, habits, daily, goals, notes, diary, focus, kaizen] = c;
   const pages: Page[] = [
     { id: 'p-today', title: 'Today', icon: 'sun', locked: true, hidden: false, order: 0 },
     INSIGHTS_PAGE,
+    PRODUCTIVITY_PAGE,
     { id: 'p-calendar', title: 'Calendar', icon: 'calendar', locked: true, hidden: false, order: 1 },
     { id: 'p-vision', title: 'Vision Board', icon: 'star', locked: true, hidden: false, order: 2 },
     NOTEBOOK_PAGE,
@@ -124,6 +145,7 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
     ...diaryBlocks(diary),
     ...hydraBlocks(),
     ...insightsBlocks(),
+    ...productivityBlocks(focus, kaizen, tasks),
   ];
   // Insights sits right after Today; the rest keep their order.
   return { pages: pages.map((p, order) => ({ ...p, order })), blocks };
@@ -132,6 +154,15 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
 const notebookBlocks = (notes: Collection) => blocksFor(NOTEBOOK_PAGE.id, [{ type: 'notebook', title: '', collection: notes, w: 12 }]);
 const assistantBlocks = () => blocksFor(ASSISTANT_PAGE.id, [{ type: 'assistant', title: '', w: 12 }]);
 const diaryBlocks = (diary: Collection) => blocksFor(DIARY_PAGE.id, [{ type: 'diary', title: '', collection: diary, w: 12 }]);
+const productivityBlocks = (focus: Collection, kaizen: Collection, tasks?: Collection) => blocksFor(PRODUCTIVITY_PAGE.id, [
+  { type: 'focus', title: '', w: 6 },
+  { type: 'focusStats', title: '', w: 6, settings: { goal: 120 } },
+  { type: 'kaizen', title: '', w: 6 },
+  ...(tasks ? [{ type: 'checklist' as const, title: 'Today\'s tasks', collection: tasks, w: 6 as const, settings: { range: 'today', hideDone: false, showAdd: true, pageSize: '8' } }] : []),
+  { type: 'chart', title: 'Focus by technique', collection: focus, w: 6, settings: { chartType: 'doughnut', groupBy: 'field:technique', valueFieldId: 'minutes', measure: 'sum', range: 'last30', palette: 'cool' } },
+  { type: 'chart', title: 'Kaizen by area', collection: kaizen, w: 6, settings: { chartType: 'doughnut', groupBy: 'field:area', valueFieldId: '', range: 'thisYear', palette: 'vivid' } },
+  { type: 'table', title: 'Focus log', collection: focus, w: 12, settings: { columns: 'date,time,task,minutes,technique,result,rating', range: 'last30', pageSize: '5', totalRow: true } },
+]);
 const insightsBlocks = () => blocksFor(INSIGHTS_PAGE.id, INSIGHT_CARDS.map((card) => ({ type: 'insights', title: '', w: card.width, settings: { card: card.value } })));
 const hydraBlocks = () => blocksFor(HYDRA_PAGE.id, [{ type: 'embed', title: '', w: 12, settings: { url: HYDRA_URL } }]);
 
@@ -141,7 +172,7 @@ const hydraBlocks = () => blocksFor(HYDRA_PAGE.id, [{ type: 'embed', title: '', 
  */
 export function ensureCorePages(data: PlannerData): PlannerData {
   if (!data.pages.some((p) => p.id === 'p-today')) return data;
-  const missing = [NOTEBOOK_PAGE, ASSISTANT_PAGE, DIARY_PAGE, HYDRA_PAGE, INSIGHTS_PAGE].filter((page) => !data.pages.some((p) => p.id === page.id));
+  const missing = [NOTEBOOK_PAGE, ASSISTANT_PAGE, DIARY_PAGE, HYDRA_PAGE, INSIGHTS_PAGE, PRODUCTIVITY_PAGE].filter((page) => !data.pages.some((p) => p.id === page.id));
   if (!missing.length) return data;
   const collections = [...data.collections];
   let notes = collections.find((c) => c.id === 'c-notes');
@@ -154,17 +185,29 @@ export function ensureCorePages(data: PlannerData): PlannerData {
     diary = { ...diaryCollection(), order: collections.length };
     collections.push(diary);
   }
+  let focus = collections.find((c) => c.id === 'c-focus');
+  let kaizen = collections.find((c) => c.id === 'c-kaizen');
+  if (missing.includes(PRODUCTIVITY_PAGE)) {
+    if (!focus) { focus = { ...focusCollection(), order: collections.length }; collections.push(focus); }
+    if (!kaizen) { kaizen = { ...kaizenCollection(), order: collections.length }; collections.push(kaizen); }
+  }
   const sorted = [...data.pages].sort((a, b) => a.order - b.order);
   const lastLocked = sorted.reduce((at, p, i) => (p.locked ? i : at), -1);
-  sorted.splice(lastLocked + 1, 0, ...missing.filter((p) => p !== INSIGHTS_PAGE).map((p) => ({ ...p })));
+  sorted.splice(lastLocked + 1, 0, ...missing.filter((p) => p !== INSIGHTS_PAGE && p !== PRODUCTIVITY_PAGE).map((p) => ({ ...p })));
   // Insights goes right after Today.
   if (missing.includes(INSIGHTS_PAGE)) sorted.splice(Math.max(0, sorted.findIndex((p) => p.id === 'p-today')) + 1, 0, { ...INSIGHTS_PAGE });
+  // Productivity goes right after Insights (or Today).
+  if (missing.includes(PRODUCTIVITY_PAGE)) {
+    const after = Math.max(sorted.findIndex((p) => p.id === 'p-insights'), sorted.findIndex((p) => p.id === 'p-today'));
+    sorted.splice(after + 1, 0, { ...PRODUCTIVITY_PAGE });
+  }
   const blocks = [...data.blocks];
   if (missing.includes(NOTEBOOK_PAGE) && notes) blocks.push(...notebookBlocks(notes));
   if (missing.includes(ASSISTANT_PAGE)) blocks.push(...assistantBlocks());
   if (missing.includes(DIARY_PAGE) && diary) blocks.push(...diaryBlocks(diary));
   if (missing.includes(HYDRA_PAGE)) blocks.push(...hydraBlocks());
   if (missing.includes(INSIGHTS_PAGE)) blocks.push(...insightsBlocks());
+  if (missing.includes(PRODUCTIVITY_PAGE) && focus && kaizen) blocks.push(...productivityBlocks(focus, kaizen, collections.find((c) => c.id === 'c-tasks')));
   return { ...data, collections, pages: sorted.map((p, order) => ({ ...p, order })), blocks };
 }
 
@@ -314,7 +357,7 @@ export const TEMPLATES: Template[] = [
 ];
 
 function coreSample(c: Collection[], today: string): PlannerRecord[] {
-  const [tasks, schedule, events, habits, daily, goals, notes, diary] = c;
+  const [tasks, schedule, events, habits, daily, goals, notes, diary, focus, kaizen] = c;
   const hour = new Date().getHours();
   const blocks: [string, string][] = [['07:30', 'Wake up and stretch'], ['08:30', 'Breakfast'], ['09:30', 'Deep work'], ['12:30', 'Lunch'], ['14:00', 'Meetings'], ['18:00', 'Evening walk'], ['20:00', 'Dinner'], ['22:30', 'Lights out']];
   const week = startOfWeek(today);
@@ -364,6 +407,19 @@ function coreSample(c: Collection[], today: string): PlannerRecord[] {
     ], today),
     ...rows(diary, [
       { date: addDays(today, -1), title: 'A calm day', mood: 'Good', entry: '<p>Finished the slides early and went for a long walk. <strong>Small win:</strong> no phone after 10 pm.</p>' },
+    ], today),
+    ...rows(focus, [
+      { date: addDays(today, -4), time: '09:30', task: 'Write project plan', minutes: 25, technique: 'Pomodoro', result: 'Completed', rating: 4 },
+      { date: addDays(today, -3), time: '10:00', task: 'Study Angular signals', minutes: 52, technique: '52 / 17', result: 'Completed', rating: 5 },
+      { date: addDays(today, -2), time: '14:00', task: 'Prep Monday slides', minutes: 90, technique: 'Deep work', result: 'Completed', rating: 4 },
+      { date: addDays(today, -1), time: '09:30', task: 'Inbox zero', minutes: 10, technique: 'Kaizen', result: 'Completed', rating: 3 },
+      { date: addDays(today, -1), time: '11:00', task: 'Prep Monday slides', minutes: 14, technique: 'Pomodoro', result: 'Stopped early', rating: 2 },
+      { date: today, time: '09:30', task: 'Prep Monday slides', minutes: 25, technique: 'Pomodoro', result: 'Completed', rating: 4 },
+    ], today),
+    ...rows(kaizen, [
+      { date: addDays(today, -2), improvement: 'Put the phone in another room while working', area: 'Work', status: 'Done', learned: 'Two extra focus sessions.' },
+      { date: addDays(today, -1), improvement: 'Lay out gym clothes the night before', area: 'Health', status: 'Done', learned: '' },
+      { date: today, improvement: 'Close email for the first hour', area: 'Work', status: 'Planned', learned: '' },
     ], today),
   ];
 }

@@ -53,7 +53,7 @@ export const BLOCK_HEIGHTS = ['auto', 's', 'm', 'l'] as const;
 export type BlockHeight = (typeof BLOCK_HEIGHTS)[number];
 
 export const BLOCK_TYPES = [
-  'today', 'checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'notebook', 'assistant', 'diary', 'embed', 'insights',
+  'today', 'checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'notebook', 'assistant', 'diary', 'embed', 'insights', 'focus', 'focusStats', 'kaizen',
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
