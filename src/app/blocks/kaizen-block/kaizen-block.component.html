@@ -1,0 +1,60 @@
+@if (!hasList()) {
+  <p class="text-ink-muted">The Kaizen list was deleted. Start over or import a planner that has it.</p>
+} @else if (summary(); as k) {
+  <div class="grid gap-4">
+    <header class="flex flex-wrap items-start justify-between gap-3">
+      <div class="grid gap-0.5">
+        <h2 class="flex items-center gap-2 text-lg font-[650] tracking-[-0.015em]"><ui-icon name="target" [size]="18" /> Kaizen</h2>
+        <p class="text-sm text-ink-muted">One small improvement a day. 1% better adds up.</p>
+      </div>
+      <div class="grid justify-items-end">
+        <span class="text-2xl font-bold leading-none tabular-nums">{{ k.compound }}×</span>
+        <span class="text-xs text-ink-muted tabular-nums">{{ k.betterDays }} better {{ k.betterDays === 1 ? 'day' : 'days' }} this year</span>
+      </div>
+    </header>
+
+    <ol class="grid grid-cols-7 gap-1" aria-label="Kaizen, last 7 days">
+      @for (day of k.last7; track day.date) {
+        <li class="grid justify-items-center gap-1 text-center">
+          <span class="sr-only">{{ day.label }}: {{ day.done ? 'improved' : 'no improvement' }}</span>
+          <span aria-hidden="true" class="grid size-8 place-items-center rounded-full transition-colors duration-300" [class.bg-plum]="day.done" [class.text-on-primary]="day.done" [class.bg-surface-muted]="!day.done" [class.text-ink-faint]="!day.done" [class.ring-2]="day.date === today" [class.ring-line-strong]="day.date === today">
+            @if (day.done) { <ui-icon name="check" [size]="15" /> } @else { <span class="text-xs">·</span> }
+          </span>
+          <span aria-hidden="true" class="text-2xs text-ink-muted">{{ day.label }}</span>
+        </li>
+      }
+    </ol>
+    <p class="text-sm text-ink-muted">Streak: <strong class="font-semibold text-ink tabular-nums">{{ k.streak }}</strong> {{ k.streak === 1 ? 'day' : 'days' }} in a row</p>
+
+    @if (k.today.length) {
+      <ul class="grid gap-2" aria-label="Today's improvements">
+        @for (item of k.today; track item.id) {
+          <li class="grid gap-2 rounded-md border border-line p-3 animate-rise">
+            <div class="flex items-start gap-2.5">
+              <button type="button" class="mt-0.5 grid size-6 flex-none place-items-center rounded-full border-[1.5px] border-line-strong text-on-primary transition-[background-color,border-color,scale] duration-200 active:scale-90 aria-pressed:border-plum aria-pressed:bg-plum" [attr.aria-pressed]="done(item)" [attr.aria-label]="(done(item) ? 'Mark as not done: ' : 'Mark as done: ') + label(item, 'improvement')" (click)="toggle(item)">
+                @if (done(item)) { <ui-icon name="check" [size]="14" /> }
+              </button>
+              <div class="grid min-w-0 flex-1 gap-0.5">
+                <span class="wrap-anywhere" [class.text-ink-muted]="done(item)">{{ label(item, 'improvement') }}</span>
+                <span class="text-xs text-ink-faint">{{ label(item, 'area') }}</span>
+              </div>
+              <button ui-button type="button" size="icon" variant="ghost" [attr.aria-label]="'Delete improvement: ' + label(item, 'improvement')" (click)="remove(item)"><ui-icon name="trash" [size]="15" /></button>
+            </div>
+            @if (done(item)) {
+              <ui-input label="What did you learn?" placeholder="One line is enough" [value]="label(item, 'learned')" (committed)="learned(item, $event)" />
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <form class="grid gap-2" (submit)="$event.preventDefault(); add()">
+      <ui-input [label]="k.today.length ? 'Add another small improvement' : 'One small improvement for today'" [placeholder]="prompt" [value]="text()" (valueChange)="text.set($event); error.set('')" />
+      <div class="flex flex-wrap items-end gap-2">
+        <ui-select class="min-w-0 flex-1" label="Area" [value]="area()" [choices]="areas" (valueChange)="area.set($event)" />
+        <button ui-button type="submit" [disabled]="!text().trim()"><ui-icon name="plus" [size]="16" /> Add</button>
+      </div>
+      @if (error()) { <p class="text-sm text-danger" role="alert">{{ error() }}</p> }
+    </form>
+  </div>
+}
