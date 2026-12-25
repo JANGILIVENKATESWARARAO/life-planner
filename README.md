@@ -119,6 +119,13 @@ See `docs/ADD-A-BLOCK-TYPE.md` to add a new block type, and `docs/V1-TO-V2.md` f
 - **Side menu**: collapse it to icons with the arrow button. It is remembered in this browser.
 - **Page icons**: pick an icon when you create a page, or change it in Edit page or Settings, Pages.
 
+## Productivity
+
+- **Focus timer**: Pomodoro (25/5, a 15 minute break after 4 rounds), 52 / 17, Deep work (90/20), Kaizen (starts at 10 minutes and grows 1 minute after each finished session, up to 50) or your own lengths. It keeps running when you switch tabs or reload. Pick one of today's tasks to focus on, rate how focused you were, and mark the task done.
+- **Focus stats**: minutes today against a daily goal, sessions, streak, focus quality and the last 7 days.
+- **Kaizen**: one small improvement a day, ticked off with what you learned. Shows your streak and 1.01 to the power of your better days.
+- Every session is a row in the **Focus sessions** sheet and every improvement a row in the **Kaizen** sheet of your Excel file.
+
 ## Every year, Diary and Hydraa
 
 - **Every year**: the planner is not tied to 2027. Dates, charts and ranges follow today's date, and the name shows the current year. Keep using the same Excel file year after year.
