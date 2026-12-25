@@ -39,7 +39,7 @@
   }
   @case ('pages') {
     <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
-      <p class="text-base text-ink-muted">Drag the six dots to reorder pages, or focus them and use the up and down arrow keys. Rename or hide pages, and tap an icon to change it. Today, Insights, Calendar, Vision Board, Notebook, Assistant, Diary and Hydraa are always kept.</p>
+      <p class="text-base text-ink-muted">Drag the six dots to reorder pages, or focus them and use the up and down arrow keys. Rename or hide pages, and tap an icon to change it. Today, Insights, Productivity, Calendar, Vision Board, Notebook, Assistant, Diary and Hydraa are always kept.</p>
       <p class="sr-only" aria-live="polite">{{ reorderAnnouncement() }}</p>
       <ol class="grid gap-1.5" cdkDropList (cdkDropListDropped)="dropPage($event)">
         @for (page of store.pages(); track page.id) {
