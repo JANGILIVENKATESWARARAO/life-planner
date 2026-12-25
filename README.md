@@ -65,6 +65,8 @@ Every component has its own `.ts`, `.html`, `.scss` and `.spec.ts`. Inter is the
 
 The Calendar tab puts dated planner events and tasks in one calendar, alongside connected Google items. Use the Calendar view menu to switch between Day, Work week (Monday to Friday), Week (Monday to Sunday), and Month. Day can show one to seven days. The hourly views show timed items in their starting hour and put due-date-only and all-day items in the No time row. The original Events and Tasks by day blocks merge when the old default layout opens; their Excel sheets and records stay separate.
 
+Planner events use blue and planner tasks use amber in all calendar views. These colours come from `--color-planner-event` and `--color-planner-task` in the theme, independently of list colours. Google items keep the colours selected in Google Calendar settings.
+
 ## Microsoft 365 calendars (read-only)
 
 In **Settings → Microsoft Calendar**, add a separate connection for each work account. Each connection displays that account's default Outlook calendar in the planner. Microsoft To Do tasks and non-default calendars are not included.
@@ -117,8 +119,8 @@ See `docs/ADD-A-BLOCK-TYPE.md` to add a new block type, and `docs/V1-TO-V2.md` f
 - **Side menu**: collapse it to icons with the arrow button. It is remembered in this browser.
 - **Page icons**: pick an icon when you create a page, or change it in Edit page or Settings, Pages.
 
-## Every year, Diary and Hydra
+## Every year, Diary and Hydraa
 
 - **Every year**: the planner is not tied to 2027. Dates, charts and ranges follow today's date, and the name shows the current year. Keep using the same Excel file year after year.
 - **Diary**: one page per day with a mood and rich text. "On this day" shows what you wrote on the same date in earlier years. A day is only saved once you write something.
-- **Hydra**: shows https://jangilihydraa.netlify.app/ inside the planner. Change the address in the block settings, or add a "Web page" block to any page.
+- **Hydraa**: shares the Today water counter and shows https://jangilihydraa.netlify.app/ inside the planner. Change the address in the block settings, or add a "Web page" block to any page.
