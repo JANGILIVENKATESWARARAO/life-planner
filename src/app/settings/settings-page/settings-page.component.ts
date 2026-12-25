@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { TEMPLATES } from '../../core/domain/templates';
 import { ExcelSyncService } from '../../core/storage/excel-sync.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
@@ -26,7 +27,7 @@ const SECTIONS: { value: Section; label: string }[] = [
 /** Settings only. Page design happens on the page itself. */
 @Component({
   selector: 'app-settings-page',
-  imports: [AssistantSettingsComponent, ButtonComponent, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent, ToggleComponent],
+  imports: [AssistantSettingsComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent, ToggleComponent],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
   host: { class: 'block' },
@@ -49,6 +50,24 @@ export class SettingsPageComponent {
   readonly notes = signal<string[]>([]);
   /** Page whose name and icon are being changed, or 'new' for a new page. */
   readonly iconFor = signal('');
+  readonly reorderAnnouncement = signal('');
+
+  dropPage(event: CdkDragDrop<unknown>): void {
+    const page = this.store.pages()[event.previousIndex];
+    if (!page || event.previousIndex === event.currentIndex) return;
+    this.store.movePageTo(page.id, event.currentIndex);
+    this.announcePage(page.id);
+  }
+  movePageByKey(event: KeyboardEvent, id: string, step: -1 | 1): void {
+    event.preventDefault();
+    this.store.movePage(id, step);
+    this.announcePage(id);
+  }
+  private announcePage(id: string): void {
+    const pages = this.store.pages();
+    const index = pages.findIndex((p) => p.id === id);
+    if (index >= 0) this.reorderAnnouncement.set(`${pages[index].title}, position ${index + 1} of ${pages.length}.`);
+  }
 
   show(section: string): void {
     this.picked.set(section as Section);

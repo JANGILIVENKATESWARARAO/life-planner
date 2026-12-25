@@ -39,14 +39,14 @@
   }
   @case ('pages') {
     <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
-      <p class="text-base text-ink-muted">Rename, reorder or hide pages, and tap an icon to change it. Today, Insights, Calendar, Vision Board, Notebook, Assistant, Diary and Hydra are always kept.</p>
-      <ol class="grid gap-1.5">
-        @for (page of store.pages(); track page.id; let first = $first; let last = $last) {
-          <li class="grid grid-cols-[auto_minmax(0,1fr)_repeat(4,auto)] items-center gap-x-2 gap-y-1 max-[480px]:grid-cols-4 rounded-md bg-surface-muted px-2 py-1.5 text-ink-muted" [class.opacity-60]="page.hidden">
+      <p class="text-base text-ink-muted">Drag the six dots to reorder pages, or focus them and use the up and down arrow keys. Rename or hide pages, and tap an icon to change it. Today, Insights, Calendar, Vision Board, Notebook, Assistant, Diary and Hydra are always kept.</p>
+      <p class="sr-only" aria-live="polite">{{ reorderAnnouncement() }}</p>
+      <ol class="grid gap-1.5" cdkDropList (cdkDropListDropped)="dropPage($event)">
+        @for (page of store.pages(); track page.id) {
+          <li class="grid grid-cols-[auto_auto_minmax(0,1fr)_repeat(2,auto)] items-center gap-x-2 gap-y-1 rounded-md bg-surface-muted px-2 py-1.5 text-ink-muted [&.cdk-drag-placeholder]:opacity-30 [&.cdk-drag-preview]:shadow-lift" [class.opacity-60]="page.hidden" cdkDrag>
+            <button ui-button type="button" size="icon" variant="ghost" class="touch-none cursor-grab active:cursor-grabbing" cdkDragHandle [attr.aria-label]="'Reorder ' + page.title + '. Use up and down arrow keys.'" (keydown.arrowup)="movePageByKey($event, page.id, -1)" (keydown.arrowdown)="movePageByKey($event, page.id, 1)"><ui-icon name="grip" [size]="18" /></button>
             <button ui-button size="icon" [attr.aria-label]="'Change icon of ' + page.title" [attr.title]="'Change icon'" (click)="iconFor.set(page.id)"><ui-icon [name]="page.icon" [size]="18" /></button>
-            <ui-input class="max-[480px]:col-span-3" label="Page name" [hideLabel]="true" [value]="page.title" (committed)="renamePage(page.id, $event)" />
-            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + page.title + ' up'" [disabled]="first" (click)="store.movePage(page.id, -1)"><ui-icon name="up" [size]="16" /></button>
-            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + page.title + ' down'" [disabled]="last" (click)="store.movePage(page.id, 1)"><ui-icon name="down" [size]="16" /></button>
+            <ui-input class="min-w-0" label="Page name" [hideLabel]="true" [value]="page.title" (committed)="renamePage(page.id, $event)" />
             <button ui-button size="icon" variant="ghost" [attr.aria-label]="(page.hidden ? 'Show ' : 'Hide ') + page.title" (click)="store.updatePage(page.id, { hidden: !page.hidden })"><ui-icon [name]="page.hidden ? 'eye-off' : 'eye'" [size]="16" /></button>
             @if (!page.locked) {
               <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Delete ' + page.title" (click)="store.removePage(page.id)"><ui-icon name="trash" [size]="16" /></button>

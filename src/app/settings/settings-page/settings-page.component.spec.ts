@@ -25,6 +25,24 @@ describe('SettingsPageComponent', () => {
     const fixture = TestBed.createComponent(SettingsPageComponent);
     fixture.componentRef.setInput('section', 'pages');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('[title="Always kept"]').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('[title="Always kept"]').length).toBe(store.pages().filter((page) => page.locked).length);
+  });
+
+  it('reorders pages by drag and by keyboard, without changing hidden or fixed state', () => {
+    const fixture = TestBed.createComponent(SettingsPageComponent);
+    fixture.componentRef.setInput('section', 'pages');
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const initial = store.pages();
+    const page = initial[0];
+    c.dropPage({ previousIndex: 0, currentIndex: 3 } as never);
+    expect(store.pages()[3].id).toBe(page.id);
+    expect(store.page(page.id)?.locked).toBe(page.locked);
+    expect(store.page(page.id)?.hidden).toBe(page.hidden);
+    c.movePageByKey(new KeyboardEvent('keydown'), page.id, -1);
+    expect(store.pages()[2].id).toBe(page.id);
+    expect(c.reorderAnnouncement()).toContain('position 3');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('[cdkDragHandle]').length).toBe(initial.length);
   });
 });
