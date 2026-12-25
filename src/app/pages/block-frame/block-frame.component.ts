@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { BLOCK_DEFS } from '../../core/domain/blocks';
+import { insightCard } from '../../core/domain/insight-cards';
 import { BLOCK_WIDTHS, Block, BlockWidth } from '../../core/domain/model';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { BlockHostComponent } from '../../blocks/block-host/block-host.component';
@@ -42,7 +43,7 @@ export class BlockFrameComponent {
   readonly liveSpan = computed(() => this.dragSpan() ?? this.block().w);
   readonly collection = computed(() => this.store.collection(this.block().collectionId));
   readonly tone = computed(() => `var(--color-${this.collection()?.tone ?? 'sage'})`);
-  readonly label = computed(() => BLOCK_DEFS[this.block().type].label);
+  readonly label = computed(() => this.block().type === 'insights' ? insightCard(this.block().settings['card']).label : BLOCK_DEFS[this.block().type].label);
   readonly minHeight = computed(() => HEIGHTS[this.block().h] ?? null);
   readonly chromeless = computed(() => this.block().type === 'today' || (this.block().type === 'note' && this.block().settings['size'] === 'large'));
   readonly widthLabel = computed(() => ({ 3: 'Quarter', 4: 'Third', 6: 'Half', 8: 'Two thirds', 12: 'Full' })[this.liveSpan()]);

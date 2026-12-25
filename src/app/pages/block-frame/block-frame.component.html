@@ -9,7 +9,7 @@
       <button type="button" class="grid size-[30px] place-items-center rounded-[8px] text-ink-muted hover:bg-danger-soft hover:text-danger" aria-label="Remove block" (click)="remove.emit()"><ui-icon name="trash" [size]="16" /></button>
     </div>
   }
-  @if (block().title && !chromeless()) {
+  @if (block().title && block().type !== 'insights' && !chromeless()) {
     <header class="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h3 class="min-w-0 wrap-anywhere text-[17px] font-[650] tracking-[-0.015em]">{{ block().title }}</h3>
       @if (collection(); as list) {
