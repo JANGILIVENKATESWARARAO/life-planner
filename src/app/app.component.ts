@@ -34,7 +34,7 @@ export class AppComponent {
   constructor() {
     inject(ThemeService);
     void this.store.load().then(() => this.sync.restore());
-    // Start loading embedded sites (like Hydra) quietly after the app opens, so their page shows at once.
+    // Start loading embedded sites (like Hydraa) quietly after the app opens, so their page shows at once.
     effect(() => {
       const data = this.store.data();
       if (!data || this.preloaded) return;
