@@ -26,12 +26,18 @@ Versions: Angular 22.3, Angular CDK 22.3, TypeScript 6.0, Vitest 5.1, SheetJS 0.
 
 ## Sign-in and storage
 
-- **User:** Choose **User → Sign in with Google** and select the Google account with access to the private planner sheet. The app opens the sheet before showing the planner. It never seeds user records from the guest demo or the old browser planner.
+- **User:** Choose **User** and enter your Life Planner username and password. After login, **Settings → Google Sheets** opens. Enter the Web application client ID and choose **Connect Google Sheets** to grant access through Google. The planner opens only after it reads the private sheet. It never seeds owner records from guest or browser data.
 - **Guest:** Choose **Continue as guest**. Sample data lives only in that tab. Guest mode does not connect to the planner sheet, connected calendars, or the Assistant. Leave guest mode from **Settings → You**.
 - **Saving:** Google Sheets is the only durable store for planner records, lists, pages, blocks and profile. Keep the tab open until it says **Saved to Google Sheets**. If edits exist in both places, choose which version to keep. Changes not yet confirmed in Sheets can be lost if you close or reload the tab.
 - **One-time setup:** Enable the Sheets API in Google Cloud. Use a web OAuth client with the deployed site and local development origins in **Authorized JavaScript origins**. If your OAuth app is in testing, add your Google account as a test user. Keep the spreadsheet private with editing access limited to trusted accounts. No application password or client secret goes in this web app.
 - **Older data:** The app no longer reads or writes the legacy Excel link or browser planner. It does not delete either. Verify your records are in the Google Sheet before relying on the new version.
 - Credentials, external calendar events, and browser integration settings are not planner records and are not written to the sheet.
+
+### Configure app login on Netlify
+
+1. Enable Netlify Identity for the site and set registration to **Invite only**. Invite the owner and have them set a fresh password through the invitation.
+2. In the Netlify site environment, set `PLANNER_OWNER_USERNAME` to the chosen login name and `PLANNER_OWNER_EMAIL` to the invited Identity email. Make them available to Functions for the deploy that serves `test`. Do not store the password in environment variables or source files; Netlify Identity handles it.
+3. Redeploy. For local owner login, use `netlify dev` with this site linked; `ng serve` by itself does not serve Netlify Functions. Guest mode does not require Identity.
 
 ### Google Sheets layout
 
