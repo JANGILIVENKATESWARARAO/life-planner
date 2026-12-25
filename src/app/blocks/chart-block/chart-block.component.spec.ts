@@ -30,6 +30,22 @@ describe('ChartBlockComponent', () => {
     mask.active.set(false);
   });
 
+  it('counts achieved goals out of all goals, even for a chart saved before the fix', () => {
+    store.start({ name: 'Test', currency: 'INR', theme: 'light' }, false);
+    const block = store.blocks('p-vision').find((item) => item.title === 'Achieved so far')!;
+    const fixture = TestBed.createComponent(ChartBlockComponent);
+    fixture.componentRef.setInput('block', { ...block, settings: { ...block.settings, goalProgress: false, target: 6 } });
+    fixture.detectChanges();
+    const chart = fixture.componentInstance;
+    expect(chart.target()).toBe(0);
+    for (let i = 0; i < 6; i++) store.addRecord('c-goals', { title: `Goal ${i}`, done: i === 0 });
+    expect(chart.total()).toBe(1);
+    expect(chart.target()).toBe(6);
+    store.addRecord('c-goals', { title: 'One more goal', done: false });
+    expect(chart.total()).toBe(1);
+    expect(chart.target()).toBe(7);
+  });
+
   it('leaves counts visible even when the source field is money', () => {
     const mask = TestBed.inject(MoneyMask);
     mask.active.set(true);

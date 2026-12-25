@@ -22,6 +22,25 @@ describe('GoogleSheetsSyncService', () => {
 
   const taskTitles = () => JSON.stringify(fake.tab('Tasks')?.cells ?? []);
 
+  it('blocks guest access and starts the owner from the sheet without uploading samples', async () => {
+    store.start({ name: 'Owner', currency: 'INR', theme: 'light' }, false);
+    store.addRecord('c-tasks', { title: 'Only in Sheets' });
+    await sheets.connect(LINK);
+    await sheets.unlink();
+    fake.calls.length = 0;
+    store.beginSession('guest');
+    expect(await sheets.connect(LINK)).toBe(false);
+    expect(await sheets.openOwner()).toBe(false);
+    await sheets.flush();
+    expect(fake.calls).toEqual([]);
+
+    store.beginSession('landing');
+    expect(await sheets.openOwner()).toBe(true);
+    expect(store.session()).toBe('owner');
+    expect(store.records('c-tasks').map((record) => record.values['title'])).toEqual(['Only in Sheets']);
+    expect(fake.calls.some((call) => call.startsWith('POST'))).toBe(false);
+  });
+
   it('writes the planner to an empty sheet and removes Sheet1', async () => {
     expect(await sheets.connect(LINK)).toBe(true);
     expect(sheets.status()).toBe('saved');

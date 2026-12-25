@@ -4,15 +4,19 @@ import { PlannerStore } from '../core/storage/planner-store.service';
 import { WelcomeComponent } from './welcome.component';
 
 describe('WelcomeComponent', () => {
-  it('starts a planner with the name and currency you typed', () => {
+  it('offers user and guest, then opens an isolated guest demo', () => {
+    const store = TestBed.inject(PlannerStore);
+    store.beginSession('landing');
     const fixture = TestBed.createComponent(WelcomeComponent);
     fixture.detectChanges();
-    fixture.componentInstance.name.set('Jangili');
-    fixture.componentInstance.currency.set('USD');
-    fixture.componentInstance.start(true);
-    const store = TestBed.inject(PlannerStore);
-    expect(store.profile().name).toBe('Jangili');
-    expect(store.currency()).toBe('USD');
-    expect(store.pages().map((p) => p.title)).toEqual(['Today', 'Insights', 'Productivity', 'Calendar', 'Vision Board', 'Notebook', 'Assistant', 'Diary', 'Hydraa', 'Money', 'Fitness']);
+    expect(fixture.nativeElement.textContent).toContain('Continue as guest');
+    expect(store.data()).toBeNull();
+    fixture.componentInstance.guest();
+    expect(store.session()).toBe('guest');
+    expect(store.profile().name).toBe('Guest');
+    expect(store.records('c-goals').length).toBeGreaterThan(0);
+    store.beginSession('landing');
+    expect(store.data()).toBeNull();
+    expect(store.canUndo()).toBe(false);
   });
 });

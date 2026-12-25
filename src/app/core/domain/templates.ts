@@ -138,7 +138,7 @@ function corePages(c: Collection[]): { pages: Page[]; blocks: Block[] } {
       { type: 'note', title: 'This year', w: 12, settings: { text: 'Small steps, every day. Pick one goal and move it forward this week.', size: 'large' } },
       { type: 'gallery', title: 'My vision', collection: goals, w: 12 },
       { type: 'chart', title: 'Goals by area', collection: goals, w: 6, settings: { chartType: 'doughnut', groupBy: 'field:area', valueFieldId: '', palette: 'vivid' } },
-      { type: 'chart', title: 'Achieved so far', collection: goals, w: 6, settings: { chartType: 'ring', valueFieldId: '', target: 6, range: 'all', palette: 'cool' } },
+      { type: 'chart', title: 'Achieved so far', collection: goals, w: 6, settings: { chartType: 'ring', goalProgress: true, valueFieldId: '', range: 'all', palette: 'cool' } },
     ]),
     ...notebookBlocks(notes),
     ...assistantBlocks(),

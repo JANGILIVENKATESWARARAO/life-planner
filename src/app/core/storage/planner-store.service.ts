@@ -25,6 +25,7 @@ export interface Toast { id: number; message: string; undo: boolean; }
 export class PlannerStore {
   readonly data = signal<PlannerData | null>(null);
   readonly loaded = signal(false);
+  readonly session = signal<'legacy' | 'landing' | 'guest' | 'owner'>('legacy');
   readonly toast = signal<Toast | null>(null);
 
   readonly profile = computed(() => this.data()?.profile ?? DEFAULT_PROFILE);
@@ -57,6 +58,18 @@ export class PlannerStore {
   private saveTimer?: ReturnType<typeof setTimeout>;
   private toastTimer?: ReturnType<typeof setTimeout>;
   private toastId = 0;
+
+  /** A session never loads or writes the old browser planner. */
+  beginSession(mode: 'landing' | 'owner' | 'guest'): void {
+    clearTimeout(this.saveTimer);
+    clearTimeout(this.toastTimer);
+    this.history = [];
+    this.toast.set(null);
+    this.data.set(null);
+    this.session.set(mode);
+    this.loaded.set(true);
+    if (mode === 'guest') this.start({ ...DEFAULT_PROFILE, name: 'Guest' }, true);
+  }
 
   collection(id: string): Collection | undefined {
     return this.collectionMap().get(id);
@@ -343,6 +356,7 @@ export class PlannerStore {
 
   private scheduleSave(): void {
     clearTimeout(this.saveTimer);
+    if (this.session() !== 'legacy') return;
     this.saveTimer = setTimeout(() => {
       void idbSet(STORAGE_KEY, this.data()).catch((error: unknown) => console.error('Could not save in this browser', error));
     }, 300);

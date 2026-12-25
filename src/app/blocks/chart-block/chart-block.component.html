@@ -1,5 +1,7 @@
 @if (!collection()) {
   <ui-empty-state message="Pick a list for this chart in its settings." />
+} @else if (achievementRing() && !target()) {
+  <ui-empty-state message="Add a goal to track your progress." />
 } @else if (type() === 'ring') {
   <app-ring-chart [value]="total()" [target]="target()" [palette]="palette()" [unit]="shownUnit()" [currency]="currency()" />
 } @else if (!rows().length) {

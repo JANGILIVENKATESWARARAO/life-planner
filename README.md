@@ -1,6 +1,6 @@
 # Life Planner (v2)
 
-Pages made of blocks. Your data in lists you shape yourself. Saved in your browser and in an Excel file you own.
+Pages made of blocks. Your data in lists you shape yourself. Your private planner opens from Google Sheets.
 
 ## Run it
 
@@ -24,47 +24,30 @@ Versions: Angular 22.3, Angular CDK 22.3, TypeScript 6.0, Vitest 5.1, SheetJS 0.
 - **Quick add.** Press Ctrl+K (⌘K on Mac) and type "spent 450 food" or "call mom tomorrow 5pm". The app shows what it understood before you press Enter.
 - **Undo.** Ctrl+Z, or the Undo button after any delete.
 
-## Where your data is saved
+## Sign-in and storage
 
-1. **In this browser first** (IndexedDB), so the app is fast and works offline.
-2. **In your Excel file**, a moment later, when you link one (Chrome and Edge). If Excel has the file open, the app waits and tries again. Nothing is lost.
-3. **Edits in Excel come back.** Change the file in Excel, return to the app, and it reads your changes.
-4. **Other browsers** (Firefox, Safari): use Download Excel and Import Excel in Settings.
-5. **Or in a Google Sheet** (any browser). See below.
+- **User:** Choose **User → Sign in with Google** and select the Google account with access to the private planner sheet. The app opens the sheet before showing the planner. It never seeds user records from the guest demo or the old browser planner.
+- **Guest:** Choose **Continue as guest**. Sample data lives only in that tab. Guest mode does not connect to the planner sheet, connected calendars, or the Assistant. Leave guest mode from **Settings → You**.
+- **Saving:** Google Sheets is the only durable store for planner records, lists, pages, blocks and profile. Keep the tab open until it says **Saved to Google Sheets**. If edits exist in both places, choose which version to keep. Changes not yet confirmed in Sheets can be lost if you close or reload the tab.
+- **One-time setup:** Enable the Sheets API in Google Cloud. Use a web OAuth client with the deployed site and local development origins in **Authorized JavaScript origins**. If your OAuth app is in testing, add your Google account as a test user. Keep the spreadsheet private with editing access limited to trusted accounts. No application password or client secret goes in this web app.
+- **Older data:** The app no longer reads or writes the legacy Excel link or browser planner. It does not delete either. Verify your records are in the Google Sheet before relying on the new version.
+- Credentials, external calendar events, and browser integration settings are not planner records and are not written to the sheet.
 
-### Google Sheets as the data source
+### Google Sheets layout
 
-Settings → Google Sheets. Paste the sheet link (yours is filled in) and press **Connect Google Sheet**.
-
-- The sheet uses the same layout as the Excel file (table below). One tab per list, plus the `_` tabs.
-- Every change is saved in this browser first. About 1.5 seconds later it is written to the sheet in one update. If any part fails, Google keeps the sheet as it was.
-- Edit rows in Google Sheets, come back to the planner tab, and your edits load.
-- If both the browser and the sheet changed, the planner asks which one to keep. Nothing is overwritten without asking.
-- First connect: an empty sheet gets this browser's planner. An empty browser gets the sheet's planner.
-- Tabs you add yourself are kept. Assistant keys and sign-in details never go to the sheet.
-- Sign-in runs in the browser (no server). Google's access lasts about an hour, then the planner asks you to sign in again. Your changes wait safely in the browser.
-- One-time setup: turn on the Google Sheets API in your Google Cloud project, and use the same OAuth client ID as Google Calendar. The steps are listed in Settings.
-
-### Excel layout
-
-| Sheet | What it holds |
+| Tabs | What they hold |
 | --- | --- |
-| One sheet per list (Tasks, Expenses, …) | Your field names as headers, then ID and Created |
+| One tab per list | Field headers, then ID and Created |
 | `_Collections`, `_Fields` | Lists, their fields and choices |
-| `_Pages`, `_Blocks` | Pages and their blocks (block settings as JSON) |
-| `_Profile` | Name, currency, theme |
-
-- Add a row in Excel: it appears in the app.
-- Add a column in Excel: it becomes a new text field.
-- Sheets you add yourself are kept and never changed.
-- Import any normal workbook: each sheet becomes a list, field types are guessed, and an "Imported" page shows them as tables.
+| `_Pages`, `_Blocks` | Pages and blocks |
+| `_Profile` | Name, currency and theme |
 
 ## Project layout
 
 ```
 src/app/
   core/domain/    Pure TypeScript: model, fields, dates, queries, chart engine, quick add, templates, block registry
-  core/storage/   Planner store (signals + undo), IndexedDB, Excel codec, Excel file sync, theme
+  core/storage/   Planner store (signals + undo), workbook codec, theme
   ui/             Shared controls: button, input, select, toggle, segmented, textarea, side panel, dialog, pager, …
   blocks/         One folder per block type, plus the chart components
   pages/          Page view (grid, edit mode), block frame (drag + resize), block settings, add block
@@ -77,7 +60,7 @@ Every component has its own `.ts`, `.html`, `.scss` and `.spec.ts`. Inter is the
 
 ## Calendar views
 
-The Calendar tab puts dated planner events and tasks in one calendar, alongside connected Google items. Use the Calendar view menu to switch between Day, Work week (Monday to Friday), Week (Monday to Sunday), and Month. Day can show one to seven days. The hourly views show timed items in their starting hour and put due-date-only and all-day items in the No time row. The original Events and Tasks by day blocks merge when the old default layout opens; their Excel sheets and records stay separate.
+The Calendar tab puts dated planner events and tasks in one calendar, alongside connected Google items. Use the Calendar view menu to switch between Day, Work week (Monday to Friday), Week (Monday to Sunday), and Month. Day can show one to seven days. The hourly views show timed items in their starting hour and put due-date-only and all-day items in the No time row. The original Events and Tasks by day blocks merge when the old default layout opens; their underlying lists stay separate.
 
 Planner events use blue and planner tasks use amber in all calendar views. These colours come from `--color-planner-event` and `--color-planner-task` in the theme, independently of list colours. Google items keep the colours selected in Google Calendar settings.
 
@@ -90,7 +73,7 @@ In **Settings → Microsoft Calendar**, add a separate connection for each work 
 - Grant only Microsoft Graph **delegated `Calendars.ReadBasic`**. The app does not request write access, event bodies or attachments.
 - In the registration's Authentication page, add the exact SPA redirect URI shown in Settings, ending in `/msal-bridge`. Add a separate redirect URI for localhost and each Netlify branch or production origin. No client secret belongs in the browser or repository.
 - Enter the client ID and tenant (use `organizations` for a multitenant registration, or the approved tenant ID for a single-tenant registration). Sign in separately and check the shown email address.
-- Account choices and non-secret settings stay in this browser. Microsoft sign-in tokens are managed by MSAL in session storage. Events stay in memory and are not saved to Excel. Disconnect clears that account's session cache when possible; it does not revoke the organisation's grant.
+- Account choices and non-secret settings stay in this browser. Microsoft sign-in tokens are managed by MSAL in session storage. Events stay in memory and are not saved to the planner sheet. Disconnect clears that account's session cache when possible; it does not revoke the organisation's grant.
 - The `/msal-bridge` route uses a Netlify redirect in `public/_redirects` and dispatches only the MSAL redirect bridge instead of booting the planner. Do not add Cross-Origin-Opener-Policy headers to that route.
 
 ## Google Calendar (read-only)
@@ -102,7 +85,7 @@ Your Google Calendar events and Google Tasks with a due date show in every calen
 - Pick which calendars show and give each one a colour from the theme. To hide Google in one block, use its setting "Hide Google Calendar events".
 - Google events are fetched for the six weeks on screen, kept for 5 minutes, and fetched again when you come back to the tab.
 - Google access lasts about an hour and ends when you close the tab. The block then shows "Reconnect Google". Your choices are kept in this browser.
-- Google events are not written to the Excel file.
+- Google events are not written to the planner sheet.
 - Code: `core/google/google-calendar.ts` (turns Google answers into day items, tested) and `core/google/google-calendar.service.ts` (sign-in and fetching).
 
 ## Styling (Tailwind CSS 4)
@@ -128,7 +111,7 @@ See `docs/ADD-A-BLOCK-TYPE.md` to add a new block type, and `docs/V1-TO-V2.md` f
 
 ## Notebook and Assistant
 
-- **Notebook**: rich text notes (Tiptap 3, no italic). Each note is one row of the "Notebook" list, so it is saved to Excel too. Excel keeps up to 32,767 characters per cell.
+- **Notebook**: rich text notes (Tiptap 3, no italic). Each note is one row of the "Notebook" list, so it is stored in Google Sheets.
 - **Assistant**: an AI chat using a free key (Groq, Gemini, OpenRouter or Ollama). It answers about your pending tasks and can create notes, add items and mark things done, each with Undo. See `docs/free-ai-assistant.md`.
 - **Side menu**: collapse it to icons with the arrow button. It is remembered in this browser.
 - **Page icons**: pick an icon when you create a page, or change it in Edit page or Settings, Pages.
@@ -138,10 +121,10 @@ See `docs/ADD-A-BLOCK-TYPE.md` to add a new block type, and `docs/V1-TO-V2.md` f
 - **Focus timer**: Pomodoro (25/5, a 15 minute break after 4 rounds), 52 / 17, Deep work (90/20), Kaizen (starts at 10 minutes and grows 1 minute after each finished session, up to 50) or your own lengths. It keeps running when you switch tabs or reload. Pick one of today's tasks to focus on, rate how focused you were, and mark the task done.
 - **Focus stats**: minutes today against a daily goal, sessions, streak, focus quality and the last 7 days.
 - **Kaizen**: one small improvement a day, ticked off with what you learned. Shows your streak and 1.01 to the power of your better days.
-- Every session is a row in the **Focus sessions** sheet and every improvement a row in the **Kaizen** sheet of your Excel file.
+- Every session is a row in the **Focus sessions** sheet and every improvement a row in the **Kaizen** sheet of your Google Sheet.
 
 ## Every year, Diary and Hydraa
 
-- **Every year**: the planner is not tied to 2027. Dates, charts and ranges follow today's date, and the name shows the current year. Keep using the same Excel file year after year.
+- **Every year**: the planner is not tied to 2027. Dates, charts and ranges follow today's date, and the name shows the current year. Keep using the same Google Sheet year after year.
 - **Diary**: one page per day with a mood and rich text. "On this day" shows what you wrote on the same date in earlier years. A day is only saved once you write something.
 - **Hydraa**: shares the Today water counter and shows https://jangilihydraa.netlify.app/ inside the planner. Change the address in the block settings, or add a "Web page" block to any page.

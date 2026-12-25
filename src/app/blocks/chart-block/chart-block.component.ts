@@ -1,5 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { CHART_TYPES, chartOptions, chartRows, chartUnit, isFieldKey } from '../../core/domain/chart-adapter';
+import { CHART_TYPES, chartOptions, chartRows, chartUnit, goalProgress, isFieldKey } from '../../core/domain/chart-adapter';
 import { aggregate, buildChart } from '../../core/domain/chart-engine';
 import { DATE_RANGES, todayIso } from '../../core/domain/dates';
 import { Block, pick } from '../../core/domain/model';
@@ -46,11 +46,15 @@ export class ChartBlockComponent {
   /** Money chart values follow the page-level eye button. */
   readonly moneyMasked = computed(() => Boolean(this.mask?.active()) && this.unit() === 'money');
   readonly shownUnit = computed(() => (this.moneyMasked() && !this.mask?.revealed() ? 'hidden' : this.unit()));
-  readonly total = computed(() => aggregate(this.rows().map((r) => r.amount), this.options().measure));
+  readonly achievementRing = computed(() => this.type() === 'ring' && (
+    this.settings()['goalProgress'] === true ||
+    (this.block().pageId === 'p-vision' && this.block().collectionId === 'c-goals' && this.block().title === 'Achieved so far')));
+  readonly completion = computed(() => goalProgress(this.records(), this.collection()));
+  readonly total = computed(() => this.achievementRing() ? this.completion().achieved : aggregate(this.rows().map((r) => r.amount), this.options().measure));
   readonly height = computed(() => HEIGHTS[String(this.settings()['height'])] ?? 220);
   readonly palette = computed(() => String(this.settings()['palette'] || 'calm'));
   readonly currency = this.store.currency;
   readonly grouped = computed(() => isFieldKey(this.settings()['groupBy']) || ['month', 'week', 'day'].includes(String(this.settings()['groupBy'])));
   readonly flag = (key: string) => Boolean(this.settings()[key]);
-  readonly target = computed(() => Number(this.settings()['target']) || 0);
+  readonly target = computed(() => this.achievementRing() ? this.completion().total : Number(this.settings()['target']) || 0);
 }
