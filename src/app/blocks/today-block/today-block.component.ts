@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { DAILY_MOODS, dailyLog, moodIcon } from '../../core/domain/check-in';
 import { dayPercent, dayStones } from '../../core/domain/day-progress';
 import { formatDate, todayIso } from '../../core/domain/dates';
 import { Block, Collection, Field, PlannerRecord } from '../../core/domain/model';
@@ -45,7 +46,7 @@ export class TodayBlockComponent {
     const record = this.store.records(collection.id).find((r) => r.values[date.id] === this.today);
     return {
       collection, date, mood, energy, record,
-      moods: (mood?.options ?? []).map((value) => ({ value, icon: moodIcon(value) })),
+      moods: DAILY_MOODS.map((value) => ({ value, icon: moodIcon(value) })),
       moodValue: mood && record ? String(record.values[mood.id] ?? '') : '',
       energyValue: energy && record ? Number(record.values[energy.id]) || 0 : 0,
       levels: [1, 2, 3, 4, 5],
@@ -73,22 +74,4 @@ export class TodayBlockComponent {
     const n = list.length;
     return list.map((s, i) => ({ ...s, width: 54 + (i * 46) / Math.max(1, n - 1), tilt: [-2, 1.5, -1, 2, -1.5, 1][i % 6], delay: i * -0.7, layer: n - i }));
   });
-}
-
-/** The daily log: a list with a date and a mood or energy field. The starter one is "Daily log". */
-function dailyLog(collections: Collection[]): Collection | undefined {
-  const usable = (c: Collection) => c.fields.some((f) => f.type === 'date')
-    && c.fields.some((f) => /mood|energy/i.test(`${f.id} ${f.name}`) && (f.type === 'select' || f.type === 'rating' || f.type === 'number'))
-    && !c.fields.some((f) => f.type === 'richtext');
-  return collections.find((c) => c.id === 'c-daily' && usable(c)) ?? collections.find(usable);
-}
-
-/** A face for each mood word, from happiest to hardest. */
-export function moodIcon(mood: string): string {
-  if (/great|amazing|excellent|awesome|joy/i.test(mood)) return 'mood-great';
-  if (/good|happy|nice/i.test(mood)) return 'mood-good';
-  if (/ok|fine|meh|neutral|calm/i.test(mood)) return 'mood-okay';
-  if (/hard|awful|angry|terrible|stress/i.test(mood)) return 'mood-hard';
-  if (/low|sad|bad|tired|down/i.test(mood)) return 'mood-low';
-  return 'mood-good';
 }

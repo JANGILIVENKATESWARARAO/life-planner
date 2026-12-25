@@ -34,6 +34,7 @@ describe('TodayBlockComponent', () => {
     (el.querySelector('button[aria-label="Energy 2 of 5"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     const c = fixture.componentInstance.checkin()!;
+    expect(c.moods.map((mood) => mood.value)).toEqual(['Hard', 'Low', 'Okay', 'Good', 'Great']);
     expect(c.moodValue).toBe('Great');
     expect(c.energyValue).toBe(2);
     expect(el.querySelector('button[aria-label="Great"]')!.getAttribute('aria-checked')).toBe('true');
