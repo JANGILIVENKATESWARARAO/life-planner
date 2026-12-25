@@ -1,4 +1,1 @@
-/* Let the fixed privacy dialog cover the viewport instead of being contained by the page grid. */
-:host(.finance-warning-open) {
-  container-type: normal;
-}
+/* Page layout uses shared utility classes. */

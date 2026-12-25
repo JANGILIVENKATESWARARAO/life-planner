@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { NotebookBlockComponent } from './notebook-block.component';
 
 describe('NotebookBlockComponent', () => {
@@ -68,6 +69,8 @@ describe('NotebookBlockComponent', () => {
     expect(notebook.current()!.pinned).toBe(true);
     const count = store.records('c-notes').length;
     notebook.remove();
+    expect(store.records('c-notes').length).toBe(count);
+    TestBed.inject(DeleteConfirmService).confirm();
     expect(store.records('c-notes').length).toBe(count - 1);
   });
 });

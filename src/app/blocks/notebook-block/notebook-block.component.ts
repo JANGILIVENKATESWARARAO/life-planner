@@ -4,6 +4,7 @@ import { richTextToPlain } from '../../core/domain/fields';
 import { Block, CellValue, PlannerRecord, firstField } from '../../core/domain/model';
 import { newRecordError } from '../../core/domain/record-validation';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -31,6 +32,7 @@ export interface NoteItem { record: PlannerRecord; title: string; preview: strin
 })
 export class NotebookBlockComponent implements OnDestroy {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   private readonly focus = inject(NotebookFocusService);
   readonly block = input.required<Block>();
 
@@ -174,11 +176,13 @@ export class NotebookBlockComponent implements OnDestroy {
   remove(): void {
     const note = this.current();
     if (!note) return;
-    this.pending = undefined;
-    clearTimeout(this.timer);
-    this.store.removeRecord(note.record.id);
-    this.selectedId.set('');
-    this.editorOpen.set(false);
+    this.deletion.ask('Delete note?', `Delete "${note.title || 'this note'}"?`, () => {
+      this.pending = undefined;
+      clearTimeout(this.timer);
+      this.store.removeRecord(note.record.id);
+      this.selectedId.set('');
+      this.editorOpen.set(false);
+    });
   }
 
   /** Typing is saved a moment after you pause, so undo history stays useful. */

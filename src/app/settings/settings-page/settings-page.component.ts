@@ -4,6 +4,7 @@ import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/d
 import { TEMPLATES } from '../../core/domain/templates';
 import { ExcelSyncService } from '../../core/storage/excel-sync.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { InputComponent } from '../../ui/input/input.component';
@@ -35,6 +36,7 @@ const SECTIONS: { value: Section; label: string }[] = [
 })
 export class SettingsPageComponent {
   readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   readonly sync = inject(ExcelSyncService);
   private readonly router = inject(Router);
   /** From the URL: /settings?section=excel */
@@ -101,7 +103,12 @@ export class SettingsPageComponent {
     input.value = '';
   }
   startOver(): void {
-    this.store.reset();
-    void this.sync.unlink();
+    this.deletion.ask('Start over?', 'Delete the planner from this browser? Your Excel file and Google Sheet are not deleted.', () => {
+      this.store.reset();
+      void this.sync.unlink();
+    }, 'Start over');
+  }
+  removePage(id: string, title: string): void {
+    this.deletion.ask('Delete page?', `Delete "${title}" and its blocks? Its lists are kept.`, () => this.store.removePage(id));
   }
 }

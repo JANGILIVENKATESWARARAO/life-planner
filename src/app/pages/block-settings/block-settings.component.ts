@@ -5,6 +5,7 @@ import { BLOCK_WIDTHS, CellValue, Field } from '../../core/domain/model';
 import { chartUnit } from '../../core/domain/chart-adapter';
 import { MoneyMask } from '../../shared/money-mask.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { colorAt } from '../../blocks/chart-format';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -30,6 +31,7 @@ const WIDTH_LABELS: Record<number, string> = { 3: '¼', 4: '⅓', 6: '½', 8: '�
 })
 export class BlockSettingsComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   private readonly moneyMask = inject(MoneyMask);
   readonly blockId = input.required<string>();
 
@@ -154,7 +156,9 @@ export class BlockSettingsComponent {
   remove(): void {
     const block = this.block();
     if (!block) return;
-    this.store.removeBlock(block.id);
-    this.closed.emit();
+    this.deletion.ask('Remove block?', `Remove "${block.title || 'this block'}" from this page? Its list is kept.`, () => {
+      this.store.removeBlock(block.id);
+      this.closed.emit();
+    });
   }
 }

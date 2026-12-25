@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { addDays, formatDate, startOfWeek, todayIso, weekDays } from '../../core/domain/dates';
 import { Block, fieldOf, firstField } from '../../core/domain/model';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { InputComponent } from '../../ui/input/input.component';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
@@ -17,6 +18,7 @@ import { IconComponent } from '../../ui/icon/icon.component';
 })
 export class HabitsBlockComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   readonly block = input.required<Block>();
   readonly today = todayIso();
   readonly week = signal(startOfWeek(this.today));
@@ -72,7 +74,7 @@ export class HabitsBlockComponent {
     const dateField = this.dateField();
     if (!habit || !dateField) return;
     const existing = this.checks().get(`${name}|${date}`);
-    if (existing) this.store.removeRecord(existing, true);
+    if (existing) this.deletion.ask('Remove habit check-in?', `Remove the "${name}" check-in for ${date}?`, () => this.store.removeRecord(existing, true));
     else this.store.addRecord(this.block().collectionId, { [habit.id]: name, [dateField.id]: date });
   }
   shift(weeks: number): void {

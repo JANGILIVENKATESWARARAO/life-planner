@@ -5,6 +5,7 @@ import { ActionResult } from '../../core/assistant/assistant-actions';
 import { AssistantService } from '../../core/assistant/assistant.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { NotebookFocusService } from '../notebook-block/notebook-focus.service';
 import { AssistantSettingsComponent } from '../../settings/assistant-settings/assistant-settings.component';
 import { MarkdownViewComponent } from '../../shared/markdown-view/markdown-view.component';
@@ -28,6 +29,10 @@ import { VoiceButtonComponent, joinSpoken } from '../../ui/voice-button/voice-bu
 })
 export class AssistantBlockComponent {
   readonly assistant = inject(AssistantService);
+  private readonly deletion = inject(DeleteConfirmService);
+  clearChat(): void {
+    this.deletion.ask('Clear chat?', 'Delete the messages in this chat?', () => this.assistant.clear(), 'Clear chat');
+  }
   private readonly store = inject(PlannerStore);
   private readonly router = inject(Router);
   private readonly records = inject(RecordDialogService);

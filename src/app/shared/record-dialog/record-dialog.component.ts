@@ -5,6 +5,7 @@ import { recordTitle } from '../../core/domain/record-text';
 import { newRecordError } from '../../core/domain/record-validation';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../money-mask.service';
+import { DeleteConfirmService } from '../delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { DialogComponent } from '../../ui/dialog/dialog.component';
 import { InputComponent } from '../../ui/input/input.component';
@@ -22,6 +23,7 @@ import { RecordDialogService } from './record-dialog.service';
 })
 export class RecordDialogComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   readonly dialog = inject(RecordDialogService);
   readonly moneyMask = inject(MoneyMask);
   readonly starList = [1, 2, 3, 4, 5];
@@ -90,7 +92,10 @@ export class RecordDialogComponent {
 
   remove(): void {
     const record = this.record();
-    if (record) this.store.removeRecord(record.id);
-    this.dialog.close();
+    if (!record) return;
+    this.deletion.ask('Delete item?', 'This item will be removed from its list.', () => {
+      this.store.removeRecord(record.id);
+      this.dialog.close();
+    });
   }
 }

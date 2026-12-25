@@ -1,12 +1,12 @@
-import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { InsightsState } from '../../blocks/insights-block/insights-state.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../../shared/money-mask.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { PageDialogComponent } from '../../shell/page-dialog/page-dialog.component';
 import { ButtonComponent } from '../../ui/button/button.component';
-import { DialogComponent } from '../../ui/dialog/dialog.component';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { AddBlockComponent } from '../add-block/add-block.component';
@@ -19,14 +19,15 @@ import { BlockSettingsComponent } from '../block-settings/block-settings.compone
  */
 @Component({
   selector: 'app-page-view',
-  imports: [AddBlockComponent, BlockFrameComponent, BlockSettingsComponent, ButtonComponent, CdkDrag, CdkDragPlaceholder, CdkDropList, DialogComponent, EmptyStateComponent, IconComponent, PageDialogComponent],
+  imports: [AddBlockComponent, BlockFrameComponent, BlockSettingsComponent, ButtonComponent, CdkDrag, CdkDragPlaceholder, CdkDropList, EmptyStateComponent, IconComponent, PageDialogComponent],
   providers: [InsightsState],
   templateUrl: './page-view.component.html',
   styleUrl: './page-view.component.scss',
-  host: { class: '@container/page block', '[class.finance-warning-open]': 'isMoneyPage() && moneyAccess() === "locked"' },
+  host: { class: '@container/page block' },
 })
 export class PageViewComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   private readonly router = inject(Router);
   /** From the route: /p/:pageId */
   readonly pageId = input.required<string>();
@@ -41,14 +42,8 @@ export class PageViewComponent {
     return this.pageId() === 'p-money' || page?.title.trim().toLowerCase() === 'money'
       || this.blocks().some((block) => this.store.collection(block.collectionId)?.fields.some((field) => field.type === 'money'));
   });
-  // Re-lock on navigation even when Angular reuses this route component.
-  readonly moneyAccess = linkedSignal({
-    source: this.pageId,
-    computation: (): 'locked' | 'visible' => 'locked',
-  });
-  /** Pages that show amounts get the eye: Money pages and Insights. Only Money pages ask first. */
+  /** Pages that show amounts get the eye: Money pages and Insights. */
   readonly hasAmounts = computed(() => this.isMoneyPage() || this.blocks().some((block) => block.type === 'insights'));
-  readonly canShowBlocks = computed(() => !this.isMoneyPage() || this.moneyAccess() === 'visible');
 
   readonly page = computed(() => this.store.page(this.pageId()));
   readonly blocks = computed(() => this.store.blocks(this.pageId()));
@@ -78,9 +73,6 @@ export class PageViewComponent {
     });
   }
 
-  acceptMoneyWarning(): void {
-    if (this.isMoneyPage() && this.moneyAccess() === 'locked') this.moneyAccess.set('visible');
-  }
   toggleMoneyVisibility(): void {
     this.mask.revealed.update((visible) => !visible);
   }
@@ -88,13 +80,7 @@ export class PageViewComponent {
     this.mask.revealed.set(false);
     this.mask.active.set(false);
   }
-  leaveMoneyPage(): void {
-    const fallback = this.store.visiblePages().find((page) => page.id !== this.pageId());
-    if (fallback) void this.router.navigate(['/p', fallback.id]);
-    else void this.router.navigate(['/settings']);
-  }
   toggleEditing(): void {
-    if (!this.canShowBlocks()) return;
     this.editing.update((on) => !on);
     if (!this.editing()) this.panel.set('none');
   }
@@ -125,12 +111,16 @@ export class PageViewComponent {
     this.store.duplicateBlock(blockId);
   }
   removeBlock(blockId: string): void {
-    if (this.selectedBlock() === blockId) this.panel.set('none');
-    this.store.removeBlock(blockId);
+    const block = this.blocks().find((item) => item.id === blockId);
+    if (!block) return;
+    this.deletion.ask('Remove block?', `Remove "${block.title || 'this block'}" from this page? Its list is kept.`, () => {
+      if (this.selectedBlock() === blockId) this.panel.set('none');
+      this.store.removeBlock(blockId);
+    });
   }
   removePage(): void {
     const page = this.page();
     if (!page || page.locked) return;
-    this.store.removePage(page.id);
+    this.deletion.ask('Delete page?', `Delete "${page.title}" and its blocks? Its lists are kept.`, () => this.store.removePage(page.id));
   }
 }

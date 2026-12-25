@@ -3,6 +3,7 @@ import { todayIso } from '../../core/domain/dates';
 import { TECHNIQUES, TechniqueId, technique } from '../../core/domain/productivity';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { FocusTimerService } from '../../shared/focus-timer.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { InputComponent } from '../../ui/input/input.component';
@@ -25,6 +26,10 @@ const RING = 2 * Math.PI * 88;
 export class FocusBlockComponent {
   private readonly store = inject(PlannerStore);
   readonly timer = inject(FocusTimerService);
+  private readonly deletion = inject(DeleteConfirmService);
+  resetTimer(): void {
+    this.deletion.ask('Reset timer?', 'Reset the timer without saving this session?', () => this.timer.reset(), 'Reset');
+  }
   readonly techniques = TECHNIQUES.map((t) => ({ value: t.id, label: t.label }));
   readonly ring = RING;
 

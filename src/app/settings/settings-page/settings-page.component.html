@@ -49,7 +49,7 @@
             <ui-input class="min-w-0" label="Page name" [hideLabel]="true" [value]="page.title" (committed)="renamePage(page.id, $event)" />
             <button ui-button size="icon" variant="ghost" [attr.aria-label]="(page.hidden ? 'Show ' : 'Hide ') + page.title" (click)="store.updatePage(page.id, { hidden: !page.hidden })"><ui-icon [name]="page.hidden ? 'eye-off' : 'eye'" [size]="16" /></button>
             @if (!page.locked) {
-              <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Delete ' + page.title" (click)="store.removePage(page.id)"><ui-icon name="trash" [size]="16" /></button>
+              <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Delete ' + page.title" (click)="removePage(page.id, page.title)"><ui-icon name="trash" [size]="16" /></button>
             } @else {
               <span class="px-2 text-xs text-ink-faint" title="Always kept">Fixed</span>
             }
