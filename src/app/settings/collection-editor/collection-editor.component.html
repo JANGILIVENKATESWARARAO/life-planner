@@ -14,15 +14,16 @@
   <p class="text-sm text-ink-muted">{{ count() }} {{ count() === 1 ? 'item' : 'items' }}@if (usedOn()) { · shown on {{ usedOn() }} }</p>
 
   <h3 class="mt-1 text-md font-[650]">Fields</h3>
-  <ol class="grid gap-2">
-    @for (field of list.fields; track field.id; let first = $first; let last = $last) {
-      <li class="grid gap-2 rounded-md bg-surface-muted p-2.5">
-        <div class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-2 max-[561px]:grid-cols-2">
+  <p class="text-sm text-ink-muted">Drag the six dots to reorder fields, or use the up and down arrow keys on the handle.</p>
+  <p class="sr-only" aria-live="polite">{{ reorderAnnouncement() }}</p>
+  <ol class="grid gap-2" cdkDropList (cdkDropListDropped)="dropField($event)">
+    @for (field of list.fields; track field.id) {
+      <li class="grid gap-2 rounded-md bg-surface-muted p-2.5 [&.cdk-drag-placeholder]:opacity-30 [&.cdk-drag-preview]:shadow-lift" cdkDrag>
+        <div class="grid grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_auto] items-center gap-2 max-[561px]:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <button ui-button type="button" size="icon" variant="ghost" class="touch-none cursor-grab active:cursor-grabbing" cdkDragHandle [attr.aria-label]="'Reorder ' + field.name + '. Use up and down arrow keys.'" (keydown.arrowup)="moveByKey($event, field, -1)" (keydown.arrowdown)="moveByKey($event, field, 1)"><ui-icon name="grip" [size]="18" /></button>
           <ui-input label="Field name" [hideLabel]="true" [value]="field.name" (committed)="renameField(field, $event)" />
-          <ui-select label="Type" [hideLabel]="true" [value]="field.type" [choices]="typeChoices" (valueChange)="setType(field, $event)" />
-          <div class="flex max-[561px]:col-span-full">
-            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + field.name + ' up'" [disabled]="first" (click)="move(field, -1)"><ui-icon name="up" [size]="16" /></button>
-            <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Move ' + field.name + ' down'" [disabled]="last" (click)="move(field, 1)"><ui-icon name="down" [size]="16" /></button>
+          <ui-select class="max-[561px]:col-start-2" label="Type" [hideLabel]="true" [value]="field.type" [choices]="typeChoices" (valueChange)="setType(field, $event)" />
+          <div class="flex max-[561px]:row-start-1 max-[561px]:col-start-3">
             <button ui-button size="icon" variant="ghost" [attr.aria-label]="'Remove ' + field.name" [disabled]="list.fields.length === 1" (click)="removeField(field)"><ui-icon name="trash" [size]="16" /></button>
           </div>
         </div>
