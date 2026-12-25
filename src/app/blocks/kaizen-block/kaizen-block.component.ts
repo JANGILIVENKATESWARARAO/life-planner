@@ -3,6 +3,7 @@ import { todayIso } from '../../core/domain/dates';
 import { KAIZEN_AREAS, KAIZEN_LIST, buildKaizen, kaizenPrompt } from '../../core/domain/productivity';
 import { PlannerRecord } from '../../core/domain/model';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { InputComponent } from '../../ui/input/input.component';
@@ -21,6 +22,7 @@ import { SelectComponent } from '../../ui/select/select.component';
 })
 export class KaizenBlockComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   readonly today = todayIso();
   readonly prompt = kaizenPrompt(this.today);
   readonly areas = KAIZEN_AREAS.map((a) => ({ value: a, label: a }));
@@ -58,7 +60,7 @@ export class KaizenBlockComponent {
     if (text.trim() !== String(item.values['learned'] ?? '')) this.store.updateRecord(item.id, { learned: text.trim() });
   }
   remove(item: PlannerRecord): void {
-    this.store.removeRecord(item.id);
+    this.deletion.ask('Delete improvement?', `Delete "${this.label(item, 'improvement')}"?`, () => this.store.removeRecord(item.id));
   }
   label(item: PlannerRecord, key: string): string {
     return String(item.values[key] ?? '');
