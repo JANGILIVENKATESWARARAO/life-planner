@@ -59,7 +59,7 @@ export class CollectionEditorComponent {
     this.store.moveFieldTo(this.collectionId(), field.id, event.currentIndex);
     this.announceField(field.id);
   }
-  moveByKey(event: KeyboardEvent, field: Field, step: -1 | 1): void {
+  moveByKey(event: Event, field: Field, step: -1 | 1): void {
     event.preventDefault();
     this.store.moveField(this.collectionId(), field.id, step);
     this.announceField(field.id);

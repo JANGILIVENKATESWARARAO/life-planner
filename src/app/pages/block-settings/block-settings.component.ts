@@ -128,7 +128,7 @@ export class BlockSettingsComponent {
     this.set(key, [...visible, ...ids.filter((id) => !visible.includes(id))].join(','));
     this.announceColumn(key, field.id);
   }
-  moveColumnByKey(event: KeyboardEvent, key: string, fieldId: string, step: -1 | 1): void {
+  moveColumnByKey(event: Event, key: string, fieldId: string, step: -1 | 1): void {
     event.preventDefault();
     this.moveColumn(key, fieldId, step);
     this.announceColumn(key, fieldId);

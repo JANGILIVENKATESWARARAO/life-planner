@@ -58,7 +58,7 @@ export class SettingsPageComponent {
     this.store.movePageTo(page.id, event.currentIndex);
     this.announcePage(page.id);
   }
-  movePageByKey(event: KeyboardEvent, id: string, step: -1 | 1): void {
+  movePageByKey(event: Event, id: string, step: -1 | 1): void {
     event.preventDefault();
     this.store.movePage(id, step);
     this.announcePage(id);
