@@ -13,6 +13,6 @@ describe('WelcomeComponent', () => {
     const store = TestBed.inject(PlannerStore);
     expect(store.profile().name).toBe('Jangili');
     expect(store.currency()).toBe('USD');
-    expect(store.pages().length).toBe(5);
+    expect(store.pages().map((p) => p.title)).toEqual(['Today', 'Insights', 'Productivity', 'Calendar', 'Vision Board', 'Notebook', 'Assistant', 'Diary', 'Hydraa', 'Money', 'Fitness']);
   });
 });
