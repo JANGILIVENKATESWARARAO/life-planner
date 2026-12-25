@@ -99,6 +99,20 @@ describe('PageViewComponent', () => {
     expect(el.querySelector('app-counter-block strong')?.textContent).toBe('5');
   });
 
+  it('renders Insights as separate blocks and reorders just the card that was moved', () => {
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', 'p-insights');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('app-block-frame app-insights-block')).toHaveLength(12);
+    expect(el.querySelectorAll('app-insights-block h2')).toHaveLength(12);
+    expect(fixture.componentInstance.hasAmounts()).toBe(true);
+    const before = store.blocks('p-insights');
+    fixture.componentInstance.drop({ previousIndex: 1, currentIndex: 4 } as never);
+    expect(store.blocks('p-insights')[4].id).toBe(before[1].id);
+    expect(store.blocks('p-insights')[0].id).toBe(before[0].id);
+  });
+
   it('saves a new order after a drop', () => {
     const fixture = TestBed.createComponent(PageViewComponent);
     fixture.componentRef.setInput('pageId', 'p-today');

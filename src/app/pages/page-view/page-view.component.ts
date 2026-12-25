@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { InsightsState } from '../../blocks/insights-block/insights-state.service';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../../shared/money-mask.service';
 import { PageDialogComponent } from '../../shell/page-dialog/page-dialog.component';
@@ -19,6 +20,7 @@ import { BlockSettingsComponent } from '../block-settings/block-settings.compone
 @Component({
   selector: 'app-page-view',
   imports: [AddBlockComponent, BlockFrameComponent, BlockSettingsComponent, ButtonComponent, CdkDrag, CdkDragPlaceholder, CdkDropList, DialogComponent, EmptyStateComponent, IconComponent, PageDialogComponent],
+  providers: [InsightsState],
   templateUrl: './page-view.component.html',
   styleUrl: './page-view.component.scss',
   host: { class: '@container/page block', '[class.finance-warning-open]': 'isMoneyPage() && moneyAccess() === "locked"' },
