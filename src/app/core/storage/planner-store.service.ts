@@ -158,12 +158,16 @@ export class PlannerStore {
   }
 
   movePage(id: string, step: -1 | 1): void {
-    const list = this.pages();
-    const from = list.findIndex((p) => p.id === id);
-    const to = from + step;
-    if (from < 0 || to < 0 || to >= list.length) return;
-    const next = [...list];
-    [next[from], next[to]] = [next[to], next[from]];
+    const from = this.pages().findIndex((p) => p.id === id);
+    this.movePageTo(id, from + step);
+  }
+
+  movePageTo(id: string, to: number): void {
+    const next = [...this.pages()];
+    const from = next.findIndex((p) => p.id === id);
+    if (from < 0 || !Number.isInteger(to) || to < 0 || to >= next.length || from === to) return;
+    const [page] = next.splice(from, 1);
+    next.splice(to, 0, page);
     const order = new Map(next.map((p, i) => [p.id, i]));
     this.commit((d) => ({ ...d, pages: d.pages.map((p) => ({ ...p, order: order.get(p.id) ?? p.order })) }));
   }
@@ -279,17 +283,19 @@ export class PlannerStore {
   }
 
   moveField(collectionId: string, fieldId: string, step: -1 | 1): void {
+    const fields = this.collection(collectionId)?.fields ?? [];
+    this.moveFieldTo(collectionId, fieldId, fields.findIndex((f) => f.id === fieldId) + step);
+  }
+
+  moveFieldTo(collectionId: string, fieldId: string, to: number): void {
+    const fields = [...(this.collection(collectionId)?.fields ?? [])];
+    const from = fields.findIndex((f) => f.id === fieldId);
+    if (from < 0 || !Number.isInteger(to) || to < 0 || to >= fields.length || from === to) return;
+    const [field] = fields.splice(from, 1);
+    fields.splice(to, 0, field);
     this.commit((d) => ({
       ...d,
-      collections: d.collections.map((c) => {
-        if (c.id !== collectionId) return c;
-        const fields = [...c.fields];
-        const from = fields.findIndex((f) => f.id === fieldId);
-        const to = from + step;
-        if (from < 0 || to < 0 || to >= fields.length) return c;
-        [fields[from], fields[to]] = [fields[to], fields[from]];
-        return { ...c, fields };
-      }),
+      collections: d.collections.map((c) => c.id === collectionId ? { ...c, fields } : c),
     }));
   }
 
