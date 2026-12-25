@@ -16,18 +16,19 @@ import { AssistantSettingsComponent } from '../assistant-settings/assistant-sett
 import { CollectionEditorComponent } from '../collection-editor/collection-editor.component';
 import { GoogleSettingsComponent } from '../google-settings/google-settings.component';
 import { MicrosoftSettingsComponent } from '../microsoft-settings/microsoft-settings.component';
+import { SheetsSettingsComponent } from '../sheets-settings/sheets-settings.component';
 
-type Section = 'profile' | 'lists' | 'pages' | 'excel' | 'google' | 'microsoft' | 'assistant' | 'templates';
+type Section = 'profile' | 'lists' | 'pages' | 'sheets' | 'excel' | 'google' | 'microsoft' | 'assistant' | 'templates';
 const SECTIONS: { value: Section; label: string }[] = [
   { value: 'profile', label: 'You' }, { value: 'lists', label: 'Lists' }, { value: 'pages', label: 'Pages' },
-  { value: 'excel', label: 'Excel file' }, { value: 'google', label: 'Google Calendar' }, { value: 'microsoft', label: 'Microsoft Calendar' },
+  { value: 'sheets', label: 'Google Sheets' }, { value: 'excel', label: 'Excel file' }, { value: 'google', label: 'Google Calendar' }, { value: 'microsoft', label: 'Microsoft Calendar' },
   { value: 'assistant', label: 'Assistant' }, { value: 'templates', label: 'Templates' },
 ];
 
 /** Settings only. Page design happens on the page itself. */
 @Component({
   selector: 'app-settings-page',
-  imports: [AssistantSettingsComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent, ToggleComponent],
+  imports: [AssistantSettingsComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, SheetsSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent, ToggleComponent],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
   host: { class: 'block' },
