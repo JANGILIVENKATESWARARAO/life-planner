@@ -35,6 +35,8 @@ describe('GoogleSheetsSyncService', () => {
     expect(fake.calls).toEqual([]);
 
     store.beginSession('landing');
+    expect(await sheets.openOwner()).toBe(false);
+    store.beginSession('owner');
     expect(await sheets.openOwner()).toBe(true);
     expect(store.session()).toBe('owner');
     expect(store.records('c-tasks').map((record) => record.values['title'])).toEqual(['Only in Sheets']);

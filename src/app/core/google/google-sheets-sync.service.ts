@@ -112,9 +112,9 @@ export class GoogleSheetsSyncService {
 
   /* --------------------------------------------------------------- lifecycle */
 
-  /** Google authenticates the user. Access to the private planner is enforced by the sheet's permissions. */
+  /** Connect the signed-in planner owner to the private sheet. Google enforces sheet permissions. */
   async openOwner(): Promise<boolean> {
-    if (this.store.session() !== 'landing' || this.ownerLogin) return false;
+    if (this.store.session() !== 'owner' || this.ownerLogin || this.linked()) return false;
     this.ownerLogin = true;
     this.status.set('connecting');
     this.message.set('');
@@ -123,9 +123,9 @@ export class GoogleSheetsSyncService {
       const spreadsheetId = spreadsheetIdFrom(OWNER_SHEET);
       this.link = { spreadsheetId, title: '', lastHash: '', dirty: false };
       const remote = await this.read();
+      if (this.store.session() !== 'owner') throw new Error('Sign in to Life Planner again.');
       if (!remote.data) throw new Error('The Google Sheet has no planner layout. No data was written.');
       this.spreadsheetId.set(spreadsheetId);
-      this.store.beginSession('owner');
       this.useRemote(remote, 'Loaded your planner from Google Sheets.');
       return true;
     } catch (error) {
@@ -139,12 +139,14 @@ export class GoogleSheetsSyncService {
     }
   }
 
-  async leaveSession(): Promise<void> {
+  async leaveSession(beforeOwnerExit?: () => Promise<void>): Promise<void> {
     if (this.store.session() === 'owner') {
+      if (this.ownerLogin) throw new Error('Wait for Google Sheets to finish connecting.');
       if (this.localChanges()) {
         await this.flush();
         if (this.status() !== 'saved' || this.localChanges()) return;
       }
+      await beforeOwnerExit?.();
       await this.unlink();
     }
     this.store.beginSession('landing');
