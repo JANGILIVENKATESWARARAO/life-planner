@@ -43,7 +43,7 @@
       <span class="flex-1"></span>
       <ui-toggle label="Read my planner" [checked]="assistant.settings().includePlanner" (checkedChange)="assistant.updateSettings({ includePlanner: $event })" />
       <button ui-button size="icon" variant="ghost" aria-label="Assistant settings" title="Assistant settings" (click)="showSetup.set(true)"><ui-icon name="gear" [size]="16" /></button>
-      <button ui-button size="icon" variant="ghost" aria-label="Clear the chat" title="Clear the chat" [disabled]="!assistant.messages().length" (click)="assistant.clear()"><ui-icon name="trash" [size]="16" /></button>
+      <button ui-button size="icon" variant="ghost" aria-label="Clear the chat" title="Clear the chat" [disabled]="!assistant.messages().length" (click)="clearChat()"><ui-icon name="trash" [size]="16" /></button>
     </header>
 
     <div #scroller class="min-h-0 overflow-y-auto overscroll-contain pr-1" role="log" aria-live="polite" aria-label="Messages">
