@@ -4,6 +4,15 @@
     <span class="block h-3 w-[34px] rounded-full bg-stone animate-breathe [animation-delay:120ms]"></span>
     <span class="block h-3 w-[46px] rounded-full bg-stone animate-breathe [animation-delay:240ms]"></span>
   </div>
+} @else if (!store.data() && store.session() === 'owner') {
+  <main class="grid min-h-dvh place-items-center p-6">
+    <section class="grid w-full max-w-[640px] gap-5 rounded-lg bg-surface p-6 shadow-card">
+      <h1 class="text-2xl font-semibold">Settings</h1>
+      <app-sheets-settings />
+      @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
+      <button ui-button type="button" [disabled]="auth.busy()" (click)="auth.logout()">Sign out</button>
+    </section>
+  </main>
 } @else if (!store.data()) {
   <app-welcome />
 } @else {

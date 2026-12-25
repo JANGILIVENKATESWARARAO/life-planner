@@ -1,5 +1,7 @@
 import { Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { PlannerAuthService } from './core/auth/planner-auth.service';
+import { SheetsSettingsComponent } from './settings/sheets-settings/sheets-settings.component';
 import { PlannerStore } from './core/storage/planner-store.service';
 import { ThemeService } from './core/storage/theme.service';
 import { RecordDialogComponent } from './shared/record-dialog/record-dialog.component';
@@ -20,12 +22,13 @@ import { WelcomeComponent } from './welcome/welcome.component';
 /** Loads the planner, then shows the welcome screen or the app. Ctrl+K opens quick add, Ctrl+Z undoes. */
 @Component({
   selector: 'app-root',
-  imports: [ButtonComponent, DialogComponent, EmbedKeeperComponent, PageDialogComponent, QuickAddComponent, RecordDialogComponent, RouterOutlet, SideNavComponent, ToastComponent, WelcomeComponent],
+  imports: [ButtonComponent, DialogComponent, EmbedKeeperComponent, PageDialogComponent, QuickAddComponent, RecordDialogComponent, RouterOutlet, SheetsSettingsComponent, SideNavComponent, ToastComponent, WelcomeComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
   host: { class: 'block', '(document:keydown)': 'onKey($event)' },
 })
 export class AppComponent {
+  readonly auth = inject(PlannerAuthService);
   readonly store = inject(PlannerStore);
   readonly deletion = inject(DeleteConfirmService);
   readonly layout = inject(LayoutService);
