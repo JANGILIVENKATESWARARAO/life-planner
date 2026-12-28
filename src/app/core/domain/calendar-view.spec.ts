@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDates, shiftCalendar, unifyStarterCalendar } from './calendar-view';
+import { calendarDates, plannerCalendarTone, shiftCalendar, unifyStarterCalendar } from './calendar-view';
 import { Block } from './model';
 import { starterPlanner } from './templates';
 
 const anchor = '2027-01-01';
 
 describe('Calendar ranges', () => {
+  it('keeps planner task and event colours distinct even when their list colours match', () => {
+    const data = starterPlanner({ name: 'Test', currency: 'INR', theme: 'light' }, false, anchor);
+    const events = data.collections.find((collection) => collection.id === 'c-events')!;
+    const tasks = data.collections.find((collection) => collection.id === 'c-tasks')!;
+    expect(plannerCalendarTone({ ...events, tone: 'sage' })).toBe('var(--color-planner-event)');
+    expect(plannerCalendarTone({ ...tasks, tone: 'sage' })).toBe('var(--color-planner-task)');
+    const custom = data.collections.find((collection) => collection.id === 'c-schedule')!;
+    expect(plannerCalendarTone(custom)).toBe('var(--color-sage)');
+  });
+
   it('uses Monday to Friday for work week and Monday to Sunday for week across New Year', () => {
     expect(calendarDates(anchor, 'work-week')).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']);
     expect(calendarDates(anchor, 'week').slice(-2)).toEqual(['2027-01-02', '2027-01-03']);

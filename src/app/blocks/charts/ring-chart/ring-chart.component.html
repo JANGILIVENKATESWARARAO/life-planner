@@ -1,4 +1,4 @@
-<div class="relative aspect-square w-[min(200px,100%)]" role="meter" [attr.aria-valuenow]="value()" aria-valuemin="0" [attr.aria-valuemax]="target() || null" [attr.aria-label]="target() > 0 ? valueText() + ' of ' + targetText() : valueText()">
+<div class="relative aspect-square w-[min(200px,100%)]" role="meter" [attr.aria-valuenow]="unit() === 'hidden' ? null : value()" aria-valuemin="0" [attr.aria-valuemax]="unit() === 'hidden' ? null : target() || null" [attr.aria-label]="target() > 0 ? valueText() + ' of ' + targetText() : valueText()">
   <svg class="block size-full" viewBox="0 0 200 200" aria-hidden="true">
     <g class="origin-[100px_100px] transition-[rotate] duration-[1100ms] ease-glide" [class]="ready() ? '-rotate-90' : '-rotate-[450deg]'">
       <circle class="fill-none stroke-track stroke-[14]" cx="100" cy="100" [attr.r]="radius" />

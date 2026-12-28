@@ -3,6 +3,8 @@ import { DATE_RANGES, todayIso } from '../../core/domain/dates';
 import { formatCell, formatMoney } from '../../core/domain/fields';
 import { Block, Field, PlannerRecord, pick } from '../../core/domain/model';
 import { compareValues, pageOf, queryRecords } from '../../core/domain/query';
+import { MoneyMask } from '../../shared/money-mask.service';
+import { SecretComponent } from '../../ui/secret/secret.component';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
 import { ButtonComponent } from '../../ui/button/button.component';
@@ -13,7 +15,7 @@ import { PagerComponent } from '../../ui/pager/pager.component';
 /** Rows and columns. Click a header to sort, a row to edit. Pages appear after the page size. */
 @Component({
   selector: 'app-table-block',
-  imports: [ButtonComponent, EmptyStateComponent, IconComponent, PagerComponent],
+  imports: [ButtonComponent, EmptyStateComponent, IconComponent, PagerComponent, SecretComponent],
   templateUrl: './table-block.component.html',
   styleUrl: './table-block.component.scss',
   host: { class: 'block' },
@@ -48,7 +50,13 @@ export class TableBlockComponent {
     const { fieldId, dir } = this.sort();
     return fieldId ? [...list].sort((a, b) => compareValues(a.values[fieldId], b.values[fieldId]) * (dir === 'desc' ? -1 : 1)) : list;
   });
-  readonly slice = computed(() => pageOf(this.rows(), this.page(), Number(this.block().settings['pageSize']) || 5));
+  readonly pageSize = computed(() => Number(this.block().settings['pageSize']) || 5);
+  /** The rows drop-down under the list saves into the block, so it is remembered. */
+  setPageSize(size: number): void {
+    this.store.updateBlockSettings(this.block().id, { pageSize: String(size) });
+    this.page.set(1);
+  }
+  readonly slice = computed(() => pageOf(this.rows(), this.page(), this.pageSize()));
   readonly striped = computed(() => this.block().settings['striped'] !== false);
   readonly compact = computed(() => this.block().settings['density'] === 'compact');
   readonly searchable = computed(() => Boolean(this.block().settings['searchable']));
@@ -65,6 +73,11 @@ export class TableBlockComponent {
   total(value: number | null, field: Field): string {
     if (value === null) return '';
     return field.type === 'money' ? formatMoney(value, this.store.currency()) : new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value);
+  }
+  private readonly mask = inject(MoneyMask, { optional: true });
+  /** Money cells on a Money page start hidden, each with its own eye. */
+  masked(field: Field): boolean {
+    return Boolean(this.mask?.active()) && field.type === 'money';
   }
   isNumeric(field: Field): boolean {
     return field.type === 'money' || field.type === 'number' || field.type === 'rating';

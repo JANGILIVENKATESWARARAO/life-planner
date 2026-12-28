@@ -1,0 +1,31 @@
+<h2 class="text-xl font-semibold">Google Sheets</h2>
+<p class="text-base text-ink-muted">Your planner opens from Google Sheets. Keep this tab open until your changes are saved.</p>
+@if (sheets.url()) {
+  <a class="w-fit text-base text-ink underline" [href]="sheets.url()" target="_blank" rel="noopener noreferrer">Open your sheet</a>
+}
+<p class="text-sm text-ink-muted" role="status">
+  @switch (sheets.status()) {
+    @case ('saved') { Saved to Google Sheets }
+    @case ('saving') { Saving to Google Sheets }
+    @case ('choose') { Both the sheet and this session have changes. }
+    @case ('reconnect') { Google needs you to sign in again. }
+    @default { {{ sheets.message() || 'Not connected to Google Sheets' }} }
+  }
+</p>
+@if (sheets.choice(); as choice) {
+  <div class="grid gap-3 rounded-md border border-line p-4">
+    <p class="text-base">This session has {{ choice.localRecords }} items. The sheet has {{ choice.remoteRecords }}.</p>
+    <div class="flex flex-wrap gap-2">
+      <button ui-button type="button" variant="danger" (click)="sheets.keepBrowser()">Replace sheet data with my changes</button>
+      <button ui-button type="button" (click)="sheets.useSheet()">Load the sheet’s version</button>
+    </div>
+  </div>
+} @else if (!sheets.linked()) {
+  <ui-input label="Google OAuth client ID" [value]="client() || google.settings().clientId" (valueChange)="client.set($event)" hint="Paste the Web application client ID, not your email or a client secret." />
+  @if (error()) { <p class="text-sm text-danger" role="alert">{{ error() }}</p> }
+  <button ui-button type="button" variant="primary" [disabled]="busy()" (click)="connect()">{{ busy() ? 'Connecting…' : 'Connect Google Sheets' }}</button>
+} @else if (sheets.status() === 'reconnect') {
+  <button ui-button type="button" (click)="sheets.reconnect()">Sign in again</button>
+} @else {
+  <button ui-button type="button" class="justify-self-start" [disabled]="busy() || !sheets.linked()" (click)="sheets.flush()">Sync now</button>
+}

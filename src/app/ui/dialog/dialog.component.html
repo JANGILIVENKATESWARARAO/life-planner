@@ -1,8 +1,11 @@
-<div class="absolute inset-0 grid items-start justify-items-center bg-overlay px-4 pb-4 pt-[12vh] animate-fade" (click)="onBackdrop($event)">
-  <section class="max-h-[76vh] w-full overflow-auto rounded-lg bg-surface p-5 shadow-lift animate-dialog" role="dialog" aria-modal="true" [attr.aria-label]="heading() || null" [style.max-width.px]="width()">
-    @if (heading()) {
-      <h2 class="mb-4 text-2xl font-[650]">{{ heading() }}</h2>
-    }
+<div class="absolute inset-0 grid items-start justify-items-center bg-overlay px-4 pb-4 pt-[12dvh] max-nav:items-end max-nav:px-0 max-nav:pb-0 max-nav:pt-[max(1rem,env(safe-area-inset-top))] animate-fade" (click)="onBackdrop($event)">
+  <section class="min-w-0 max-h-[76dvh] w-full overflow-auto overscroll-contain rounded-lg bg-surface p-5 max-nav:max-h-[calc(100dvh_-_max(1rem,env(safe-area-inset-top)))] max-nav:rounded-b-none max-nav:px-[max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))] max-nav:pb-[calc(1rem_+_env(safe-area-inset-bottom))] shadow-lift animate-dialog" role="dialog" aria-modal="true" [attr.aria-label]="heading() || null" [style.max-width.px]="width()">
+    <header class="mb-4 flex items-start justify-between gap-2">
+      @if (heading()) {
+        <h2 class="min-w-0 wrap-anywhere text-2xl font-[650]">{{ heading() }}</h2>
+      }
+      <button ui-button size="icon" variant="ghost" class="ml-auto shrink-0" aria-label="Close dialog" (click)="closed.emit()"><ui-icon name="close" /></button>
+    </header>
     <ng-content />
   </section>
 </div>

@@ -18,6 +18,29 @@ describe('TodayBlockComponent', () => {
     expect(fixture.componentInstance.greeting()).toContain('Jangili');
     const labels = fixture.componentInstance.stones().map((s) => s.label);
     expect(labels).toEqual(expect.arrayContaining(['Tasks', 'Schedule', 'Habit log', 'Water', 'Workouts']));
-    expect(fixture.nativeElement.querySelectorAll('.stone').length).toBe(labels.length);
+    const stones = [...fixture.nativeElement.querySelectorAll('.stone')] as HTMLElement[];
+    expect(stones.length).toBe(labels.length);
+    const bars = fixture.nativeElement.querySelectorAll('ui-progress-bar [role="progressbar"]');
+    expect(bars.length).toBe(labels.length);
+    expect(bars[0].getAttribute('aria-label')).toBe(`${labels[0]} progress`);
+    // Smallest on top, biggest at the base.
+    const widths = stones.map((s) => parseFloat(s.style.width));
+    expect(widths).toEqual([...widths].sort((a, b) => a - b));
+  });
+
+  it('saves the mood and energy for today in the daily log', () => {
+    const fixture = TestBed.createComponent(TodayBlockComponent);
+    fixture.componentRef.setInput('block', store.blocks('p-today')[0]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('button[aria-label="Great"]') as HTMLButtonElement).click();
+    (el.querySelector('button[aria-label="Energy 2 of 5"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const c = fixture.componentInstance.checkin()!;
+    expect(c.moods.map((mood) => mood.value)).toEqual(['Hard', 'Low', 'Okay', 'Good', 'Great']);
+    expect(c.moodValue).toBe('Great');
+    expect(c.energyValue).toBe(2);
+    expect(el.querySelector('button[aria-label="Great"]')!.getAttribute('aria-checked')).toBe('true');
+    expect(el.querySelectorAll('[data-on]').length).toBe(2);
   });
 });

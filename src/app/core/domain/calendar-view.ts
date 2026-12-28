@@ -1,5 +1,12 @@
 import { addDays, addMonths, daysInMonth, monthGrid, monthKey, startOfWeek, pad } from './dates';
-import { PlannerData } from './model';
+import { Collection, PlannerData } from './model';
+
+/** Core planner categories have distinct colours even if their list colours match. */
+export function plannerCalendarTone(collection: Collection): string {
+  if (collection.id === 'c-events') return 'var(--color-planner-event)';
+  if (collection.id === 'c-tasks') return 'var(--color-planner-task)';
+  return `var(--color-${collection.tone})`;
+}
 
 export const CALENDAR_VIEWS = [
   { value: 'day', label: 'Day' }, { value: 'work-week', label: 'Work week' },

@@ -18,4 +18,22 @@ describe('BarChartComponent', () => {
     expect(fixture.componentInstance.geo().bars.length).toBe(3);
     expect(fixture.nativeElement.querySelectorAll('rect[rx]').length).toBe(3);
   });
+
+  it('draws a separate bar per series and centers its legend', () => {
+    const fixture = TestBed.createComponent(BarChartComponent);
+    fixture.componentRef.setInput('data', {
+      labels: ['December'], keys: ['2026-12'], totals: [10], grandTotal: 10, max: 6,
+      series: [{ key: 'food', label: 'Food', values: [6] }, { key: 'fun', label: 'Fun', values: [4] }],
+    });
+    fixture.componentRef.setInput('grouped', true);
+    fixture.componentRef.setInput('showLegend', true);
+    fixture.detectChanges();
+    const chart = fixture.componentInstance;
+    const [first, second] = chart.geo().bars;
+    expect(first.x + first.w < second.x).toBe(true);
+    expect(first.y + first.h).toBeCloseTo(chart.geo().baseline);
+    expect(second.y + second.h).toBeCloseTo(chart.geo().baseline);
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('ul.justify-center')?.textContent).toContain('Food');
+  });
 });

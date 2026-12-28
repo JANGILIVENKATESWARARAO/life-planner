@@ -1,6 +1,7 @@
 import { CHART_TYPE_LABELS, CHART_TYPES, ChartType, TIME_BUCKET_LABELS, TIME_BUCKETS, fieldKey, groupableFields } from './chart-adapter';
 import { MEASURE_LABEL, MEASURES, SORT_LABEL, SORTS } from './chart-engine';
 import { DATE_RANGE_LABELS, DATE_RANGES } from './dates';
+import { INSIGHT_CARDS } from './insight-cards';
 import { BlockType, CellValue, Collection, FieldType, firstField } from './model';
 
 /* ----------------------------------------------------------------------------
@@ -79,20 +80,20 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     defaults: (c) => ({ columns: (c?.fields ?? []).slice(0, 5).map((f) => f.id).join(','), range: 'all', dateFieldId: dateId(c), sortFieldId: dateId(c), sortDir: 'desc', pageSize: '5', striped: true, searchable: true, totalRow: true, density: 'comfortable' }),
   },
   chart: {
-    type: 'chart', label: 'Chart', description: 'Line, bar, stacked bar, horizontal bar, doughnut, progress bars or a spinning ring.',
+    type: 'chart', label: 'Chart', description: 'Line, bar, stacked bar, multi bar, horizontal bar, doughnut, progress bars or a spinning ring.',
     icon: 'chart', needsCollection: true, defaultWidth: 6,
     settings: [
       { key: 'chartType', label: 'Chart type', kind: 'select', choices: choices(CHART_TYPES, CHART_TYPE_LABELS) },
       { key: 'groupBy', label: 'Group by', kind: 'group', showIf: (s) => s['chartType'] !== 'ring' },
-      { key: 'splitBy', label: 'Split into', kind: 'group', emptyLabel: 'No split', showIf: isChart('stackedBar', 'line') },
+      { key: 'splitBy', label: 'Split into', kind: 'group', emptyLabel: 'No split', showIf: isChart('stackedBar', 'multiBar', 'line') },
       VALUE_FIELD, MEASURE, RANGE, DATE_FIELD,
       { key: 'target', label: 'Target', kind: 'number', hint: 'Progress bars and the ring fill up to this number.', showIf: isChart('progress', 'ring') },
       { key: 'limit', label: 'Most groups to show', kind: 'number', showIf: (s) => s['chartType'] !== 'ring' && s['chartType'] !== 'line' },
       { key: 'sort', label: 'Group order', kind: 'select', choices: choices(SORTS, SORT_LABEL), showIf: (s) => s['chartType'] !== 'ring' && s['chartType'] !== 'line' },
       { key: 'palette', label: 'Colours', kind: 'palette' },
       { key: 'height', label: 'Height', kind: 'select', choices: HEIGHT_CHOICES, showIf: (s) => !['progress', 'ring', 'doughnut'].includes(String(s['chartType'])) },
-      { key: 'legend', label: 'Show legend', kind: 'toggle', showIf: isChart('stackedBar', 'line', 'doughnut') },
-      { key: 'values', label: 'Show values on bars', kind: 'toggle', showIf: isChart('bar', 'stackedBar', 'horizontalBar') },
+      { key: 'legend', label: 'Show legend', kind: 'toggle', showIf: isChart('stackedBar', 'multiBar', 'line', 'doughnut') },
+      { key: 'values', label: 'Show values on bars', kind: 'toggle', showIf: isChart('bar', 'stackedBar', 'multiBar', 'horizontalBar') },
       { key: 'smooth', label: 'Smooth line', kind: 'toggle', showIf: isChart('line') },
       { key: 'fill', label: 'Fill under the line', kind: 'toggle', showIf: isChart('line') },
     ],
@@ -146,9 +147,49 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     settings: [{ key: 'text', label: 'Text', kind: 'textarea' }, { key: 'size', label: 'Text size', kind: 'select', choices: [{ value: 'body', label: 'Normal' }, { value: 'large', label: 'Large' }] }],
     defaults: () => ({ text: 'Write anything here.', size: 'body' }),
   },
+  insights: {
+    type: 'insights', label: 'Insights card', description: 'Choose one card for spending, tasks, check-ins, or your diary streak.',
+    icon: 'sparkle', needsCollection: false, defaultWidth: 6,
+    settings: [{ key: 'card', label: 'Card', kind: 'select', choices: [...INSIGHT_CARDS] }],
+    defaults: () => ({ card: 'overview' }),
+  },
+  focus: {
+    type: 'focus', label: 'Focus timer', description: 'Pomodoro, 52 / 17, deep work, Kaizen or your own timer. Every session is saved.',
+    icon: 'timer', needsCollection: false, defaultWidth: 6, settings: [], defaults: () => ({}),
+  },
+  focusStats: {
+    type: 'focusStats', label: 'Focus stats', description: 'Focus minutes today and this week, your streak and how well you focused.',
+    icon: 'chart', needsCollection: false, defaultWidth: 6,
+    settings: [{ key: 'goal', label: 'Daily focus goal (minutes)', kind: 'number' }], defaults: () => ({ goal: 120 }),
+  },
+  kaizen: {
+    type: 'kaizen', label: 'Kaizen', description: 'One small improvement a day. Tick it off and note what you learned.',
+    icon: 'target', needsCollection: false, defaultWidth: 6, settings: [], defaults: () => ({}),
+  },
+  notebook: {
+    type: 'notebook', label: 'Notebook', description: 'Notes with headings, lists, checklists and links.',
+    icon: 'notebook', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
+  },
+  assistant: {
+    type: 'assistant', label: 'Assistant', description: 'Chat with an AI model of your choice. It can read your planner if you allow it.',
+    icon: 'bot', needsCollection: false, defaultWidth: 12, settings: [], defaults: () => ({}),
+  },
+  diary: {
+    type: 'diary', label: 'Diary', description: 'One page a day, with mood and "on this day" from past years.',
+    icon: 'book', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
+  },
+  embed: {
+    type: 'embed', label: 'Web page', description: 'Show another website, like your own app, inside this page.',
+    icon: 'globe', needsCollection: false, defaultWidth: 12,
+    settings: [
+      { key: 'url', label: 'Web address', kind: 'text', hint: 'Starts with https://. Some sites do not allow being shown inside other sites.' },
+      { key: 'height', label: 'Height', kind: 'select', choices: [{ value: 'screen', label: 'Fill the screen' }, { value: 'tall', label: 'Tall' }, { value: 'medium', label: 'Medium' }] },
+    ],
+    defaults: () => ({ url: '', height: 'screen' }),
+  },
 };
 
-export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today'];
+export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today', 'embed', 'insights', 'focus', 'focusStats', 'kaizen'];
 
 /** Choices for a "group" setting: time buckets plus groupable fields. */
 export function groupChoices(collection: Collection | undefined, includeTime: boolean, emptyLabel?: string): Choice[] {

@@ -1,0 +1,68 @@
+<ng-template #line let-parts>
+  @for (part of parts; track $index) {
+    @switch (part.kind) {
+      @case ('bold') { <strong class="font-semibold text-ink">{{ part.text }}</strong> }
+      @case ('code') { <code class="rounded-xs bg-surface-sunken px-1.5 py-0.5 text-[0.9em]">{{ part.text }}</code> }
+      @case ('link') { <a class="text-primary underline underline-offset-[3px] hover:text-primary-hover" [href]="part.href" target="_blank" rel="noopener noreferrer nofollow">{{ part.text }}</a> }
+      @default {<ng-container>{{ part.text }}</ng-container>}
+    }
+  }
+</ng-template>
+
+@for (block of blocks(); track $index) {
+  @switch (block.kind) {
+    @case ('h') {
+      @if (level(block) === 1) {
+        <h3 class="mt-1 text-lg font-bold tracking-[-0.015em]"><ng-container *ngTemplateOutlet="line; context: { $implicit: inline(block) }" /></h3>
+      } @else {
+        <h4 class="mt-1 text-md font-[650]"><ng-container *ngTemplateOutlet="line; context: { $implicit: inline(block) }" /></h4>
+      }
+    }
+    @case ('ul') {
+      <ul class="grid list-disc gap-1 pl-5 marker:text-ink-faint">
+        @for (item of items(block); track $index) {
+          <li><ng-container *ngTemplateOutlet="line; context: { $implicit: item }" /></li>
+        }
+      </ul>
+    }
+    @case ('ol') {
+      <ol class="grid list-decimal gap-1 pl-5 marker:text-ink-faint marker:tabular-nums" [attr.start]="start(block)">
+        @for (item of items(block); track $index) {
+          <li><ng-container *ngTemplateOutlet="line; context: { $implicit: item }" /></li>
+        }
+      </ol>
+    }
+    @case ('quote') {
+      <blockquote class="border-l-[3px] border-line-strong pl-3.5 text-ink-muted"><ng-container *ngTemplateOutlet="line; context: { $implicit: inline(block) }" /></blockquote>
+    }
+    @case ('code') {
+      <pre class="overflow-x-auto rounded-sm bg-surface-sunken p-3.5 text-sm leading-normal whitespace-pre">{{ code(block) }}</pre>
+    }
+    @case ('table') {
+      <div class="overflow-x-auto rounded-sm border border-line">
+        <table class="w-full border-collapse text-sm">
+          <thead class="bg-surface-muted text-left">
+            <tr>
+              @for (cell of head(block); track $index) {
+                <th class="px-3 py-2 font-semibold"><ng-container *ngTemplateOutlet="line; context: { $implicit: cell }" /></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(block); track $index) {
+              <tr class="border-t border-line">
+                @for (cell of row; track $index) {
+                  <td class="px-3 py-2 align-top tabular-nums"><ng-container *ngTemplateOutlet="line; context: { $implicit: cell }" /></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('hr') { <hr class="border-0 border-t border-line" /> }
+    @default {
+      <p><ng-container *ngTemplateOutlet="line; context: { $implicit: inline(block) }" /></p>
+    }
+  }
+}

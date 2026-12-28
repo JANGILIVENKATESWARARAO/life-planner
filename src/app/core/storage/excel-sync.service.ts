@@ -156,7 +156,7 @@ export class ExcelSyncService {
     const data = this.store.data();
     if (!data) return;
     const X = await this.lib();
-    download(encodeWorkbook(X, data, this.base).bytes, this.fileName() || 'life-planner-2027.xlsx');
+    download(encodeWorkbook(X, data, this.base).bytes, this.fileName() || 'life-planner.xlsx');
   }
 
   /** Imports a workbook picked with a normal file input (all browsers). */

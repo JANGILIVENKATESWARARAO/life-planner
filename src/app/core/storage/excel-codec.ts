@@ -1,4 +1,4 @@
-import { unifyStarterCalendar } from '../domain/calendar-view';
+import { upgradePlanner } from '../domain/templates';
 import type { WorkBook, WorkSheet } from 'xlsx';
 import { BLOCK_HEIGHTS, BLOCK_TYPES, BLOCK_WIDTHS, Block, CellValue, Collection, FIELD_TYPES, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, TONES, createId, pick } from '../domain/model';
 import { normalizeName, readValue } from '../domain/fields';
@@ -135,7 +135,7 @@ export function decodeWorkbook(X: XlsxLib, workbook: WorkBook, fallbackProfile: 
     });
   });
 
-  return { data: unifyStarterCalendar({ version: 2, profile, collections: collections.map(({ sheet: _sheet, ...c }) => c), records, pages, blocks }), notes };
+  return { data: upgradePlanner({ version: 2, profile, collections: collections.map(({ sheet: _sheet, ...c }) => c), records, pages, blocks }), notes };
 }
 
 /** Any workbook: each sheet becomes a collection, column types are guessed, and a page shows them as tables. */
@@ -177,6 +177,13 @@ export function guessType(header: string, values: unknown[]): FieldType {
   const distinct = new Set(filled.map((v) => String(v).trim().toLowerCase()));
   if (filled.length >= 4 && distinct.size <= Math.max(2, Math.floor(filled.length / 3)) && distinct.size <= 12) return 'select';
   return 'text';
+}
+
+/** Sheets the planner owns in a workbook: its layout sheets plus one sheet per list. Empty when it is not a planner. */
+export function plannerSheetNames(X: XlsxLib, workbook: WorkBook): string[] {
+  if (!workbook.Sheets[META.collections]) return [];
+  const lists = objects(toGrid(X, workbook.Sheets[META.collections])).map((r) => text(r['sheet'])).filter(Boolean);
+  return [...new Set([...Object.values(META), ...lists])].filter((name) => workbook.Sheets[name]);
 }
 
 /** Writes the planner into a workbook. Sheets the app does not own are kept as they are. */

@@ -12,16 +12,88 @@ describe('PageViewComponent', () => {
     store.start({ name: 'Test', currency: 'INR', theme: 'light' }, true);
   });
 
-  it('renders the page blocks and turns on editing tools', () => {
+  it('opens Money without a warning and lets one eye show and hide all amounts', () => {
     const fixture = TestBed.createComponent(PageViewComponent);
     fixture.componentRef.setInput('pageId', 'p-money');
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[role="dialog"]')).toBeNull();
     expect(element.querySelectorAll('app-block-frame').length).toBe(store.blocks('p-money').length);
-    expect(element.querySelector('[role="toolbar"]')).toBeNull();
-    fixture.componentInstance.toggleEditing();
+    // Amounts are hidden; counts like "3 items" still show.
+    expect(element.textContent).not.toMatch(/₹\s?\d/);
+    expect(element.querySelectorAll('ui-secret').length).toBeGreaterThan(3);
+    expect(element.querySelectorAll('ui-secret button').length).toBe(0);
+    expect(element.querySelectorAll('button[aria-label="Show all amounts"]').length).toBe(1);
+    const eye = element.querySelector<HTMLButtonElement>('button[aria-label="Show all amounts"]')!;
+    eye.click();
     fixture.detectChanges();
-    expect(element.querySelectorAll('[role="toolbar"]').length).toBe(store.blocks('p-money').length);
+    expect(element.querySelectorAll('ui-secret .sr-only').length).toBe(0);
+    expect(element.textContent).toMatch(/₹\s?\d/);
+    eye.click();
+    fixture.detectChanges();
+    expect(element.textContent).not.toMatch(/₹\s?\d/);
+    // Leave while revealed: returning must start hidden again.
+    eye.click();
+    fixture.detectChanges();
+    expect(element.textContent).toMatch(/₹\s?\d/);
+    fixture.componentRef.setInput('pageId', 'p-today');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('pageId', 'p-money');
+    fixture.detectChanges();
+    expect(element.querySelector('[role="dialog"]')).toBeNull();
+    expect(element.querySelector('app-block-frame')).not.toBeNull();
+    expect(element.querySelector('button[aria-label="Show all amounts"]')).not.toBeNull();
+    expect(element.textContent).not.toMatch(/₹\s?\d/);
+  });
+
+  it('shows amounts normally on other pages', () => {
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', 'p-today');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('ui-secret')).toBeNull();
+  });
+
+  it('keeps a renamed Money template masked without a warning', () => {
+    store.addTemplate('money', true);
+    const copy = store.pages().find((page) => page.title === 'Money' && page.id !== 'p-money')!;
+    expect(copy).toBeTruthy();
+    store.updatePage(copy.id, { title: 'Personal budget', icon: 'list' });
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', copy.id);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('[role="dialog"]')).toBeNull();
+    expect(element.querySelector('app-block-frame')).not.toBeNull();
+    expect(element.querySelector('button[aria-label="Show all amounts"]')).not.toBeNull();
+    expect(element.textContent).not.toMatch(/₹\s?\d/);
+  });
+
+  it('shows the same water counter on Hydraa and Today', () => {
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', 'p-hydra');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('h1')?.textContent).toBe('Hydraa');
+    const water = store.blocks('p-today').find((block) => block.type === 'counter');
+    expect(fixture.componentInstance.sharedWater()?.id).toBe(water?.id);
+    el.querySelector<HTMLButtonElement>('app-counter-block [aria-label="One more"]')!.click();
+    fixture.componentRef.setInput('pageId', 'p-today');
+    fixture.detectChanges();
+    expect(el.querySelector('app-counter-block strong')?.textContent).toBe('5');
+  });
+
+  it('renders Insights as separate blocks and reorders just the card that was moved', () => {
+    const fixture = TestBed.createComponent(PageViewComponent);
+    fixture.componentRef.setInput('pageId', 'p-insights');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('app-block-frame app-insights-block')).toHaveLength(12);
+    expect(el.querySelectorAll('app-insights-block h2')).toHaveLength(12);
+    expect(fixture.componentInstance.hasAmounts()).toBe(true);
+    const before = store.blocks('p-insights');
+    fixture.componentInstance.drop({ previousIndex: 1, currentIndex: 4 } as never);
+    expect(store.blocks('p-insights')[4].id).toBe(before[1].id);
+    expect(store.blocks('p-insights')[0].id).toBe(before[0].id);
   });
 
   it('saves a new order after a drop', () => {

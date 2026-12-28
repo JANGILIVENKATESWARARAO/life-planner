@@ -8,7 +8,7 @@ import { ButtonComponent } from '../../ui/button/button.component';
   imports: [ButtonComponent],
   templateUrl: './toast.component.html',
   styleUrl: './toast.component.scss',
-  host: { class: 'pointer-events-none fixed bottom-6 left-1/2 z-60 -translate-x-1/2 max-nav:bottom-[92px]' },
+  host: { class: 'pointer-events-none fixed bottom-6 left-1/2 z-60 -translate-x-1/2 max-nav:bottom-[calc(4.75rem_+_env(safe-area-inset-bottom))] max-nav:w-[calc(100%_-_2rem)]' },
 })
 export class ToastComponent {
   readonly store = inject(PlannerStore);

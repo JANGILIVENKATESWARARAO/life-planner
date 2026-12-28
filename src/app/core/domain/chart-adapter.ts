@@ -1,11 +1,18 @@
 import { ChartOptions, ChartSort, DataRow, GroupBy, Measure, MEASURES, SORTS } from './chart-engine';
 import { CellValue, Collection, Field, PlannerRecord, fieldOf, firstField, pick } from './model';
+import { readValue } from './fields';
+
+export function goalProgress(records: readonly PlannerRecord[], collection: Collection | undefined): { achieved: number; total: number } {
+  const achievedField = collection?.fields.find((field) => field.type === 'checkbox' && field.id === 'done') ?? firstField(collection, 'checkbox');
+  const achieved = achievedField ? records.filter((record) => readValue(record.values[achievedField.id], 'checkbox') === true).length : 0;
+  return { achieved, total: records.length };
+}
 
 /** Chart kinds a chart block can draw. */
-export const CHART_TYPES = ['bar', 'stackedBar', 'horizontalBar', 'line', 'doughnut', 'progress', 'ring'] as const;
+export const CHART_TYPES = ['bar', 'stackedBar', 'multiBar', 'horizontalBar', 'line', 'doughnut', 'progress', 'ring'] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 export const CHART_TYPE_LABELS: Record<ChartType, string> = {
-  bar: 'Bar', stackedBar: 'Stacked bar', horizontalBar: 'Horizontal bar', line: 'Line',
+  bar: 'Bar', stackedBar: 'Stacked bar', multiBar: 'Multi bar', horizontalBar: 'Horizontal bar', line: 'Line',
   doughnut: 'Doughnut', progress: 'Progress bars', ring: 'Spinning ring',
 };
 
@@ -35,7 +42,7 @@ export interface ChartUnit { unit: 'money' | 'number'; suffix: string; }
 /** What the chart's numbers mean: money, minutes, or a plain count. */
 export function chartUnit(collection: Collection | undefined, settings: Record<string, CellValue>): ChartUnit {
   const valueField = fieldOf(collection, String(settings['valueFieldId'] ?? ''));
-  if (!valueField) return { unit: 'number', suffix: '' };
+  if (!valueField || settings['measure'] === 'count') return { unit: 'number', suffix: '' };
   if (valueField.type === 'money') return { unit: 'money', suffix: '' };
   return { unit: 'number', suffix: /min/i.test(valueField.name) ? 'min' : '' };
 }
@@ -71,7 +78,7 @@ export function chartOptions(collection: Collection | undefined, settings: Recor
   const groupField = fieldFromKey(collection, groupKey);
   const splitField = fieldFromKey(collection, settings['splitBy']);
   const type = pick(settings['chartType'], CHART_TYPES, 'bar');
-  const canSplit = type === 'stackedBar' || type === 'line';
+  const canSplit = type === 'stackedBar' || type === 'multiBar' || type === 'line';
   let groupBy: GroupBy;
   if (groupField) groupBy = 'category';
   else groupBy = groupKey === 'week' ? 'week' : groupKey === 'day' ? 'date' : groupKey === 'month' ? 'month' : 'category';

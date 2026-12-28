@@ -1,8 +1,11 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CellValue, Field, blankValues } from '../../core/domain/model';
-import { readValue } from '../../core/domain/fields';
+import { readValue, richTextToPlain } from '../../core/domain/fields';
 import { recordTitle } from '../../core/domain/record-text';
+import { newRecordError } from '../../core/domain/record-validation';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { MoneyMask } from '../money-mask.service';
+import { DeleteConfirmService } from '../delete-confirm.service';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { DialogComponent } from '../../ui/dialog/dialog.component';
 import { InputComponent } from '../../ui/input/input.component';
@@ -20,7 +23,9 @@ import { RecordDialogService } from './record-dialog.service';
 })
 export class RecordDialogComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   readonly dialog = inject(RecordDialogService);
+  readonly moneyMask = inject(MoneyMask);
   readonly starList = [1, 2, 3, 4, 5];
 
   readonly collection = computed(() => this.store.collection(this.dialog.state()?.collectionId ?? ''));
@@ -30,6 +35,7 @@ export class RecordDialogComponent {
   });
   /** Values being edited. Saved on "Save" for new records, right away for existing ones. */
   readonly draft = signal<Record<string, CellValue>>({});
+  readonly saveError = signal('');
   readonly heading = computed(() => {
     const record = this.record();
     const collection = this.collection();
@@ -40,6 +46,7 @@ export class RecordDialogComponent {
     effect(() => {
       const state = this.dialog.state();
       const collection = this.collection();
+      this.saveError.set('');
       if (!state || !collection) return;
       const existing = state.recordId ? this.store.records(state.collectionId).find((r) => r.id === state.recordId) : undefined;
       this.draft.set(existing ? { ...existing.values } : { ...blankValues(collection), ...state.preset });
@@ -59,8 +66,12 @@ export class RecordDialogComponent {
   text(field: Field): string {
     return String(this.valueOf(field) ?? '');
   }
+  plain(field: Field): string {
+    return richTextToPlain(this.text(field));
+  }
 
   set(field: Field, raw: unknown): void {
+    this.saveError.set('');
     const value = readValue(raw, field.type, field.options);
     this.draft.update((d) => ({ ...d, [field.id]: value }));
     const record = this.record();
@@ -69,13 +80,22 @@ export class RecordDialogComponent {
 
   save(): void {
     const state = this.dialog.state();
-    if (state && !state.recordId) this.store.addRecord(state.collectionId, this.draft());
-    this.dialog.close();
+    const list = this.collection();
+    if (!state || state.recordId || !list) return;
+    const error = newRecordError(list, this.draft());
+    if (error) {
+      this.saveError.set(error);
+      return;
+    }
+    if (this.store.addRecord(list.id, this.draft())) this.dialog.close();
   }
 
   remove(): void {
     const record = this.record();
-    if (record) this.store.removeRecord(record.id);
-    this.dialog.close();
+    if (!record) return;
+    this.deletion.ask('Delete item?', 'This item will be removed from its list.', () => {
+      this.store.removeRecord(record.id);
+      this.dialog.close();
+    });
   }
 }

@@ -1,4 +1,4 @@
-<div class="grid items-center justify-items-center gap-5 @min-[420px]:grid-cols-[auto_1fr] @min-[420px]:justify-items-start">
+<div class="grid items-center justify-items-center gap-4">
   <div class="relative aspect-square w-[min(200px,100%)]">
     <svg class="block size-full overflow-visible" [attr.viewBox]="'0 0 ' + size + ' ' + size" role="img" [attr.aria-label]="summary()" (mouseleave)="hover.set(-1)">
       <g class="origin-center transform-fill animate-spin-in">
@@ -13,7 +13,7 @@
     </div>
   </div>
   @if (showLegend()) {
-    <ul class="grid w-full gap-1.5">
+    <ul class="flex w-full flex-wrap justify-center gap-x-3.5 gap-y-1.5">
       @for (slice of slices(); track slice.index) {
         <li class="flex items-center gap-2 rounded-sm px-2 py-1 text-base transition-colors duration-150" [class.bg-surface-muted]="hover() === slice.index" (mouseenter)="hover.set(slice.index)" (mouseleave)="hover.set(-1)">
           <i class="inline-block size-2.5 flex-none rounded-[3px]" [style.background]="slice.color"></i><span class="flex-1 wrap-anywhere">{{ slice.label }}</span><span class="tabular-nums text-ink-muted">{{ slice.percent }}%</span>

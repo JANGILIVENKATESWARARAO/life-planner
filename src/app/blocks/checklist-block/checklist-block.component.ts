@@ -2,8 +2,11 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { DATE_RANGES, todayIso } from '../../core/domain/dates';
 import { Block, PlannerRecord, firstField, pick, titleField } from '../../core/domain/model';
 import { pageOf, queryRecords } from '../../core/domain/query';
-import { recordMeta, recordTitle } from '../../core/domain/record-text';
+import { recordMeta, recordMoney, recordTitle } from '../../core/domain/record-text';
+import { MoneyMask } from '../../shared/money-mask.service';
+import { SecretComponent } from '../../ui/secret/secret.component';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { DeleteConfirmService } from '../../shared/delete-confirm.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { IconComponent } from '../../ui/icon/icon.component';
@@ -12,13 +15,14 @@ import { PagerComponent } from '../../ui/pager/pager.component';
 /** Tick things off. A finished item checks itself and fades, then slides down the list. */
 @Component({
   selector: 'app-checklist-block',
-  imports: [EmptyStateComponent, IconComponent, PagerComponent],
+  imports: [EmptyStateComponent, IconComponent, PagerComponent, SecretComponent],
   templateUrl: './checklist-block.component.html',
   styleUrl: './checklist-block.component.scss',
   host: { class: 'block' },
 })
 export class ChecklistBlockComponent {
   private readonly store = inject(PlannerStore);
+  private readonly deletion = inject(DeleteConfirmService);
   private readonly dialog = inject(RecordDialogService);
   readonly block = input.required<Block>();
   readonly page = signal(1);
@@ -34,7 +38,13 @@ export class ChecklistBlockComponent {
       sortFieldId: String(s['sortFieldId'] ?? ''), sortDir: s['sortDir'] === 'desc' ? 'desc' : 'asc',
     }, this.today);
   });
-  readonly slice = computed(() => pageOf(this.items(), this.page(), Number(this.block().settings['pageSize']) || 8));
+  readonly pageSize = computed(() => Number(this.block().settings['pageSize']) || 8);
+  /** The rows drop-down under the list saves into the block, so it is remembered. */
+  setPageSize(size: number): void {
+    this.store.updateBlockSettings(this.block().id, { pageSize: String(size) });
+    this.page.set(1);
+  }
+  readonly slice = computed(() => pageOf(this.items(), this.page(), this.pageSize()));
   readonly doneCount = computed(() => {
     const done = this.doneField();
     return done ? this.items().filter((r) => r.values[done.id]).length : 0;
@@ -45,8 +55,13 @@ export class ChecklistBlockComponent {
   title(record: PlannerRecord): string {
     return recordTitle(record, this.collection());
   }
+  private readonly mask = inject(MoneyMask, { optional: true });
+  /** On a Money page the amount is shown on its own, hidden behind an eye. */
+  money(record: PlannerRecord): string {
+    return this.mask?.active() ? recordMoney(record, this.collection(), this.store.currency()) : '';
+  }
   meta(record: PlannerRecord): string {
-    return recordMeta(record, this.collection(), this.store.currency(), this.showDate());
+    return recordMeta(record, this.collection(), this.store.currency(), this.showDate(), !this.mask?.active());
   }
   isDone(record: PlannerRecord): boolean {
     const done = this.doneField();
@@ -60,7 +75,7 @@ export class ChecklistBlockComponent {
     this.dialog.edit(record.collectionId, record.id);
   }
   remove(record: PlannerRecord): void {
-    this.store.removeRecord(record.id);
+    this.deletion.ask('Delete item?', `Delete "${this.title(record)}"?`, () => this.store.removeRecord(record.id));
   }
 
   /** New items get today's date when the list shows today or later. */

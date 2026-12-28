@@ -45,11 +45,14 @@ export function formatDate(iso: string, options: Intl.DateTimeFormatOptions): st
   if (!iso) return '';
   return parseIso(iso).toLocaleDateString('en-US', options);
 }
-export function formatTime12(hhmm: string): string {
+/** 24-hour time everywhere: "09:30", "15:00". */
+export function formatTime(hhmm: string): string {
   if (!/^\d{1,2}:\d{2}$/.test(hhmm)) return '';
   const [h, m] = hhmm.split(':').map(Number);
-  return `${((h + 11) % 12) + 1}:${pad(m)} ${h >= 12 ? 'PM' : 'AM'}`;
+  return `${pad(h)}:${pad(m)}`;
 }
+/** Old name kept so files that still use it show 24-hour time too. */
+export const formatTime12 = formatTime;
 export function percent(done: number, total: number): number {
   return total > 0 ? Math.round((done / total) * 100) : 0;
 }

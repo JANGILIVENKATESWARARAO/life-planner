@@ -22,7 +22,7 @@ export function dayStones(collections: readonly Collection[], recordsOf: (id: st
       const finished = todays.filter((r) => r.values[done.id]).length;
       stones.push({ label: c.name, tone: c.tone, done: finished, total: todays.length, percent: percent(finished, todays.length) });
     } else if (choice && choice.options.length && c.fields.length <= 3) {
-      const logged = new Set(todays.map((r) => String(r.values[choice.id] ?? ''))).size;
+      const logged = new Set(todays.map((r) => String(r.values[choice.id] ?? '')).filter((value) => choice.options.includes(value))).size;
       stones.push({ label: c.name, tone: c.tone, done: logged, total: choice.options.length, percent: percent(logged, choice.options.length) });
     }
   }

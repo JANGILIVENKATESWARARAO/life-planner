@@ -19,6 +19,9 @@
               <span class="flex-none text-sm tabular-nums text-ink-muted">{{ meta(record) }}</span>
             }
           </button>
+          @if (money(record); as amount) {
+            <ui-secret class="flex-none text-sm text-ink-muted" [text]="amount" [label]="'amount for ' + title(record)" />
+          }
           <button type="button" class="grid size-7 flex-none place-items-center rounded-full text-ink-faint hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 group-hover/item:opacity-100 [@media(hover:hover)]:opacity-0" [attr.aria-label]="'Delete ' + title(record)" (click)="remove(record)"><ui-icon name="close" [size]="14" /></button>
         </li>
       }
@@ -26,7 +29,7 @@
   } @else {
     <ui-empty-state [message]="range() === 'today' ? 'Nothing for today yet.' : 'Nothing here yet.'" />
   }
-  <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" (pageChange)="page.set($event)" />
+  <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" [pageSize]="pageSize()" (pageChange)="page.set($event)" [sizes]="[5, 8, 12, 20]" (pageSizeChange)="setPageSize($event)" />
   @if (showAdd()) {
     <form class="mt-2 flex items-center gap-2.5 rounded-sm px-2 text-ink-faint focus-within:bg-surface-muted focus-within:text-ink" (submit)="add($event)">
       <ui-icon name="plus" [size]="16" />

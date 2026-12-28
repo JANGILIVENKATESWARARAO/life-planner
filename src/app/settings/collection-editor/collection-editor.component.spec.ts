@@ -10,6 +10,21 @@ describe('CollectionEditorComponent', () => {
     store.start({ name: 'Test', currency: 'INR', theme: 'light' }, true);
   });
 
+  it('moves fields by drag and keyboard without changing record values', () => {
+    const fixture = TestBed.createComponent(CollectionEditorComponent);
+    fixture.componentRef.setInput('collectionId', 'c-expenses');
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const fields = [...store.collection('c-expenses')!.fields];
+    const records = structuredClone(store.records('c-expenses'));
+    c.dropField({ previousIndex: 0, currentIndex: 2 } as never);
+    expect(store.collection('c-expenses')!.fields[2].id).toBe(fields[0].id);
+    c.moveByKey(new KeyboardEvent('keydown'), fields[0], -1);
+    expect(store.collection('c-expenses')!.fields[1].id).toBe(fields[0].id);
+    expect(store.records('c-expenses')).toEqual(records);
+    expect(c.reorderAnnouncement()).toContain('position 2');
+  });
+
   it('adds a field, turns it into a choice field and sets its choices', () => {
     const fixture = TestBed.createComponent(CollectionEditorComponent);
     fixture.componentRef.setInput('collectionId', 'c-expenses');

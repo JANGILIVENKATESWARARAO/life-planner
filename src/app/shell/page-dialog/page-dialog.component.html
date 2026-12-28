@@ -1,0 +1,17 @@
+<ui-dialog [heading]="heading()" [width]="480" (closed)="closed.emit()">
+  <form class="grid gap-4" (submit)="$event.preventDefault(); save()">
+    <div class="flex items-end gap-3">
+      <span class="grid size-11 flex-none place-items-center rounded-md bg-surface-muted text-ink animate-pop" aria-hidden="true">
+        @for (shown of [icon()]; track shown) {
+          <ui-icon [name]="shown" [size]="22" />
+        }
+      </span>
+      <ui-input class="flex-1" label="Page name" placeholder="For example: Travel" [value]="title()" [autofocus]="true" (valueChange)="setTitle($event)" />
+    </div>
+    <ui-icon-picker label="Icon" [value]="icon()" (valueChange)="setIcon($event)" />
+    <div class="flex justify-end gap-2">
+      <button ui-button type="button" variant="ghost" (click)="closed.emit()">Cancel</button>
+      <button ui-button type="submit" variant="primary">{{ page() ? 'Save' : 'Create page' }}</button>
+    </div>
+  </form>
+</ui-dialog>

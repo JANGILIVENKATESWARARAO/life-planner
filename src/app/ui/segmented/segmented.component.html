@@ -1,5 +1,5 @@
 <div class="inline-flex flex-wrap gap-1 rounded-full bg-surface-muted p-1" role="radiogroup" [attr.aria-label]="label()">
   @for (choice of choices(); track choice.value) {
-    <button type="button" role="radio" class="min-h-8 rounded-full bg-transparent px-3.5 text-sm font-medium text-ink-muted transition-colors duration-150 hover:text-ink aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-card" [attr.aria-checked]="choice.value === value()" (click)="valueChange.emit(choice.value)">{{ choice.label }}</button>
+    <button type="button" role="radio" class="min-h-8 max-nav:min-h-11 rounded-full bg-transparent px-3.5 text-sm font-medium text-ink-muted transition-colors duration-150 hover:text-ink aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-card" [attr.aria-checked]="choice.value === value()" (click)="valueChange.emit(choice.value)">{{ choice.label }}</button>
   }
 </div>

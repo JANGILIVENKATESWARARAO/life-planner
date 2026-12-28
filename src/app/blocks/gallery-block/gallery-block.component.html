@@ -1,5 +1,5 @@
 @if (collection()) {
-  <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3.5 data-[size=l]:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] data-[size=s]:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]" [attr.data-size]="size()">
+  <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3.5 data-[size=l]:grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] data-[size=s]:grid-cols-[repeat(auto-fill,minmax(min(100%,160px),1fr))]" [attr.data-size]="size()">
     @for (card of cards(); track card.record.id; let i = $index) {
       <button type="button" class="flex flex-col overflow-hidden rounded-md bg-surface p-0 text-left shadow-card animate-rise transition-[translate,box-shadow] duration-200 ease-glide hover:-translate-y-[3px] hover:shadow-pop" [style.--card-tone]="card.tone" [style.animation-delay.ms]="i * 40" (click)="open(card.record)">
         <span class="relative grid aspect-[4/3] place-items-center bg-linear-150 from-[color-mix(in_oklab,var(--card-tone)_45%,var(--color-surface))] to-[color-mix(in_oklab,var(--card-tone)_15%,var(--color-surface))]" [class.saturate-60]="card.done">

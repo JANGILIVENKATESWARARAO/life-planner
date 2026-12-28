@@ -6,7 +6,7 @@
   </div>
   <div class="relative mx-auto flex w-[min(240px,100%)] flex-col items-center pb-2.5" role="img" [attr.aria-label]="'Today is ' + percent() + '% done'">
     @for (stone of cairn(); track stone.label) {
-      <span class="stone" [class.full]="stone.percent >= 100" [style.width.%]="stone.width" [style.--tone]="'var(--color-' + stone.tone + ')'" [style.--fill]="stone.percent" [style.--tilt]="stone.tilt + 'deg'" [style.animation-delay.s]="stone.delay"></span>
+      <span class="stone" [class.full]="stone.percent >= 100" [style.width.%]="stone.width" [style.--tone]="'var(--color-' + stone.tone + ')'" [style.--fill]="stone.percent" [style.--tilt]="stone.tilt + 'deg'" [style.animation-delay.s]="stone.delay" [style.z-index]="stone.layer"></span>
     }
     <span class="ground mt-1 h-2.5 w-[120%] rounded-[50%]" aria-hidden="true"></span>
   </div>
@@ -14,10 +14,10 @@
     <p class="text-[length:clamp(56px,8cqi,88px)] font-bold leading-none tracking-[-0.05em] tabular-nums">{{ percent() }}<span class="ml-0.5 text-[0.4em] font-semibold text-ink-faint">%</span></p>
     <ul class="mt-3.5 grid gap-1.5">
       @for (stone of stones(); track stone.label) {
-        <li class="flex items-center gap-2 text-base">
-          <span class="size-2 rounded-full" [style.background]="'var(--color-' + stone.tone + ')'"></span>
-          <span class="flex-1 text-ink-muted">{{ stone.label }}</span>
-          <span class="tabular-nums">{{ stone.done }}/{{ stone.total }}</span>
+        <li class="grid grid-cols-[minmax(0,1fr)_minmax(3rem,1.25fr)_auto] items-center gap-3 text-base">
+          <span class="min-w-0 wrap-anywhere text-ink-muted">{{ stone.label }}</span>
+          <ui-progress-bar [value]="stone.percent" [tone]="'var(--color-' + stone.tone + ')'" [label]="stone.label + ' progress'" />
+          <span class="min-w-[3ch] text-right tabular-nums">{{ stone.done }}/{{ stone.total }}</span>
         </li>
       } @empty {
         <li class="text-base text-ink-faint">Add something for today to see your progress.</li>
@@ -25,3 +25,30 @@
     </ul>
   </div>
 </div>
+
+@if (checkin(); as c) {
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-5">
+    @if (c.mood) {
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm font-medium text-ink-muted" id="today-mood-label">How are you feeling?</p>
+        <div class="flex gap-1" role="radiogroup" aria-labelledby="today-mood-label">
+          @for (m of c.moods; track m.value) {
+            <button type="button" role="radio" class="grid size-11 place-items-center rounded-full text-ink-muted transition-[background-color,color,scale] duration-200 ease-glide hover:bg-surface-muted hover:text-ink active:scale-90 aria-checked:scale-110 aria-checked:bg-primary aria-checked:text-on-primary" [attr.aria-checked]="m.value === c.moodValue" [attr.aria-label]="m.value" [attr.title]="m.value" (click)="setMood(m.value)"><ui-icon [name]="m.icon" [size]="24" /></button>
+          }
+        </div>
+        @if (c.moodValue) { <span class="text-base font-medium">{{ c.moodValue }}</span> }
+      </div>
+    }
+    @if (c.energy) {
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="text-sm font-medium text-ink-muted" id="today-energy-label">Energy</p>
+        <div class="flex" role="radiogroup" aria-labelledby="today-energy-label">
+          @for (n of c.levels; track n) {
+            <button type="button" role="radio" class="grid size-10 place-items-center rounded-full text-ink-faint transition-[color,scale] duration-200 ease-glide hover:text-amber active:scale-90 data-on:text-amber data-on:[&_path]:fill-current" [attr.data-on]="n <= c.energyValue || null" [attr.aria-checked]="n === c.energyValue" [attr.aria-label]="'Energy ' + n + ' of 5'" [attr.title]="'Energy ' + n + ' of 5'" (click)="setEnergy(n)"><ui-icon name="zap" [size]="20" /></button>
+          }
+        </div>
+        <span class="text-sm tabular-nums text-ink-muted">{{ c.energyValue }}/5</span>
+      </div>
+    }
+  </div>
+}

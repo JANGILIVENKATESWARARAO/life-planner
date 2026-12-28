@@ -3,12 +3,11 @@ import { todayIso } from '../../core/domain/dates';
 import { Block, fieldOf, firstField } from '../../core/domain/model';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
-import { IconComponent } from '../../ui/icon/icon.component';
 
 /** Tap to count today, like glasses of water. Each tap fills one more glass. */
 @Component({
   selector: 'app-counter-block',
-  imports: [EmptyStateComponent, IconComponent],
+  imports: [EmptyStateComponent],
   templateUrl: './counter-block.component.html',
   styleUrl: './counter-block.component.scss',
   host: { class: 'block' },

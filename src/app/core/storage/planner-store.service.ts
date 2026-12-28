@@ -1,12 +1,12 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { unifyStarterCalendar } from '../domain/calendar-view';
 import { BLOCK_DEFS } from '../domain/blocks';
 import { readValue } from '../domain/fields';
+import { newRecordError } from '../domain/record-validation';
 import {
   Block, BlockType, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, TONES,
   blankValues, byOrder, createId,
 } from '../domain/model';
-import { addTemplate, starterPlanner } from '../domain/templates';
+import { addTemplate, starterPlanner, upgradePlanner } from '../domain/templates';
 import { todayIso } from '../domain/dates';
 import { idbGet, idbSet } from './idb';
 
@@ -25,6 +25,7 @@ export interface Toast { id: number; message: string; undo: boolean; }
 export class PlannerStore {
   readonly data = signal<PlannerData | null>(null);
   readonly loaded = signal(false);
+  readonly session = signal<'legacy' | 'landing' | 'guest' | 'owner'>('legacy');
   readonly toast = signal<Toast | null>(null);
 
   readonly profile = computed(() => this.data()?.profile ?? DEFAULT_PROFILE);
@@ -58,6 +59,18 @@ export class PlannerStore {
   private toastTimer?: ReturnType<typeof setTimeout>;
   private toastId = 0;
 
+  /** A session never loads or writes the old browser planner. */
+  beginSession(mode: 'landing' | 'owner' | 'guest'): void {
+    clearTimeout(this.saveTimer);
+    clearTimeout(this.toastTimer);
+    this.history = [];
+    this.toast.set(null);
+    this.data.set(null);
+    this.session.set(mode);
+    this.loaded.set(true);
+    if (mode === 'guest') this.start({ ...DEFAULT_PROFILE, name: 'Guest' }, true);
+  }
+
   collection(id: string): Collection | undefined {
     return this.collectionMap().get(id);
   }
@@ -75,7 +88,7 @@ export class PlannerStore {
   async load(): Promise<void> {
     try {
       const saved = await idbGet<PlannerData>(STORAGE_KEY);
-      if (saved && saved.version === 2) this.data.set(unifyStarterCalendar(saved));
+      if (saved && saved.version === 2) this.data.set(upgradePlanner(saved));
     } catch (error) {
       console.error('Could not read the saved planner', error);
     } finally {
@@ -86,6 +99,13 @@ export class PlannerStore {
   start(profile: Profile, sample: boolean): void {
     this.history = [];
     this.data.set(starterPlanner(profile, sample, todayIso()));
+    this.scheduleSave();
+  }
+
+  /** Uses a planner read from a file or Google Sheets when this browser has none yet. */
+  open(next: PlannerData): void {
+    this.history = [];
+    this.data.set(upgradePlanner(next));
     this.scheduleSave();
   }
 
@@ -121,7 +141,7 @@ export class PlannerStore {
 
   addRecord(collectionId: string, values: Record<string, CellValue> = {}): string {
     const collection = this.collection(collectionId);
-    if (!collection) return '';
+    if (!collection || newRecordError(collection, values)) return '';
     const record: PlannerRecord = {
       id: createId('r'), collectionId, created: new Date().toISOString().slice(0, 19), values: { ...blankValues(collection), ...values },
     };
@@ -147,8 +167,8 @@ export class PlannerStore {
 
   /* ---------------- Pages ---------------- */
 
-  addPage(title: string): string {
-    const page: Page = { id: createId('p'), title: title.trim() || 'New page', icon: 'list', locked: false, hidden: false, order: this.pages().length };
+  addPage(title: string, icon = 'list'): string {
+    const page: Page = { id: createId('p'), title: title.trim() || 'New page', icon: icon || 'list', locked: false, hidden: false, order: this.pages().length };
     this.commit((d) => ({ ...d, pages: [...d.pages, page] }));
     return page.id;
   }
@@ -158,12 +178,16 @@ export class PlannerStore {
   }
 
   movePage(id: string, step: -1 | 1): void {
-    const list = this.pages();
-    const from = list.findIndex((p) => p.id === id);
-    const to = from + step;
-    if (from < 0 || to < 0 || to >= list.length) return;
-    const next = [...list];
-    [next[from], next[to]] = [next[to], next[from]];
+    const from = this.pages().findIndex((p) => p.id === id);
+    this.movePageTo(id, from + step);
+  }
+
+  movePageTo(id: string, to: number): void {
+    const next = [...this.pages()];
+    const from = next.findIndex((p) => p.id === id);
+    if (from < 0 || !Number.isInteger(to) || to < 0 || to >= next.length || from === to) return;
+    const [page] = next.splice(from, 1);
+    next.splice(to, 0, page);
     const order = new Map(next.map((p, i) => [p.id, i]));
     this.commit((d) => ({ ...d, pages: d.pages.map((p) => ({ ...p, order: order.get(p.id) ?? p.order })) }));
   }
@@ -180,7 +204,7 @@ export class PlannerStore {
     const def = BLOCK_DEFS[type];
     const collection = this.collection(collectionId);
     const block: Block = {
-      id: createId('b'), pageId, type, title: collection && def.needsCollection ? collection.name : def.label,
+      id: createId('b'), pageId, type, title: type === 'insights' ? '' : collection && def.needsCollection ? collection.name : def.label,
       collectionId: def.needsCollection ? collectionId : '', w: def.defaultWidth, h: 'auto', order: -1, settings: def.defaults(collection),
     };
     this.commit((d) => ({ ...d, blocks: renumber([...d.blocks, block], pageId) }));
@@ -279,17 +303,19 @@ export class PlannerStore {
   }
 
   moveField(collectionId: string, fieldId: string, step: -1 | 1): void {
+    const fields = this.collection(collectionId)?.fields ?? [];
+    this.moveFieldTo(collectionId, fieldId, fields.findIndex((f) => f.id === fieldId) + step);
+  }
+
+  moveFieldTo(collectionId: string, fieldId: string, to: number): void {
+    const fields = [...(this.collection(collectionId)?.fields ?? [])];
+    const from = fields.findIndex((f) => f.id === fieldId);
+    if (from < 0 || !Number.isInteger(to) || to < 0 || to >= fields.length || from === to) return;
+    const [field] = fields.splice(from, 1);
+    fields.splice(to, 0, field);
     this.commit((d) => ({
       ...d,
-      collections: d.collections.map((c) => {
-        if (c.id !== collectionId) return c;
-        const fields = [...c.fields];
-        const from = fields.findIndex((f) => f.id === fieldId);
-        const to = from + step;
-        if (from < 0 || to < 0 || to >= fields.length) return c;
-        [fields[from], fields[to]] = [fields[to], fields[from]];
-        return { ...c, fields };
-      }),
+      collections: d.collections.map((c) => c.id === collectionId ? { ...c, fields } : c),
     }));
   }
 
@@ -330,6 +356,7 @@ export class PlannerStore {
 
   private scheduleSave(): void {
     clearTimeout(this.saveTimer);
+    if (this.session() !== 'legacy') return;
     this.saveTimer = setTimeout(() => {
       void idbSet(STORAGE_KEY, this.data()).catch((error: unknown) => console.error('Could not save in this browser', error));
     }, 300);

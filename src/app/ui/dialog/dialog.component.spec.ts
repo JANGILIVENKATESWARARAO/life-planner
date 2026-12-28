@@ -12,5 +12,7 @@ describe('DialogComponent', () => {
     expect(count).toBe(0);
     fixture.nativeElement.querySelector('div').click();
     expect(count).toBe(1);
+    fixture.nativeElement.querySelector('[aria-label="Close dialog"]').click();
+    expect(count).toBe(2);
   });
 });

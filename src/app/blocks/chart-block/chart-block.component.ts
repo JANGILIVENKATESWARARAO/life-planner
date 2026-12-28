@@ -1,10 +1,11 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { CHART_TYPES, chartOptions, chartRows, chartUnit, isFieldKey } from '../../core/domain/chart-adapter';
+import { CHART_TYPES, chartOptions, chartRows, chartUnit, goalProgress, isFieldKey } from '../../core/domain/chart-adapter';
 import { aggregate, buildChart } from '../../core/domain/chart-engine';
 import { DATE_RANGES, todayIso } from '../../core/domain/dates';
 import { Block, pick } from '../../core/domain/model';
 import { queryRecords } from '../../core/domain/query';
 import { PlannerStore } from '../../core/storage/planner-store.service';
+import { MoneyMask } from '../../shared/money-mask.service';
 import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component';
 import { BarChartComponent } from '../charts/bar-chart/bar-chart.component';
 import { DoughnutChartComponent } from '../charts/doughnut-chart/doughnut-chart.component';
@@ -41,11 +42,19 @@ export class ChartBlockComponent {
     const u = chartUnit(this.collection(), this.settings());
     return u.unit === 'money' ? 'money' : u.suffix === 'min' ? 'min' : 'number';
   });
-  readonly total = computed(() => aggregate(this.rows().map((r) => r.amount), this.options().measure));
+  private readonly mask = inject(MoneyMask, { optional: true });
+  /** Money chart values follow the page-level eye button. */
+  readonly moneyMasked = computed(() => Boolean(this.mask?.active()) && this.unit() === 'money');
+  readonly shownUnit = computed(() => (this.moneyMasked() && !this.mask?.revealed() ? 'hidden' : this.unit()));
+  readonly achievementRing = computed(() => this.type() === 'ring' && (
+    this.settings()['goalProgress'] === true ||
+    (this.block().pageId === 'p-vision' && this.block().collectionId === 'c-goals' && this.block().title === 'Achieved so far')));
+  readonly completion = computed(() => goalProgress(this.records(), this.collection()));
+  readonly total = computed(() => this.achievementRing() ? this.completion().achieved : aggregate(this.rows().map((r) => r.amount), this.options().measure));
   readonly height = computed(() => HEIGHTS[String(this.settings()['height'])] ?? 220);
   readonly palette = computed(() => String(this.settings()['palette'] || 'calm'));
   readonly currency = this.store.currency;
   readonly grouped = computed(() => isFieldKey(this.settings()['groupBy']) || ['month', 'week', 'day'].includes(String(this.settings()['groupBy'])));
   readonly flag = (key: string) => Boolean(this.settings()[key]);
-  readonly target = computed(() => Number(this.settings()['target']) || 0);
+  readonly target = computed(() => this.achievementRing() ? this.completion().total : Number(this.settings()['target']) || 0);
 }

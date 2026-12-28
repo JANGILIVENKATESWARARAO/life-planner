@@ -1,10 +1,10 @@
 import { compactNumber } from './chart-engine';
-import { formatDate, formatTime12, pad, toIsoDate } from './dates';
+import { formatDate, formatTime, pad, toIsoDate } from './dates';
 import { CellValue, Field, FieldType } from './model';
 
 export const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   text: 'Text', number: 'Number', money: 'Money', date: 'Date', time: 'Time',
-  checkbox: 'Checkbox', select: 'Choice', rating: 'Rating (1 to 5)', url: 'Link or image',
+  checkbox: 'Checkbox', select: 'Choice', rating: 'Rating (1 to 5)', url: 'Link or image', richtext: 'Rich text (notebook)',
 };
 
 const LOCALES: Record<string, string> = { INR: 'en-IN', USD: 'en-US', EUR: 'en-IE', GBP: 'en-GB' };
@@ -41,11 +41,28 @@ export function formatCell(value: CellValue | undefined, field: Field, currency:
     case 'money': return formatMoney(Number(value) || 0, currency);
     case 'number': return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(value) || 0);
     case 'date': return formatDate(String(value), { month: 'short', day: 'numeric', year: 'numeric' });
-    case 'time': return formatTime12(String(value));
+    case 'time': return formatTime(String(value));
     case 'checkbox': return value ? 'Yes' : 'No';
     case 'rating': return Number(value) > 0 ? '★'.repeat(Math.min(5, Number(value))) : '';
+    case 'richtext': {
+      const text = richTextToPlain(String(value));
+      return text.length > 160 ? `${text.slice(0, 157)}…` : text;
+    }
     default: return String(value);
   }
+}
+
+/**
+ * Notebook pages are stored as HTML. This turns them into plain text for tables, previews and search.
+ * The result is only ever shown as text, never as HTML.
+ */
+export function richTextToPlain(html: string): string {
+  return html
+    .replace(/<(br|\/p|\/h[1-6]|\/li|\/blockquote|\/pre|hr)[^>]*>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** Excel stores dates as days since 1899-12-30. */

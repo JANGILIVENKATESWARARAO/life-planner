@@ -30,4 +30,12 @@ describe('QuickAddComponent', () => {
     fixture.componentInstance.text.set('spent 450 food');
     expect(fixture.componentInstance.parsed()!.collection.id).toBe('c-events');
   });
+
+  it('can save with the touch submit button', () => {
+    const fixture = TestBed.createComponent(QuickAddComponent);
+    fixture.componentInstance.text.set('spent 450 food');
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button[type="submit"]').click();
+    expect(store.records('c-expenses').length).toBe(1);
+  });
 });

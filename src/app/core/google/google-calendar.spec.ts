@@ -14,7 +14,7 @@ describe('Google Calendar items', () => {
     const end = new Date(2027, 0, 5, 10, 15);
     const standup = eventItem({ id: 'b', summary: 'Standup', start: { dateTime: start.toISOString() }, end: { dateTime: end.toISOString() } }, 'work')!;
     expect([standup.start, standup.time, standup.endTime]).toEqual(['2027-01-05', '09:30', '10:15']);
-    expect(timeLabel(standup, '2027-01-05')).toBe('9:30 AM – 10:15 AM');
+    expect(timeLabel(standup, '2027-01-05')).toBe('09:30 – 10:15');
     expect(eventItem({ id: 'c', status: 'cancelled', start: { date: '2027-01-05' } }, 'work')).toBeNull();
   });
 

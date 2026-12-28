@@ -2,7 +2,7 @@ import { Component, input, output } from '@angular/core';
 
 let nextId = 0;
 
-/** A labelled text, number, date or time box. "committed" fires on Enter or when you leave the box. */
+/** A labelled text, number, date, time or password box. "committed" fires on Enter or when you leave the box. */
 @Component({
   selector: 'ui-input',
   templateUrl: './input.component.html',
@@ -11,7 +11,9 @@ let nextId = 0;
 })
 export class InputComponent {
   readonly label = input('');
-  readonly type = input<'text' | 'number' | 'date' | 'time' | 'url' | 'search'>('text');
+  readonly type = input<'text' | 'number' | 'date' | 'time' | 'url' | 'search' | 'password'>('text');
+  /** "title" is a big, borderless box for note titles. */
+  readonly size = input<'md' | 'title'>('md');
   readonly value = input<string | number>('');
   readonly placeholder = input('');
   readonly hint = input('');
