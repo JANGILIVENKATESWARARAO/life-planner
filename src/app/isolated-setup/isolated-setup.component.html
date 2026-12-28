@@ -1,0 +1,54 @@
+<main class="grid min-h-dvh place-items-center p-6">
+  <section class="grid w-full max-w-xl gap-6 rounded-lg bg-surface p-6 shadow-card sm:p-8" aria-labelledby="setup-heading">
+    <header class="grid gap-2">
+      <p class="text-sm font-medium text-ink-muted">Life Planner · Private test</p>
+      <h1 id="setup-heading" class="text-2xl font-semibold">Set up your planner</h1>
+      <p class="text-ink-muted">Use a separate test sheet. Your existing planner is not part of this test.</p>
+    </header>
+    @switch (phase()) {
+      @case ('loading') { <p role="status">Checking your session…</p> }
+      @case ('unavailable') { <p>The private test is not open for sign-in yet. You can still try sample data.</p> }
+      @case ('sign-in') {
+        <form class="grid gap-4" (submit)="signIn($event)">
+          <h2 class="text-lg font-semibold">1. Sign in</h2>
+          <p>Accept your email invitation first. Public sign-up is not open.</p>
+          <ui-input label="Email" type="email" autocomplete="username" [value]="email()" (valueChange)="email.set($event)" />
+          <ui-input label="Password" type="password" autocomplete="current-password" [value]="password()" (valueChange)="password.set($event)" />
+          <button ui-button type="submit" [disabled]="busy() || leaving()">Sign in</button>
+        </form>
+      }
+      @case ('invite') {
+        <form class="grid gap-4" (submit)="acceptInvite($event)">
+          <h2 class="text-lg font-semibold">1. Accept your invitation</h2>
+          <p>Set a password for your private test account.</p>
+          <ui-input label="New password" type="password" autocomplete="new-password" [value]="password()" (valueChange)="password.set($event)" />
+          <ui-input label="Repeat password" type="password" autocomplete="new-password" [value]="repeatPassword()" (valueChange)="repeatPassword.set($event)" />
+          <button ui-button type="submit" [disabled]="busy() || leaving()">Accept invitation</button>
+        </form>
+      }
+      @case ('setup') {
+        @if (status(); as progress) {
+          @if (!progress.googleConnected) {
+            <div class="grid gap-3">
+              <h2 class="text-lg font-semibold">2. Connect Google</h2>
+              <p>Use your invited Google account. The test site supplies the client ID; you don’t need to make one.</p>
+              <button ui-button type="button" [disabled]="busy() || leaving()" (click)="connectGoogle()">Connect Google</button>
+            </div>
+          } @else if (!progress.sheetLinked) {
+            <div class="grid gap-3">
+              <h2 class="text-lg font-semibold">3. Create a test sheet</h2>
+              <p>Create a blank sheet in your own Google Drive. Picking an existing sheet is not available in this test screen.</p>
+              <button ui-button type="button" [disabled]="busy() || leaving()" (click)="createSheet()">Create test sheet</button>
+            </div>
+          } @else {
+            <p role="status" class="text-lg font-semibold">Your test sheet is linked.</p>
+            <p>Planner sync is not enabled yet. You can try the planner with sample data instead.</p>
+          }
+        }
+        <button ui-button type="button" [disabled]="busy() || leaving()" (click)="signOut()">Sign out</button>
+      }
+    }
+    @if (error(); as message) { <p class="text-danger" role="alert">{{ message }}</p> }
+    <button ui-button type="button" [disabled]="leaving()" (click)="continueAsGuest()">{{ leaving() ? 'Switching to sample data…' : 'Continue as guest' }}</button>
+  </section>
+</main>
