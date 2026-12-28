@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · Life Planner</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --color-bg: oklch(0.98 0.005 80); --color-surface: oklch(1 0 0); --color-ink: oklch(0.25 0.01 60); --color-ink-muted: oklch(0.48 0.01 60); --color-line: oklch(0.9 0.008 80); --color-link: oklch(0.5 0.11 250); color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --color-bg: oklch(0.18 0.006 60); --color-surface: oklch(0.22 0.006 60); --color-ink: oklch(0.93 0.006 80); --color-ink-muted: oklch(0.72 0.008 80); --color-line: oklch(0.32 0.008 60); --color-link: oklch(0.75 0.1 250); } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: "Inter", system-ui, sans-serif; font-style: normal; font-size: 16px; line-height: 1.6; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 64px; }
+  article { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 12px; padding: 32px; }
+  h1 { font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 28px 0 8px; }
+  p, li { color: var(--color-ink); }
+  .muted { color: var(--color-ink-muted); font-size: 14px; }
+  a { color: var(--color-link); }
+  ul { padding-left: 20px; }
+  nav { margin-bottom: 20px; font-size: 14px; }
+  @media (max-width: 520px) { article { padding: 20px; } h1 { font-size: 26px; } }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="/">← Back to Life Planner</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></nav>
+<article>
+<h1>Privacy Policy</h1>
+<p class="muted">Effective 28 December 2026</p>
+<p>Life Planner is a personal planning app at <a href="https://jangililifeplanner.netlify.app/">jangililifeplanner.netlify.app</a>. This page explains what data it uses and why.</p>
+
+<h2>Who runs it</h2>
+<p>Life Planner is run by Jangili Venkateswara Rao. Contact: <a href="mailto:jangilibuilds@gmail.com">jangilibuilds@gmail.com</a>.</p>
+
+<h2>Where your planner data is kept</h2>
+<ul>
+  <li>In owner mode, planner data is held in the browser tab and, when connected, saved to a specific Google Sheet configured by the app operator. The signed-in Google account must have access to that sheet; the app does not currently let you choose a different sheet.</li>
+  <li>Some preferences, integration settings and assistant chat are stored in the browser. Older versions may have stored planner data there too.</li>
+  <li>Changes not yet saved to Google Sheets may be lost if the tab is closed or reloaded. Check the sync status and keep your own backup.</li>
+  <li>Guest mode uses sample data in the browser and does not sync it to Google Sheets.</li>
+</ul>
+
+<h2>Google data</h2>
+<p>When you choose to connect a Google account, Google asks for your permission. Life Planner may request:</p>
+<ul>
+  <li><strong>Google Calendar (read only)</strong> and <strong>Google Tasks (read only)</strong>: to show your events and tasks inside the planner. The planner never changes, deletes or creates anything in Calendar or Tasks.</li>
+  <li><strong>Google Sheets</strong>: to read and save planner data in the app's configured sheet. The requested Sheets permission allows access to spreadsheets available to the signed-in Google account, not just that sheet.</li>
+</ul>
+<p>Google authorization runs in your browser through Google. Access tokens are kept in memory or browser session storage and normally expire after about one hour. Life Planner does not ask for your Google password.</p>
+<p>Calendar events and tasks are displayed in the browser and are not automatically copied into the planner's sheet. Google processes the API requests used by these features.</p>
+<p>Use and transfer of information received from Google APIs must follow the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements. The app uses Google data for the features described here. If you use the optional Assistant with planner context enabled, planner content can also be sent to the AI provider you select.</p>
+
+<h2>Security</h2>
+<p>The app's test-only login is checked in the browser and is not a security boundary. Do not rely on it to protect planner data. Google controls access to the configured sheet through its account permissions.</p>
+
+<h2>Other optional features</h2>
+<ul>
+  <li><strong>Microsoft Calendar</strong>: if you connect it, events are read through Microsoft in your browser, in the same read-only way.</li>
+  <li><strong>Assistant</strong>: if you configure an AI provider, your messages are sent from your browser to that provider. If planner context is enabled, planner data may be included. Your API key, settings and chat can be stored in the browser; the key is not saved to the planner sheet.</li>
+</ul>
+
+<h2>Hosting</h2>
+<p>The site is hosted on Netlify. Netlify may keep basic technical logs, such as IP address and pages requested, to run and protect the service.</p>
+
+<h2>Your choices</h2>
+<ul>
+  <li>You can disconnect Google in Settings at any time.</li>
+  <li>You can remove Life Planner's access in your <a href="https://myaccount.google.com/permissions">Google Account permissions</a>.</li>
+  <li>You can clear this site's data in your browser. If you have permission, you can also remove planner data from the configured Google Sheet. Clearing browser data alone does not remove data from the sheet.</li>
+</ul>
+
+<h2>Children</h2>
+<p>Life Planner is not meant for children under 13.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, we will update this page and its date.</p>
+
+</article>
+</main>
+</body>
+</html>
