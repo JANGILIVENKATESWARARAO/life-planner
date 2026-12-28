@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
+import { isolatedEntry } from '../../isolated-setup/isolated-site';
 import { TEMPLATES } from '../../core/domain/templates';
 import { PlannerAuthService } from '../../core/auth/planner-auth.service';
 import { GoogleSheetsSyncService } from '../../core/google/google-sheets-sync.service';
@@ -97,7 +98,10 @@ export class SettingsPageComponent {
   }
   leave(): void {
     if (this.store.session() === 'guest') {
-      this.deletion.ask('Leave guest mode?', 'Discard the guest session? Your Google Sheet is not touched.', () => void this.sheets.leaveSession(), 'Leave guest mode');
+      this.deletion.ask('Leave guest mode?', 'Discard the guest session? Your Google Sheet is not touched.', () => {
+        if (isolatedEntry(window.location) === 'sample') window.location.assign('/setup');
+        else void this.sheets.leaveSession();
+      }, 'Leave guest mode');
     } else void this.auth.logout();
   }
   removePage(id: string, title: string): void {
