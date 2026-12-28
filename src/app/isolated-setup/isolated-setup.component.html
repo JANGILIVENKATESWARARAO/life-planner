@@ -11,7 +11,7 @@
       @case ('sign-in') {
         <form class="grid gap-4" (submit)="signIn($event)">
           <h2 class="text-lg font-semibold">1. Sign in</h2>
-          <p>Accept your email invitation first. Public sign-up is not open.</p>
+          <p>New here? Use your invitation link to sign up. Public signup is off.</p>
           <ui-input label="Email" type="email" autocomplete="username" [value]="email()" (valueChange)="email.set($event)" />
           <ui-input label="Password" type="password" autocomplete="current-password" [value]="password()" (valueChange)="password.set($event)" />
           <button ui-button type="submit" [disabled]="busy() || leaving()">Sign in</button>
@@ -25,6 +25,11 @@
           <ui-input label="Repeat password" type="password" autocomplete="new-password" [value]="repeatPassword()" (valueChange)="repeatPassword.set($event)" />
           <button ui-button type="submit" [disabled]="busy() || leaving()">Accept invitation</button>
         </form>
+      }
+      @case ('signed-in') {
+        <p role="status" class="text-lg font-semibold">You’re signed in to the test site.</p>
+        <p>Google linking and planner sync are off here. You can still try the planner with sample data.</p>
+        <button ui-button type="button" [disabled]="busy() || leaving()" (click)="signOut()">Sign out</button>
       }
       @case ('setup') {
         @if (status(); as progress) {

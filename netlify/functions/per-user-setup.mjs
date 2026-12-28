@@ -1,11 +1,12 @@
 import { getUser, verifyRequestOrigin } from '@netlify/identity';
 import { getDatabase } from '@netlify/database';
 import { createPerUserSetupHandler } from '../lib/per-user-setup.mjs';
+import { isolatedGoogleEnabled } from '../lib/test-v2-auth-policy.mjs';
 
 // Off unless PLANNER_V2_ENABLED=true on the isolated test project only.
 export const config = { path: ['/api/v2/setup/*', '/api/v2/google/*'] };
 export default createPerUserSetupHandler({
-  enabled: () => process.env.PLANNER_V2_ENABLED === 'true',
+  enabled: (request) => isolatedGoogleEnabled(request, process.env),
   getIdentity: () => getUser(),
   query: (text, values) => getDatabase().pool.query(text, values),
   transaction: async (work) => {

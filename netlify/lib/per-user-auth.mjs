@@ -48,7 +48,17 @@ function readCredentials(body) {
   return { email, password: body.password };
 }
 
-export function createPerUserAuthHandler({ enabled, getUser, login, logout, acceptInvite, verifyOrigin }) {
+export function createPerUserAuthHandler({ enabled, getUser, login, logout, acceptInvite, verifyOrigin,
+  isAllowedEmail = () => true, isAllowedUser = (_request, user) => !!user?.id }) {
+  // Identity can set a cookie before our allowlist check. Discard that session
+  // on rejection, and recheck the allowlist independently on every session read.
+  async function authorized(request, user) {
+    if (!user?.id) return false;
+    if (isAllowedUser(request, user)) return true;
+    await logout();
+    return false;
+  }
+
   return async (request) => {
     if (!enabled(request)) return reply(503, { error: 'Test sign-in is not enabled.' });
     const path = new URL(request.url).pathname;
@@ -63,7 +73,7 @@ export function createPerUserAuthHandler({ enabled, getUser, login, logout, acce
     if (action === 'session') {
       try {
         const user = await getUser();
-        return reply(200, { signedIn: !!user?.id });
+        return reply(200, { signedIn: isAllowedUser(request, user) });
       } catch {
         return reply(503, { error: 'Could not check your session. Try again.' });
       }
@@ -86,8 +96,8 @@ export function createPerUserAuthHandler({ enabled, getUser, login, logout, acce
         return reply(400, { error: 'Open a valid invitation and enter a password of at least 8 characters.' });
       }
       try {
-        if ((await getUser())?.id) return reply(409, { error: 'Sign out before accepting an invitation.' });
-        if ((await acceptInvite(body.token, body.password))?.id) return reply(204);
+        if (await authorized(request, await getUser())) return reply(409, { error: 'Sign out before accepting an invitation.' });
+        if (await authorized(request, await acceptInvite(body.token, body.password))) return reply(204);
       } catch (error) {
         if (error?.status === 429) return reply(429, { error: 'Too many attempts. Try again later.' });
         if (error?.status >= 500) return reply(503, { error: 'Invitation service is unavailable. Try again.' });
@@ -96,14 +106,16 @@ export function createPerUserAuthHandler({ enabled, getUser, login, logout, acce
     }
     const credentials = readCredentials(data?.value);
     if (!credentials) return reply(400, { error: 'Enter a valid email and password.' });
+    const denied = () => reply(401, { error: 'Could not sign in. Check your details or accept your invitation first.' });
+    if (!isAllowedEmail(request, credentials.email)) return denied();
     try {
       const user = await login(credentials.email, credentials.password);
-      if (user?.id) return reply(204);
+      if (await authorized(request, user)) return reply(204);
     } catch (error) {
       // Never forward provider messages, which may reveal whether an account exists.
       if (error?.status === 429) return reply(429, { error: 'Too many attempts. Try again later.' });
       if (error?.status >= 500) return reply(503, { error: 'Sign-in is unavailable. Try again.' });
     }
-    return reply(401, { error: 'Could not sign in. Check your details or accept your invitation first.' });
+    return denied();
   };
 }

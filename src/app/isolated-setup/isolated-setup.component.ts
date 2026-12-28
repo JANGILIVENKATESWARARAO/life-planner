@@ -21,7 +21,7 @@ const callbackMessages: Readonly<Record<string, string>> = {
   styleUrl: './isolated-setup.component.scss',
 })
 export class IsolatedSetupComponent {
-  readonly phase = signal<'loading' | 'unavailable' | 'sign-in' | 'invite' | 'setup'>('loading');
+  readonly phase = signal<'loading' | 'unavailable' | 'sign-in' | 'invite' | 'signed-in' | 'setup'>('loading');
   readonly status = signal<SetupStatus | null>(null);
   readonly email = signal('');
   readonly password = signal('');
@@ -35,17 +35,6 @@ export class IsolatedSetupComponent {
   constructor() {
     inject(ThemeService);
     const url = new URL(window.location.href);
-    if (url.origin === TEST_V2_ORIGIN) {
-      // The shared Netlify project is for guest preview only. Do not read or
-      // send sign-in credentials, an invitation token, or a Google setup request.
-      if (url.hash || url.search) {
-        url.hash = '';
-        url.search = '';
-        window.history.replaceState(null, '', url);
-      }
-      this.phase.set('unavailable');
-      return;
-    }
     const fragment = new URLSearchParams(url.hash.slice(1));
     if (fragment.has('invite_token')) {
       this.inviteToken = fragment.get('invite_token') ?? '';
@@ -150,6 +139,7 @@ export class IsolatedSetupComponent {
     if (!response.ok) { this.phase.set('unavailable'); return; }
     const { signedIn } = await response.json() as { signedIn: boolean };
     if (!signedIn) { this.phase.set(this.inviteToken ? 'invite' : 'sign-in'); return; }
+    if (window.location.origin === TEST_V2_ORIGIN) { this.phase.set('signed-in'); return; }
     this.phase.set('setup');
     const status = await this.request('/setup/status');
     if (status.status === 401) { this.phase.set('sign-in'); return; }

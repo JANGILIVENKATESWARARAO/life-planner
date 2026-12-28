@@ -300,7 +300,7 @@ export function createPerUserSetupHandler(deps) {
   }
 
   return async function handle(request) {
-    if (!enabled()) return json(503, { error: 'Setup is not enabled.' });
+    if (!enabled(request)) return json(503, { error: 'Setup is not enabled.' });
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     const route = `${request.method} ${path}`;
     try {

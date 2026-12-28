@@ -36,7 +36,7 @@ function cleanSettings(body) {
 
 export function createPerUserSettingsHandler({ enabled, getIdentity, query, verifyOrigin }) {
   return async function handle(request) {
-    if (!enabled()) return response(503, { error: 'Per-user settings are not enabled.' });
+    if (!enabled(request)) return response(503, { error: 'Per-user settings are not enabled.' });
     if (!['GET', 'PUT'].includes(request.method)) return response(405, { error: 'Not allowed.' });
     if (request.method === 'PUT') {
       try { verifyOrigin(request); } catch { return response(403, { error: 'Not allowed.' }); }

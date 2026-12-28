@@ -1,3 +1,4 @@
+import { legacyOwnerOriginAllowed } from '../lib/test-v2-auth-policy.mjs';
 import { readJson, reply, sameOrigin, signedIn, store } from '../lib/planner-server.mjs';
 
 /*
@@ -16,6 +17,7 @@ const ROW_ID = /^[\w-]{1,64}$/;
 const TONE = /^[a-z]{1,20}$/;
 
 export default async function handler(request) {
+  if (!legacyOwnerOriginAllowed(request)) return reply(404, { error: 'Not found.' });
   if (!['GET', 'PUT'].includes(request.method)) return reply(405, { error: 'Not allowed.' });
   if (!sameOrigin(request)) return reply(403, { error: 'Not allowed.' });
   if (!(await signedIn(request))) return reply(401, { error: 'Sign in again.' });

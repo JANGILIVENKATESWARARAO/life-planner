@@ -1,3 +1,4 @@
+import { legacyOwnerOriginAllowed } from '../lib/test-v2-auth-policy.mjs';
 import { randomBytes, randomInt } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {
@@ -25,6 +26,7 @@ const SENDS_PER_HOUR = 5;
 export const config = { path: '/api/auth' };
 
 export default async function handler(request) {
+  if (!legacyOwnerOriginAllowed(request)) return reply(404, { error: 'Not found.' });
   if (request.method === 'GET') {
     const record = await signedIn(request);
     return record ? reply(200, { username: record.username }) : reply(401, { error: 'Not signed in.' });
