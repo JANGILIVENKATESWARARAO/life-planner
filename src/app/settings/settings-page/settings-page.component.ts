@@ -23,7 +23,7 @@ type Section = 'profile' | 'lists' | 'pages' | 'sheets' | 'google' | 'microsoft'
 const SECTIONS: { value: Section; label: string }[] = [
   { value: 'profile', label: 'You' }, { value: 'lists', label: 'Lists' }, { value: 'pages', label: 'Pages' },
   { value: 'sheets', label: 'Google Sheets' }, { value: 'google', label: 'Google Calendar' }, { value: 'microsoft', label: 'Microsoft Calendar' },
-  { value: 'assistant', label: 'Assistant' }, { value: 'templates', label: 'Templates' },
+  { value: 'assistant', label: 'Groot' }, { value: 'templates', label: 'Templates' },
 ];
 
 /** Settings only. Page design happens on the page itself. */

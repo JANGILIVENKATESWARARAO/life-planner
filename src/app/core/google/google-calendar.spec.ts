@@ -37,8 +37,18 @@ describe('Google Calendar items', () => {
   });
 
   it('cleans saved settings', () => {
-    expect(cleanSettings({ clientId: ' x ', taskTone: 'neon', calendars: [{ id: 'a', tone: 'red' }] })).toEqual({
-      clientId: 'x', calendars: [{ id: 'a', name: 'a', primary: false, tone: 'blue', on: false }], tasks: true, taskTone: 'plum', wanted: false,
+    expect(cleanSettings({ clientId: ' x ', accounts: [{ id: 'g-a', email: 'me@gmail.com', taskTone: 'neon', calendars: [{ id: 'a', tone: 'red' }] }, { id: 'g-a' }, { id: 'bad id!' }] })).toEqual({
+      clientId: 'x',
+      accounts: [{ id: 'g-a', email: 'me@gmail.com', calendars: [{ id: 'a', name: 'a', primary: false, tone: 'blue', on: false }], tasks: true, taskTone: 'plum', wanted: false }],
     });
+  });
+
+  it('turns the old single Google account into the first of many', () => {
+    const old = { clientId: 'x', wanted: true, tasks: false, taskTone: 'rose', calendars: [{ id: 'me@gmail.com', name: 'Me', primary: true, tone: 'teal', on: true }] };
+    expect(cleanSettings(old)).toEqual({
+      clientId: 'x',
+      accounts: [{ id: 'g-1', email: 'me@gmail.com', calendars: [{ id: 'me@gmail.com', name: 'Me', primary: true, tone: 'teal', on: true }], tasks: false, taskTone: 'rose', wanted: true }],
+    });
+    expect(cleanSettings({ clientId: 'x', calendars: [], wanted: false })).toEqual({ clientId: 'x', accounts: [] });
   });
 });

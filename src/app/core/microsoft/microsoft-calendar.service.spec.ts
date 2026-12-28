@@ -63,4 +63,15 @@ describe('MicrosoftCalendarService', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('uses accounts saved to the planner account, keeping sign-ins on this browser', async () => {
+    const service = TestBed.inject(MicrosoftCalendarService);
+    await service.ready;
+    await service.applySaved([
+      { id: 'ms-a', label: 'Work', clientId: '00000000-0000-0000-0000-000000000000', tenant: 'organizations', tone: 'teal', enabled: true },
+      { id: 'ms-b', label: 'Bad', clientId: '', tenant: 'not valid!', tone: 'plum', enabled: true },
+    ]);
+    expect(service.connections().map((row) => [row.id, row.label, row.username])).toEqual([['ms-a', 'Work', '']]);
+    expect(service.savedRows()).toEqual([{ id: 'ms-a', label: 'Work', clientId: '00000000-0000-0000-0000-000000000000', tenant: 'organizations', tone: 'teal', enabled: true }]);
+  });
 });

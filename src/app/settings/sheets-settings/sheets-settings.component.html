@@ -21,9 +21,20 @@
     </div>
   </div>
 } @else if (!sheets.linked()) {
-  <ui-input label="Google OAuth client ID" [value]="client() || google.settings().clientId" (valueChange)="client.set($event)" hint="Paste the Web application client ID, not your email or a client secret." />
+  @if (loadingConfig()) {
+    <p class="text-sm text-ink-muted" role="status">Loading your saved connections…</p>
+  } @else if (showClientBox()) {
+    <ui-input label="Google OAuth client ID" [value]="client() || savedClientId()" (valueChange)="client.set($event)" hint="Paste the Web application client ID, not your email or a client secret. It is saved to your planner account, so you enter it only once." />
+  } @else {
+    <div class="flex flex-wrap items-center gap-2">
+      <p class="text-sm text-ink-muted">Using the Google client ID saved to your account.</p>
+      <button ui-button type="button" size="sm" variant="ghost" (click)="editing.set(true)">Change</button>
+    </div>
+  }
+  @if (config.message()) { <p class="text-sm text-danger" role="alert">{{ config.message() }}</p> }
   @if (error()) { <p class="text-sm text-danger" role="alert">{{ error() }}</p> }
-  <button ui-button type="button" variant="primary" [disabled]="busy()" (click)="connect()">{{ busy() ? 'Connecting…' : 'Connect Google Sheets' }}</button>
+  <button ui-button type="button" variant="primary" class="justify-self-start" [disabled]="busy() || loadingConfig()" (click)="connect()">{{ busy() ? 'Connecting…' : 'Connect Google Sheets' }}</button>
+  <p class="text-xs text-ink-faint">Google asks you to pick your account in its own window. That step needs a click, so it cannot start by itself.</p>
 } @else if (sheets.status() === 'reconnect') {
   <button ui-button type="button" (click)="sheets.reconnect()">Sign in again</button>
 } @else {

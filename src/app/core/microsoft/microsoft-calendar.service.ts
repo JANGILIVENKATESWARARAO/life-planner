@@ -4,7 +4,7 @@ import type { AccountInfo } from '@azure/msal-browser';
 import { createId, Tone } from '../domain/model';
 import { GoogleItem, ShownGoogleItem, itemsByDay, monthWindow } from '../google/google-calendar';
 import { idbGet, idbSet } from '../storage/idb';
-import { GraphEvent, MicrosoftConnection, graphEvent, graphPageUrl, validClientId, validTenant } from './microsoft-calendar';
+import { GraphEvent, MicrosoftConnection, SavedMicrosoftConnection, graphEvent, graphPageUrl, savedConnection, validClientId, validTenant } from './microsoft-calendar';
 
 type State = 'off' | 'connecting' | 'on' | 'reconnect' | 'error';
 interface Status { state: State; message: string; }
@@ -29,6 +29,8 @@ export class MicrosoftCalendarService {
   readonly redirectUri = typeof location === 'undefined' ? '' : `${location.origin}/msal-bridge`;
   readonly connectedCount = computed(() => this.connections().filter((item) => item.enabled && this.status(item.id).state === 'on').length);
   readonly attentionCount = computed(() => this.connections().filter((item) => item.enabled && ['reconnect', 'error'].includes(this.status(item.id).state)).length);
+  /** What is saved to your planner account: client IDs, tenants, labels and colours, never sign-ins. */
+  readonly savedRows = computed(() => this.connections().map(savedConnection));
   readonly ready: Promise<void>;
   private readonly cache = signal<Record<string, Record<string, Batch>>>({});
   private readonly clients = new Map<string, Promise<PublicClientApplication>>();
@@ -65,6 +67,33 @@ export class MicrosoftCalendarService {
     const next = { ...row, ...clean, ...(changedAuth ? { homeAccountId: '', localAccountId: '', accountTenant: '', username: '' } : {}) };
     this.save(this.connections().map((item) => item.id === id ? next : item));
     if (changedAuth) this.setStatus(id, 'off', 'Sign in after changing Microsoft settings.');
+    this.refresh();
+  }
+
+  /**
+   * Uses the accounts saved to your planner account on another device or earlier.
+   * Accounts already signed in on this browser stay signed in.
+   */
+  async applySaved(rows: readonly SavedMicrosoftConnection[]): Promise<void> {
+    await this.ready;
+    const local = new Map(this.connections().map((row) => [row.id, row]));
+    const next = rows.filter((row) => validTenant(row.tenant)).map((row): MicrosoftConnection => {
+      const before = local.get(row.id);
+      const sameAuth = before && before.clientId === row.clientId && before.tenant === row.tenant;
+      return {
+        ...row,
+        homeAccountId: sameAuth ? before.homeAccountId : '', localAccountId: sameAuth ? before.localAccountId : '',
+        accountTenant: sameAuth ? before.accountTenant : '', username: sameAuth ? before.username : '',
+      };
+    });
+    for (const row of this.connections()) {
+      if (!next.some((item) => item.id === row.id)) this.cache.update((all) => { const copy = { ...all }; delete copy[row.id]; return copy; });
+    }
+    for (const row of next) {
+      const before = local.get(row.id);
+      if (before?.homeAccountId && !row.homeAccountId) this.setStatus(row.id, 'off', 'Sign in after changing Microsoft settings.');
+    }
+    this.save(next);
     this.refresh();
   }
 

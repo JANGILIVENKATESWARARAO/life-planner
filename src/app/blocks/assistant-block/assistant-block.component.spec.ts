@@ -20,7 +20,7 @@ describe('AssistantBlockComponent', () => {
     assistant.updateSettings({ provider: 'groq', keys: {} });
     const fixture = TestBed.createComponent(AssistantBlockComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Ask anything');
+    expect(fixture.nativeElement.textContent).toContain('Meet Groot');
     expect(fixture.nativeElement.querySelector('input[type="password"]')).toBeTruthy();
   });
 

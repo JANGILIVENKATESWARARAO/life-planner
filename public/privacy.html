@@ -39,7 +39,7 @@
 <h2>Where your planner data is kept</h2>
 <ul>
   <li>In owner mode, planner data is held in the browser tab and, when connected, saved to a specific Google Sheet configured by the app operator. The signed-in Google account must have access to that sheet; the app does not currently let you choose a different sheet.</li>
-  <li>Some preferences, integration settings and assistant chat are stored in the browser. Older versions may have stored planner data there too.</li>
+  <li>Some preferences, calendar account settings and Groot (assistant) chat are stored in the browser. Older versions may have stored planner data there too.</li>
   <li>Changes not yet saved to Google Sheets may be lost if the tab is closed or reloaded. Check the sync status and keep your own backup.</li>
   <li>Guest mode uses sample data in the browser and does not sync it to Google Sheets.</li>
 </ul>
@@ -55,12 +55,12 @@
 <p>Use and transfer of information received from Google APIs must follow the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements. The app uses Google data for the features described here. If you use the optional Assistant with planner context enabled, planner content can also be sent to the AI provider you select.</p>
 
 <h2>Security</h2>
-<p>The app's test-only login is checked in the browser and is not a security boundary. Do not rely on it to protect planner data. Google controls access to the configured sheet through its account permissions.</p>
+<p>Owner sign-in is checked on the app's server (Netlify Functions). The server stores, in Netlify Blobs: the owner username, the owner email, a secure hash of the password (never the password itself), short-lived password reset codes (stored only as hashes, valid for 10 minutes), sign-in attempt counters, and the Google and Microsoft client IDs, account labels and colours you save in Settings. A private session cookie keeps you signed in for up to 14 days. Password reset codes are emailed through Gmail only to the owner email. Google and Microsoft access tokens are never sent to this server.</p>
 
 <h2>Other optional features</h2>
 <ul>
   <li><strong>Microsoft Calendar</strong>: if you connect it, events are read through Microsoft in your browser, in the same read-only way.</li>
-  <li><strong>Assistant</strong>: if you configure an AI provider, your messages are sent from your browser to that provider. If planner context is enabled, planner data may be included. Your API key, settings and chat can be stored in the browser; the key is not saved to the planner sheet.</li>
+  <li><strong>Groot (assistant)</strong>: if you configure an AI provider, your messages are sent from your browser to that provider. If planner context is enabled, planner data may be included. Your API key, settings and chat can be stored in the browser; the key is not saved to the planner sheet.</li>
 </ul>
 
 <h2>Hosting</h2>

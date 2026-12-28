@@ -1,6 +1,6 @@
 @if (!compact()) {
   <div class="grid gap-1">
-    <h2 class="text-xl font-[650] tracking-[-0.015em]">Assistant</h2>
+    <h2 class="text-xl font-[650] tracking-[-0.015em]">Groot</h2>
     <p class="text-base text-ink-muted">Ask questions in a chat. It uses a free AI service with your own key. Your key and chat stay in this browser and are never saved to Excel.</p>
   </div>
 }
@@ -45,8 +45,8 @@
 </div>
 
 <div class="grid gap-1.5">
-  <ui-toggle label="Let the assistant read my planner" [checked]="assistant.settings().includePlanner" (checkedChange)="assistant.updateSettings({ includePlanner: $event })" />
-  <p class="text-sm text-ink-muted">When on, your pending and overdue items and a short copy of your lists are sent with each question, so it can answer about your plans. Off by default. The names of your lists and fields are always sent, so the assistant can create notes and items for you.</p>
+  <ui-toggle label="Let Groot read my planner" [checked]="assistant.settings().includePlanner" (checkedChange)="assistant.updateSettings({ includePlanner: $event })" />
+  <p class="text-sm text-ink-muted">When on, your pending and overdue items and a short copy of your lists are sent with each question, so it can answer about your plans. Off by default. The names of your lists and fields are always sent, so Groot can create notes and items for you.</p>
 </div>
 
 @if (!compact() && key()) {
