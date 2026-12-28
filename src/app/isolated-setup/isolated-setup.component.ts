@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ThemeService } from '../core/storage/theme.service';
 import { ButtonComponent } from '../ui/button/button.component';
 import { InputComponent } from '../ui/input/input.component';
-import { TEST_V2_ORIGIN } from './isolated-site';
+import { handleAuthCallback, logout as browserLogout } from '@netlify/identity';
 
 interface SetupStatus { googleConnected: boolean; sheetLinked: boolean }
 const callbackMessages: Readonly<Record<string, string>> = {
@@ -21,7 +21,7 @@ const callbackMessages: Readonly<Record<string, string>> = {
   styleUrl: './isolated-setup.component.scss',
 })
 export class IsolatedSetupComponent {
-  readonly phase = signal<'loading' | 'unavailable' | 'sign-in' | 'invite' | 'signed-in' | 'setup'>('loading');
+  readonly phase = signal<'loading' | 'unavailable' | 'sign-in' | 'sign-up' | 'signed-in' | 'setup'>('loading');
   readonly status = signal<SetupStatus | null>(null);
   readonly email = signal('');
   readonly password = signal('');
@@ -29,17 +29,24 @@ export class IsolatedSetupComponent {
   readonly busy = signal(false);
   readonly leaving = signal(false);
   readonly error = signal('');
-  private inviteToken = '';
+  readonly notice = signal('');
   private active?: Promise<void>;
 
   constructor() {
     inject(ThemeService);
     const url = new URL(window.location.href);
     const fragment = new URLSearchParams(url.hash.slice(1));
-    if (fragment.has('invite_token')) {
-      this.inviteToken = fragment.get('invite_token') ?? '';
+    const confirmations = fragment.getAll('confirmation_token');
+    let fragmentFields = 0;
+    fragment.forEach(() => { fragmentFields += 1; });
+    const confirmation = confirmations.length === 1 && fragmentFields === 1 &&
+      /^[A-Za-z0-9._~-]{8,2048}$/.test(confirmations[0]);
+    if (confirmations.length && !confirmation) {
       url.hash = '';
       window.history.replaceState(null, '', url);
+      this.phase.set('sign-in');
+      this.error.set('Could not verify your email. Request a new link and try again.');
+      return;
     }
     const result = url.searchParams.get('google');
     if (result !== null) {
@@ -47,7 +54,29 @@ export class IsolatedSetupComponent {
       url.searchParams.delete('google');
       window.history.replaceState(null, '', url);
     }
-    void this.run(() => this.load());
+    void this.run(async () => {
+      if (confirmation) {
+        try {
+          const callback = await handleAuthCallback();
+          if (callback?.type !== 'confirmation' || !callback.user?.id) throw new Error('Verification failed.');
+          // Identity signs in automatically on verification. Clear that session
+          // and ask for a normal sign-in rather than trusting a followed link.
+          await this.clearAccount();
+          this.phase.set('sign-in');
+          this.notice.set('Your email is verified. Sign in to continue.');
+        } catch {
+          this.phase.set('sign-in');
+          throw new Error('Email verification could not finish. Try signing in or request a new link.');
+        } finally {
+          // Do not leave the one-time token in browser history after processing.
+          const cleaned = new URL(window.location.href);
+          cleaned.hash = '';
+          window.history.replaceState(null, '', cleaned);
+        }
+        return;
+      }
+      await this.load();
+    });
   }
 
   async signIn(event: Event): Promise<void> {
@@ -66,22 +95,31 @@ export class IsolatedSetupComponent {
     }, true);
   }
 
-  async acceptInvite(event: Event): Promise<void> {
+  showAuth(phase: 'sign-in' | 'sign-up'): void {
+    if (this.busy() || this.leaving()) return;
+    this.password.set('');
+    this.repeatPassword.set('');
+    this.error.set('');
+    this.notice.set('');
+    this.phase.set(phase);
+  }
+
+  async signUp(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.password().length < 8 || this.password() !== this.repeatPassword()) {
-      this.error.set('Use at least 8 characters and make sure both passwords match.');
+    if (!this.email().trim() || this.password().length < 8 || this.password() !== this.repeatPassword()) {
+      this.error.set('Enter an email, use at least 8 characters, and make sure both passwords match.');
       return;
     }
     await this.run(async () => {
-      const body = { token: this.inviteToken, password: this.password() };
+      const body = { email: this.email(), password: this.password() };
       this.password.set('');
       this.repeatPassword.set('');
-      const response = await this.request('/auth/accept-invite', body);
+      const response = await this.request('/auth/sign-up', body);
       if (response.status === 429) throw new Error('Too many attempts. Try again later.');
-      if (response.status === 503) throw new Error('Invitation service is unavailable. Try again.');
-      if (!response.ok) throw new Error('Could not accept the invitation. Check the link or ask for a new one.');
-      this.inviteToken = '';
-      await this.load();
+      if (response.status === 503) throw new Error('Sign-up is not available yet.');
+      if (!response.ok) throw new Error('Could not complete sign-up. Check your details and try again.');
+      this.phase.set('sign-in');
+      this.notice.set('If this address can be registered, check your email for a verification link.');
     }, true);
   }
 
@@ -118,6 +156,11 @@ export class IsolatedSetupComponent {
         const response = await this.request('/setup/cancel', {});
         if (!response.ok) throw new Error('Could not cancel Google setup. Try again.');
       }
+      if (this.phase() === 'setup' || this.phase() === 'signed-in') {
+        await this.clearAccount();
+      }
+      this.password.set('');
+      this.repeatPassword.set('');
       window.location.assign('/sample');
     } catch {
       this.error.set('Could not cancel Google setup. Try again.');
@@ -127,30 +170,31 @@ export class IsolatedSetupComponent {
 
   async signOut(): Promise<void> {
     await this.run(async () => {
-      const response = await this.request('/auth/sign-out', {});
-      if (!response.ok) throw new Error('Could not sign out. Try again.');
+      await this.clearAccount();
       this.status.set(null);
-      this.phase.set(this.inviteToken ? 'invite' : 'sign-in');
+      this.phase.set('sign-in');
     }, true);
+  }
+
+  private async clearAccount(): Promise<void> {
+    await browserLogout();
+    const response = await this.request('/auth/sign-out', {});
+    if (!response.ok) throw new Error('Could not sign out. Try again.');
   }
 
   private async load(): Promise<void> {
     const response = await this.request('/auth/session');
     if (!response.ok) { this.phase.set('unavailable'); return; }
     const { signedIn } = await response.json() as { signedIn: boolean };
-    if (!signedIn) { this.phase.set(this.inviteToken ? 'invite' : 'sign-in'); return; }
-    if (window.location.origin === TEST_V2_ORIGIN) { this.phase.set('signed-in'); return; }
-    this.phase.set('setup');
-    const status = await this.request('/setup/status');
-    if (status.status === 401) { this.phase.set('sign-in'); return; }
-    if (!status.ok) throw new Error('Could not check your Google setup. Reload to try again.');
-    this.status.set(await status.json() as SetupStatus);
+    if (!signedIn) { this.phase.set('sign-in'); return; }
+    // Account sign-in is separate from Google linking, which is not enabled yet.
+    this.phase.set('signed-in');
   }
 
   private async run(action: () => Promise<void>, clear = false): Promise<void> {
     if (this.busy() || this.leaving()) return;
     this.busy.set(true);
-    if (clear) this.error.set('');
+    if (clear) { this.error.set(''); this.notice.set(''); }
     this.active = Promise.resolve().then(action).catch((error: unknown) => {
       if (this.phase() === 'loading') this.phase.set('unavailable');
       if (!this.leaving()) this.error.set(error instanceof TypeError ? 'Could not reach the test site. Try again.' :

@@ -1,34 +1,36 @@
 <main class="grid min-h-dvh place-items-center p-6">
   <section class="grid w-full max-w-xl gap-6 rounded-lg bg-surface p-6 shadow-card sm:p-8" aria-labelledby="setup-heading">
     <header class="grid gap-2">
-      <p class="text-sm font-medium text-ink-muted">Life Planner · Private test</p>
+      <p class="text-sm font-medium text-ink-muted">Life Planner</p>
       <h1 id="setup-heading" class="text-2xl font-semibold">Set up your planner</h1>
-      <p class="text-ink-muted">Use a separate test sheet. Your existing planner is not part of this test.</p>
+      <p class="text-ink-muted">Sign in, create an account, or try sample data.</p>
     </header>
     @switch (phase()) {
       @case ('loading') { <p role="status">Checking your session…</p> }
-      @case ('unavailable') { <p>The private test is not open for sign-in yet. You can still try sample data.</p> }
+      @case ('unavailable') { <p>Account sign-in is not available yet. You can still try sample data.</p> }
       @case ('sign-in') {
         <form class="grid gap-4" (submit)="signIn($event)">
-          <h2 class="text-lg font-semibold">1. Sign in</h2>
-          <p>New here? Use your invitation link to sign up. Public signup is off.</p>
+          <h2 class="text-lg font-semibold">Sign in</h2>
           <ui-input label="Email" type="email" autocomplete="username" [value]="email()" (valueChange)="email.set($event)" />
           <ui-input label="Password" type="password" autocomplete="current-password" [value]="password()" (valueChange)="password.set($event)" />
           <button ui-button type="submit" [disabled]="busy() || leaving()">Sign in</button>
+          <button ui-button type="button" [disabled]="busy() || leaving()" (click)="showAuth('sign-up')">Create an account</button>
         </form>
       }
-      @case ('invite') {
-        <form class="grid gap-4" (submit)="acceptInvite($event)">
-          <h2 class="text-lg font-semibold">1. Accept your invitation</h2>
-          <p>Set a password for your private test account.</p>
-          <ui-input label="New password" type="password" autocomplete="new-password" [value]="password()" (valueChange)="password.set($event)" />
-          <ui-input label="Repeat password" type="password" autocomplete="new-password" [value]="repeatPassword()" (valueChange)="repeatPassword.set($event)" />
-          <button ui-button type="submit" [disabled]="busy() || leaving()">Accept invitation</button>
+      @case ('sign-up') {
+        <form class="grid gap-4" (submit)="signUp($event)">
+          <h2 class="text-lg font-semibold">Create an account</h2>
+          <p>We’ll send a link to verify your email.</p>
+          <ui-input label="Email" type="email" autocomplete="email" [value]="email()" (valueChange)="email.set($event)" />
+          <ui-input label="Password" type="password" autocomplete="new-password" [value]="password()" (valueChange)="password.set($event)" />
+          <ui-input label="Confirm password" type="password" autocomplete="new-password" [value]="repeatPassword()" (valueChange)="repeatPassword.set($event)" />
+          <button ui-button type="submit" [disabled]="busy() || leaving()">Sign up</button>
+          <button ui-button type="button" [disabled]="busy() || leaving()" (click)="showAuth('sign-in')">Already have an account? Sign in</button>
         </form>
       }
       @case ('signed-in') {
-        <p role="status" class="text-lg font-semibold">You’re signed in to the test site.</p>
-        <p>Google linking and planner sync are off here. You can still try the planner with sample data.</p>
+        <p role="status" class="text-lg font-semibold">You’re signed in.</p>
+        <p>Google linking and planner sync are not available yet. You can still try the planner with sample data.</p>
         <button ui-button type="button" [disabled]="busy() || leaving()" (click)="signOut()">Sign out</button>
       }
       @case ('setup') {
@@ -36,7 +38,7 @@
           @if (!progress.googleConnected) {
             <div class="grid gap-3">
               <h2 class="text-lg font-semibold">2. Connect Google</h2>
-              <p>Use your invited Google account. The test site supplies the client ID; you don’t need to make one.</p>
+              <p>Connect your Google account. The app supplies the client ID; you don’t need to make one.</p>
               <button ui-button type="button" [disabled]="busy() || leaving()" (click)="connectGoogle()">Connect Google</button>
             </div>
           } @else if (!progress.sheetLinked) {
@@ -53,6 +55,7 @@
         <button ui-button type="button" [disabled]="busy() || leaving()" (click)="signOut()">Sign out</button>
       }
     }
+    @if (notice(); as message) { <p role="status">{{ message }}</p> }
     @if (error(); as message) { <p class="text-danger" role="alert">{{ message }}</p> }
     <button ui-button type="button" [disabled]="leaving()" (click)="continueAsGuest()">{{ leaving() ? 'Switching to sample data…' : 'Continue as guest' }}</button>
   </section>
