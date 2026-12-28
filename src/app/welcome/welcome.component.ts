@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { PlannerAuthService } from '../core/auth/planner-auth.service';
 import { PlannerStore } from '../core/storage/planner-store.service';
 import { ButtonComponent } from '../ui/button/button.component';
@@ -18,6 +18,9 @@ export type WelcomeStep = 'choose' | 'user' | 'forgot' | 'reset';
 })
 export class WelcomeComponent {
   private readonly store = inject(PlannerStore);
+  private resendUntil = 0;
+  private resendInterval?: ReturnType<typeof setInterval>;
+  readonly resendSeconds = signal(0);
   readonly auth = inject(PlannerAuthService);
   readonly step = signal<WelcomeStep>('choose');
   readonly username = signal('');
@@ -28,6 +31,21 @@ export class WelcomeComponent {
   readonly repeatPassword = signal('');
   readonly mismatch = computed(() => Boolean(this.repeatPassword()) && this.newPassword() !== this.repeatPassword());
   readonly canReset = computed(() => /^\d{6}$/.test(this.code().replace(/\s+/g, '')) && this.newPassword().length >= 8 && this.newPassword() === this.repeatPassword());
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearInterval(this.resendInterval));
+  }
+
+  private startResendTimer(): void {
+    clearInterval(this.resendInterval);
+    this.resendUntil = Date.now() + 60_000;
+    this.resendSeconds.set(60);
+    this.resendInterval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((this.resendUntil - Date.now()) / 1000));
+      this.resendSeconds.set(remaining);
+      if (!remaining) clearInterval(this.resendInterval);
+    }, 1000);
+  }
 
   go(step: WelcomeStep): void {
     this.auth.clearMessages();
@@ -49,9 +67,11 @@ export class WelcomeComponent {
   async sendCode(event: Event): Promise<void> {
     event.preventDefault();
     const email = this.email().trim();
-    if (this.auth.busy() || !email) return;
+    if (this.auth.busy() || !email || Date.now() < this.resendUntil) return;
     if (await this.auth.forgot(email)) {
       const notice = this.auth.notice();
+      this.startResendTimer();
+      this.code.set('');
       this.go('reset');
       this.auth.notice.set(notice);
     }

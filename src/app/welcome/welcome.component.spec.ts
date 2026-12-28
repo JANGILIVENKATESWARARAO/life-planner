@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { PlannerAuthService } from '../core/auth/planner-auth.service';
 import { PlannerStore } from '../core/storage/planner-store.service';
@@ -44,5 +44,33 @@ describe('WelcomeComponent', () => {
     expect(welcome.canReset()).toBe(false);
     welcome.repeatPassword.set('NewPass99');
     expect(welcome.canReset()).toBe(true);
+  });
+  it('waits 60 seconds before resending and clears the previous code on success', async () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(WelcomeComponent);
+    const welcome = fixture.componentInstance;
+    const request = vi.spyOn(welcome.auth, 'forgot').mockResolvedValue(true);
+    try {
+      welcome.go('forgot');
+      welcome.email.set('owner@example.com');
+      await welcome.sendCode(new Event('submit'));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Resend code in 60s');
+      await welcome.sendCode(new Event('click'));
+      expect(request).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(59_000);
+      expect(welcome.resendSeconds()).toBe(1);
+      vi.advanceTimersByTime(1000);
+      expect(welcome.resendSeconds()).toBe(0);
+      welcome.code.set('123456');
+      await welcome.sendCode(new Event('click'));
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(welcome.code()).toBe('');
+      expect(welcome.resendSeconds()).toBe(60);
+    } finally {
+      fixture.destroy();
+      request.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
