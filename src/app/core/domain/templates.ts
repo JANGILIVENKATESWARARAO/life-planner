@@ -101,7 +101,7 @@ export function diaryCollection(): Collection {
 export const HYDRA_URL = 'https://jangilihydraa.netlify.app/';
 
 const NOTEBOOK_PAGE: Page = { id: 'p-notebook', title: 'Notebook', icon: 'notebook', locked: true, hidden: false, order: 3 };
-const ASSISTANT_PAGE: Page = { id: 'p-assistant', title: 'Assistant', icon: 'bot', locked: true, hidden: false, order: 4 };
+const ASSISTANT_PAGE: Page = { id: 'p-assistant', title: 'Groot', icon: 'bot', locked: true, hidden: false, order: 4 };
 const DIARY_PAGE: Page = { id: 'p-diary', title: 'Diary', icon: 'book', locked: true, hidden: false, order: 5 };
 const HYDRA_PAGE: Page = { id: 'p-hydra', title: 'Hydraa', icon: 'drop', locked: true, hidden: false, order: 6 };
 const PRODUCTIVITY_PAGE: Page = { id: 'p-productivity', title: 'Productivity', icon: 'timer', locked: true, hidden: false, order: 2 };
@@ -217,7 +217,9 @@ export function upgradePlanner(data: PlannerData): PlannerData {
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),
-    pages: upgraded.pages.map((page) => page.id === 'p-hydra' && page.title === 'Hydra' ? { ...page, title: 'Hydraa' } : page),
+    pages: upgraded.pages.map((page) => page.id === 'p-hydra' && page.title === 'Hydra' ? { ...page, title: 'Hydraa' }
+      // The assistant is called Groot. A page you renamed yourself keeps your name.
+      : page.id === 'p-assistant' && page.title === 'Assistant' ? { ...page, title: 'Groot' } : page),
     collections: upgraded.collections.map((list) => list.id === 'c-daily' ? {
       ...list,
       // Keep existing choices and values for old entries and imports.

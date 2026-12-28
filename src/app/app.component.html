@@ -1,4 +1,4 @@
-@if (!store.loaded()) {
+@if (!store.loaded() || auth.checking()) {
   <div class="grid min-h-dvh place-content-center justify-items-center gap-[3px]" aria-label="Loading">
     <span class="block h-3 w-[22px] rounded-full bg-stone animate-breathe"></span>
     <span class="block h-3 w-[34px] rounded-full bg-stone animate-breathe [animation-delay:120ms]"></span>

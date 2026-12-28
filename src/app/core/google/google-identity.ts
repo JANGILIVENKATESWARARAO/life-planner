@@ -1,6 +1,6 @@
 /* The parts of Google Identity Services used for browser-only sign-in. */
 export interface GoogleTokenResponse { access_token?: string; expires_in?: number | string; error?: string; error_description?: string; scope?: string; }
-export interface GoogleTokenClient { requestAccessToken(options?: { prompt?: string }): void; }
+export interface GoogleTokenClient { requestAccessToken(options?: { prompt?: string; login_hint?: string }): void; }
 export interface GoogleIdentity {
   accounts: {
     oauth2: {

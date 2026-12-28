@@ -239,8 +239,8 @@ export function errorText(status: number, body: string, provider: ProviderDef): 
       ? 'Could not reach your AI server. Check that it is running and that it allows this site.'
       : `Could not reach ${provider.label.replace(/ \(.*\)$/, '')}. Check your internet connection and try again.`;
   }
-  if (status === 401 || status === 403) return 'The key was not accepted. Check it in Settings, Assistant.';
-  if (status === 404 || (status === 400 && /model/i.test(detail))) return 'This model was not found. Pick another one with "Load models" in Settings, Assistant.';
+  if (status === 401 || status === 403) return 'The key was not accepted. Check it in Settings, Groot.';
+  if (status === 404 || (status === 400 && /model/i.test(detail))) return 'This model was not found. Pick another one with "Load models" in Settings, Groot.';
   if (status === 429) return 'You reached the free limit for now. Wait a minute, or pick another model or provider.';
   if (status >= 500) return 'The AI service is busy right now. Try again in a moment.';
   return detail ? `The request was not accepted: ${detail}` : `The request was not accepted (error ${status}).`;
@@ -249,7 +249,7 @@ export function errorText(status: number, body: string, provider: ProviderDef): 
 export function systemPrompt(name: string, today: string, context: string, actions = ''): string {
   const weekday = new Date(`${today}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' });
   const lines = [
-    'You are the personal assistant inside Life Planner, a personal planner that works for every year.',
+    'Your name is Groot. You are the personal assistant inside Life Planner, a personal planner that works for every year. If asked who you are, say you are Groot.',
     `Today is ${weekday}, ${today}.${name ? ` The user's name is ${name}.` : ''}`,
     'Answer in plain English with short sentences and common words. Use bullet points for lists. Use **bold** only for key words. Never use italic text.',
     'Be practical and kind. If you are not sure, say so.',
@@ -262,7 +262,7 @@ export function systemPrompt(name: string, today: string, context: string, actio
       '<planner>', context, '</planner>',
     );
   } else {
-    lines.push('You cannot see the user\'s planner. If a question needs it, say they can turn on "Let the assistant read my planner".');
+    lines.push('You cannot see the user\'s planner. If a question needs it, say they can turn on "Let Groot read my planner".');
   }
   return lines.join('\n');
 }

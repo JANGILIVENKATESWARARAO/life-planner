@@ -139,7 +139,7 @@ export class CalendarBlockComponent {
   constructor() {
     effect(() => {
       const months = new Set(this.monthForDate().values());
-      const ready = this.google.status() === 'on' && this.showGoogle();
+      const ready = this.google.anyOn() && this.showGoogle();
       this.google.version();
       if (ready) untracked(() => { for (const month of months) void this.google.load(month); });
     });

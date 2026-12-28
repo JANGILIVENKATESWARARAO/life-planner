@@ -16,6 +16,13 @@ export interface MicrosoftConnection {
   username: string;
 }
 
+/** The part of an account saved on the server, so it follows you to every device. No sign-in data. */
+export type SavedMicrosoftConnection = Pick<MicrosoftConnection, 'id' | 'label' | 'clientId' | 'tenant' | 'tone' | 'enabled'>;
+
+export const savedConnection = (row: MicrosoftConnection): SavedMicrosoftConnection => ({
+  id: row.id, label: row.label, clientId: row.clientId, tenant: row.tenant, tone: row.tone, enabled: row.enabled,
+});
+
 export interface GraphEvent {
   id?: string;
   subject?: string;

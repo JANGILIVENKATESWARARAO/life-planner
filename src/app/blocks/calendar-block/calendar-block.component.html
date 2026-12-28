@@ -43,7 +43,7 @@
       @if (collection()?.id === 'c-tasks' || taskCollection()) {
         <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-planner-task" aria-hidden="true"></span>Planner tasks</span>
       }
-      @if (showGoogle() && google.status() === 'on') {
+      @if (showGoogle() && google.anyOn()) {
         <span>Google uses its selected colours</span>
       }
     </div>

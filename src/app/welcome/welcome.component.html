@@ -2,24 +2,55 @@
   <section class="grid w-full min-w-0 max-w-[560px] gap-5 rounded-lg bg-surface p-9 shadow-pop max-[521px]:p-4">
     <div class="grid justify-items-start gap-0.5" aria-hidden="true"><i class="ml-[17px] block h-3.5 w-[26px] rounded-full bg-rose animate-settle [animation-delay:360ms]"></i><i class="ml-[11px] block h-3.5 w-[38px] rounded-full bg-amber animate-settle [animation-delay:240ms]"></i><i class="ml-[5px] block h-3.5 w-[50px] rounded-full bg-teal animate-settle [animation-delay:120ms]"></i><i class="block h-3.5 w-[60px] rounded-full bg-sage animate-settle"></i></div>
     <h1 class="text-[length:clamp(30px,5vw,40px)] font-bold leading-[1.08] tracking-[-0.035em]">Life Planner</h1>
-    @if (choice() === 'choose') {
-      <p class="text-lg text-ink-muted">Open your private planner or try a separate demo.</p>
-      <div class="flex flex-wrap gap-2">
-        <button ui-button type="button" variant="primary" (click)="chooseUser()">User</button>
-        <button ui-button type="button" (click)="guest()">Continue as guest</button>
-      </div>
-      <p class="text-sm text-ink-muted">Guest entries are examples and never connect to your Google Sheet.</p>
-    } @else {
-      <p class="text-lg text-ink-muted">Sign in to Life Planner. Connect Google Sheets separately in Settings.</p>
-      <form class="grid gap-4" (submit)="signIn($event)">
-        <ui-input label="Username" [value]="username()" (valueChange)="username.set($event)" />
-        <ui-input label="Password" type="password" [value]="password()" (valueChange)="password.set($event)" />
-        @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
+    @switch (step()) {
+      @case ('choose') {
+        <p class="text-lg text-ink-muted">Open your private planner or try a separate demo.</p>
         <div class="flex flex-wrap gap-2">
-          <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || !username().trim() || !password()">{{ auth.busy() ? 'Signing in…' : 'Sign in' }}</button>
-          <button ui-button type="button" [disabled]="auth.busy()" (click)="password.set(''); choice.set('choose')">Back</button>
+          <button ui-button type="button" variant="primary" (click)="go('user')">User</button>
+          <button ui-button type="button" (click)="guest()">Continue as guest</button>
         </div>
-      </form>
+        <p class="text-sm text-ink-muted">Guest entries are examples and never connect to your Google Sheet.</p>
+      }
+      @case ('user') {
+        <p class="text-lg text-ink-muted">Sign in with your username and password.</p>
+        <form class="grid gap-4" (submit)="signIn($event)">
+          <ui-input label="Username" autocomplete="username" [value]="username()" (valueChange)="username.set($event)" />
+          <ui-input label="Password" type="password" autocomplete="current-password" [value]="password()" (valueChange)="password.set($event)" />
+          @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
+          <div class="flex flex-wrap gap-2">
+            <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || !username().trim() || !password()">{{ auth.busy() ? 'Signing in…' : 'Sign in' }}</button>
+            <button ui-button type="button" [disabled]="auth.busy()" (click)="go('choose')">Back</button>
+            <button ui-button type="button" variant="ghost" [disabled]="auth.busy()" (click)="go('forgot')">Forgot password?</button>
+          </div>
+        </form>
+      }
+      @case ('forgot') {
+        <p class="text-lg text-ink-muted">Enter the email of your planner account. We will send a 6-digit code to it.</p>
+        <form class="grid gap-4" (submit)="sendCode($event)">
+          <ui-input label="Email" type="email" autocomplete="email" [value]="email()" (valueChange)="email.set($event)" />
+          @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
+          <div class="flex flex-wrap gap-2">
+            <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || !email().trim()">{{ auth.busy() ? 'Sending…' : 'Send code' }}</button>
+            <button ui-button type="button" [disabled]="auth.busy()" (click)="go('user')">Back to sign in</button>
+          </div>
+        </form>
+      }
+      @case ('reset') {
+        @if (auth.notice()) { <p class="rounded-sm bg-surface-muted p-3 text-base text-ink" role="status">{{ auth.notice() }}</p> }
+        <p class="text-base text-ink-muted">The code works for 10 minutes. Choose a new password with at least 8 characters, including a letter and a number.</p>
+        <form class="grid gap-4" (submit)="resetPassword($event)">
+          <ui-input label="6-digit code" autocomplete="one-time-code" inputmode="numeric" [value]="code()" (valueChange)="code.set($event)" />
+          <ui-input label="New password" type="password" autocomplete="new-password" [value]="newPassword()" (valueChange)="newPassword.set($event)" />
+          <ui-input label="Repeat new password" type="password" autocomplete="new-password" [value]="repeatPassword()" (valueChange)="repeatPassword.set($event)" />
+          @if (mismatch()) { <p class="text-sm text-danger" role="alert">The two passwords are not the same.</p> }
+          @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
+          <div class="flex flex-wrap gap-2">
+            <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || !canReset()">{{ auth.busy() ? 'Saving…' : 'Reset password' }}</button>
+            <button ui-button type="button" [disabled]="auth.busy()" (click)="go('forgot')">Send a new code</button>
+            <button ui-button type="button" variant="ghost" [disabled]="auth.busy()" (click)="go('user')">Back to sign in</button>
+          </div>
+        </form>
+      }
     }
   </section>
 </main>
