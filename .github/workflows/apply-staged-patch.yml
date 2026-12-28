@@ -1,0 +1,25 @@
+name: Apply staged patch
+
+on:
+  push:
+    branches: [groot-login-calendars]
+    paths: ['.patches/*.patch']
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply and commit
+        run: |
+          git config user.name "JangiliRao"
+          git config user.email "j.rao@edynamix.com"
+          for p in .patches/*.patch; do
+            git apply --index --whitespace=nowarn "$p"
+            git rm -q "$p"
+          done
+          git commit -m "Add server login, password reset, saved client IDs, multi-account calendars and Groot"
+          git push
