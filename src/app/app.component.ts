@@ -1,3 +1,4 @@
+import { isolatedEntry } from './isolated-setup/isolated-site';
 import { Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PlannerAuthService } from './core/auth/planner-auth.service';
@@ -41,9 +42,13 @@ export class AppComponent {
 
   constructor() {
     inject(ThemeService);
-    this.store.beginSession('landing');
-    // Opens your planner again when your sign-in from earlier is still valid.
-    void this.auth.resume();
+    if (isolatedEntry(window.location) === 'sample') {
+      this.store.beginSession('guest');
+    } else {
+      this.store.beginSession('landing');
+      // Opens your planner again when your sign-in from earlier is still valid.
+      void this.auth.resume();
+    }
     // Start loading embedded sites (like Hydraa) quietly after the app opens, so their page shows at once.
     effect(() => {
       const data = this.store.data();
