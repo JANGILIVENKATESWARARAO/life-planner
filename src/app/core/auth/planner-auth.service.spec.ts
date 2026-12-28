@@ -34,19 +34,26 @@ describe('PlannerAuthService', () => {
     const store = TestBed.inject(PlannerStore);
     const auth = TestBed.inject(PlannerAuthService);
     TestBed.inject(PlannerConfigService).fetcher = async () => json(200, { config: null });
+    const requests: unknown[] = [];
     auth.fetcher = async (_url, init) => {
       const body = JSON.parse(String(init?.body ?? '{}')) as { action: string; code?: string };
-      if (body.action === 'forgot') return json(202, { message: 'If this email matches your account, a 6-digit code is on its way.' });
-      return body.code === '123456' ? json(200, { username: 'JangiliBuilds' }) : json(400, { error: 'The email or code is not right.' });
+      requests.push(body);
+      if (body.action === 'forgot') return json(202, { message: 'A 6-digit code was sent to your registered email: owner*****@example.com.' });
+      return body.code === '123456' ? json(200, { username: 'JangiliBuilds' }) : json(400, { error: 'The code is not right.' });
     };
     store.beginSession('landing');
-    expect(await auth.forgot('me@gmail.com')).toBe(true);
-    expect(auth.notice()).toContain('6-digit code');
-    await auth.reset('me@gmail.com', '000000', 'NewPass99');
-    expect(auth.error()).toBe('The email or code is not right.');
+    expect(await auth.forgot()).toBe(true);
+    expect(auth.notice()).toContain('owner*****@example.com');
+    await auth.reset('000000', 'NewPass99');
+    expect(auth.error()).toBe('The code is not right.');
     expect(store.session()).toBe('landing');
-    await auth.reset('me@gmail.com', '123456', 'NewPass99');
+    await auth.reset('123456', 'NewPass99');
     expect(store.session()).toBe('owner');
+    expect(requests).toEqual([
+      { action: 'forgot' },
+      { action: 'reset', code: '000000', password: 'NewPass99' },
+      { action: 'reset', code: '123456', password: 'NewPass99' },
+    ]);
   });
 
   it('opens the planner again when an earlier sign-in is still valid', async () => {

@@ -46,23 +46,23 @@ export class PlannerAuthService {
   }
 
   /** Sends a 6-digit code to the account email. Returns true when the next step can be shown. */
-  async forgot(email: string): Promise<boolean> {
+  async forgot(): Promise<boolean> {
     if (this.busy()) return false;
     let sent = false;
     await this.run(async () => {
-      const answer = await callApi(this.fetcher, AUTH_URL, { method: 'POST', body: JSON.stringify({ action: 'forgot', email }) });
+      const answer = await callApi(this.fetcher, AUTH_URL, { method: 'POST', body: JSON.stringify({ action: 'forgot' }) });
       sent = answer.ok;
-      if (answer.ok) this.notice.set(answer.body.message || 'If this email matches your account, a 6-digit code is on its way.');
+      if (answer.ok) this.notice.set(answer.body.message || 'A code was sent to your registered email.');
       else this.error.set(apiProblem(answer, 'Could not send the code. Try again.'));
     });
     return sent;
   }
 
   /** Checks the code, saves the new password and signs you in. */
-  async reset(email: string, code: string, password: string): Promise<void> {
+  async reset(code: string, password: string): Promise<void> {
     if (this.busy() || this.store.session() !== 'landing') return;
     await this.run(async () => {
-      const answer = await callApi<{ username: string }>(this.fetcher, AUTH_URL, { method: 'POST', body: JSON.stringify({ action: 'reset', email, code, password }) });
+      const answer = await callApi<{ username: string }>(this.fetcher, AUTH_URL, { method: 'POST', body: JSON.stringify({ action: 'reset', code, password }) });
       if (answer.ok) this.opened(answer.body.username);
       else this.error.set(apiProblem(answer, 'Could not reset the password. Try again.'));
     });
