@@ -35,7 +35,7 @@ Versions: Angular 22.3, Angular CDK 22.3, TypeScript 6.0, Vitest 5.1, SheetJS 0.
 
 ### Test-only app login
 
-The username and password check is in `src/app/core/auth/planner-user.ts`. This is a test-only UI gate, not real security: anyone who can access the website or repository can read the password or bypass the check. Do not reuse a real password here. The Google Sheet is protected separately by Google, and connecting it still requires a client ID and Google authorization. Guest data remains separate.
+The owner username and password are checked by the server-side Netlify Function. The Google Sheet is protected separately by Google, and connecting it still requires a client ID and Google authorization. Guest data remains separate.
 
 The previous Netlify Identity function and dependency remain in the project but are no longer used by the login screen.
 
@@ -144,6 +144,8 @@ Add these in Netlify, Site configuration, Environment variables:
 - `PLANNER_OWNER_EMAIL`: the only email that can get a reset code.
 - `PLANNER_OWNER_PASSWORD`: the starting password. After the first sign-in it is saved as a hash and can be removed.
 - `GMAIL_USER` and `GMAIL_APP_PASSWORD`: the Gmail account and its 16-letter app password, used to send reset codes.
+
+Forgot password sends a code only to the recovery email saved in the owner record. After sending, the sign-in screen shows a masked version of that address. Changing `PLANNER_OWNER_EMAIL` does not change an owner record that already exists. Test and production currently share the same owner record and reset codes when deployed to the same Netlify site.
 
 Client IDs for Google and Microsoft are saved to your account (`/api/config`), so you enter them once.
 Run `npm install` once after pulling. For local testing of sign-in, use `netlify dev` instead of `ng serve`.
