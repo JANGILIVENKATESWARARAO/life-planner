@@ -8,7 +8,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:isolation": "node --test tests/isolation/*.test.mjs"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
@@ -30,7 +31,9 @@
     "@tiptap/extension-list": "^3.35.3",
     "@tiptap/extensions": "^3.35.3",
     "@netlify/blobs": "^11.1.15",
-    "nodemailer": "^11.4.1"
+    "nodemailer": "^11.4.1",
+    "@netlify/identity": "2.0.1",
+    "@netlify/database": "2.0.6"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",
@@ -41,6 +44,7 @@
     "postcss": "^8.5.25",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@electric-sql/pglite": "0.6.4"
   }
 }
