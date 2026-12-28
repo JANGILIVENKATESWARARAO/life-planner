@@ -14,7 +14,7 @@
   @case ('notebook') { <app-notebook-block [block]="block()" /> }
   @case ('assistant') {
     @if (session() !== 'guest') { <app-assistant-block /> }
-    @else { <p class="text-sm text-ink-muted">The Assistant is only available in user mode.</p> }
+    @else { <p class="text-sm text-ink-muted">Groot is only available in user mode.</p> }
   }
   @case ('diary') { <app-diary-block [block]="block()" /> }
   @case ('focus') { <app-focus-block /> }

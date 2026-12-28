@@ -171,7 +171,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     icon: 'notebook', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
   },
   assistant: {
-    type: 'assistant', label: 'Assistant', description: 'Chat with an AI model of your choice. It can read your planner if you allow it.',
+    type: 'assistant', label: 'Groot', description: 'Chat with Groot, your assistant, using an AI model of your choice. It can read your planner if you allow it.',
     icon: 'bot', needsCollection: false, defaultWidth: 12, settings: [], defaults: () => ({}),
   },
   diary: {

@@ -1,8 +1,8 @@
 <header class="grid gap-1">
   <h2 class="text-xl font-semibold">Microsoft 365 calendars</h2>
-  <p class="text-base text-ink-muted">Connect each work account separately. The default Outlook calendar for each account appears in your planner, alongside Google and planner items.</p>
+  <p class="text-base text-ink-muted">Connect as many Microsoft accounts as you like. Each one signs in separately, and its default Outlook calendar appears in your planner, alongside Google and planner items.</p>
 </header>
-<p class="rounded-sm bg-surface-muted p-3 text-base text-ink-muted">Read-only. Your events are loaded into this tab, not written to Excel. Company approval may be required.</p>
+<p class="rounded-sm bg-surface-muted p-3 text-base text-ink-muted">Read-only. Your events are loaded into this tab, not written to your sheet. Client IDs, tenants, labels and colours are saved to your planner account, so you enter them only once. Company approval may be required.</p>
 @if (microsoft.storageMessage()) {
   <p class="rounded-sm bg-danger-soft p-3 text-base text-ink" role="alert">{{ microsoft.storageMessage() }}</p>
 }
@@ -18,7 +18,7 @@
     </div>
     <ui-input label="Account label" placeholder="e.g. eDynamix" [value]="account.label" (committed)="microsoft.update(account.id, { label: $event })" />
     <ui-input label="Microsoft application (client) ID" placeholder="00000000-0000-0000-0000-000000000000" [value]="account.clientId" (committed)="microsoft.update(account.id, { clientId: $event })" />
-    <ui-input label="Tenant" hint="Use organizations for a multitenant app, or enter your company tenant ID." [value]="account.tenant" (committed)="microsoft.update(account.id, { tenant: $event })" />
+    <ui-input label="Tenant" hint="Use organizations for work or school accounts, common for work and personal (Outlook.com) accounts, or your company tenant ID." [value]="account.tenant" (committed)="microsoft.update(account.id, { tenant: $event })" />
     <div class="grid gap-2">
       <span class="text-sm font-medium text-ink-muted">Calendar colour</span>
       <div class="flex flex-wrap gap-1.5" role="radiogroup" [attr.aria-label]="'Colour for ' + (account.label || 'Microsoft account ' + (index + 1))">

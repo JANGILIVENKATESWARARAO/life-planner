@@ -134,3 +134,16 @@ See `docs/ADD-A-BLOCK-TYPE.md` to add a new block type, and `docs/V1-TO-V2.md` f
 - **Every year**: the planner is not tied to 2027. Dates, charts and ranges follow today's date, and the name shows the current year. Keep using the same Google Sheet year after year.
 - **Diary**: one page per day with a mood and rich text. "On this day" shows what you wrote on the same date in earlier years. A day is only saved once you write something.
 - **Hydraa**: shares the Today water counter and shows https://jangilihydraa.netlify.app/ inside the planner. Change the address in the block settings, or add a "Web page" block to any page.
+
+## Sign-in, password reset and saved connections (Netlify)
+
+Sign-in now runs on the server (`netlify/functions/planner-auth.mjs`). The password is kept only as a secure hash in Netlify Blobs.
+Add these in Netlify, Site configuration, Environment variables:
+
+- `PLANNER_OWNER_USERNAME`: your username.
+- `PLANNER_OWNER_EMAIL`: the only email that can get a reset code.
+- `PLANNER_OWNER_PASSWORD`: the starting password. After the first sign-in it is saved as a hash and can be removed.
+- `GMAIL_USER` and `GMAIL_APP_PASSWORD`: the Gmail account and its 16-letter app password, used to send reset codes.
+
+Client IDs for Google and Microsoft are saved to your account (`/api/config`), so you enter them once.
+Run `npm install` once after pulling. For local testing of sign-in, use `netlify dev` instead of `ng serve`.

@@ -46,9 +46,11 @@ export interface GoogleCalendarRow {
   on: boolean;
 }
 
-/** Saved in this browser only (not in Excel), like the Excel file link. */
-export interface GoogleSettings {
-  clientId: string;
+/** One signed-in Google account, with its own calendars, tasks and sign-in. */
+export interface GoogleAccount {
+  id: string;
+  /** The account email, read from its main calendar. Empty until the first sign-in. */
+  email: string;
   calendars: GoogleCalendarRow[];
   tasks: boolean;
   taskTone: Tone;
@@ -56,7 +58,14 @@ export interface GoogleSettings {
   wanted: boolean;
 }
 
-export const DEFAULT_GOOGLE: GoogleSettings = { clientId: '', calendars: [], tasks: true, taskTone: 'plum', wanted: false };
+/** The client ID is also saved to your planner account on the server. Accounts stay in this browser. */
+export interface GoogleSettings {
+  clientId: string;
+  accounts: GoogleAccount[];
+}
+
+export const DEFAULT_GOOGLE: GoogleSettings = { clientId: '', accounts: [] };
+export const MAX_GOOGLE_ACCOUNTS = 10;
 
 /* Shapes of the Google API answers. Only the fields the planner reads. */
 export interface RawEventTime { date?: string; dateTime?: string; }
@@ -165,17 +174,40 @@ export function timeLabel(item: GoogleItem, day: string): string {
   return item.endTime && item.endTime !== item.time ? `${formatTime(item.time)} – ${formatTime(item.endTime)}` : formatTime(item.time);
 }
 
-/** Saved settings from an older version or a bad value fall back to safe defaults. */
+const ACCOUNT_ID = /^[\w-]{1,64}$/;
+
+/** Saved settings from an older version or a bad value fall back to safe defaults. The old single account becomes the first account. */
 export function cleanSettings(value: unknown): GoogleSettings {
-  const v = (value && typeof value === 'object' ? value : {}) as Partial<GoogleSettings>;
+  const v = (value && typeof value === 'object' ? value : {}) as Partial<GoogleSettings> & { calendars?: unknown; tasks?: unknown; taskTone?: unknown; wanted?: unknown };
+  const clientId = typeof v.clientId === 'string' ? v.clientId.trim() : '';
+  if (Array.isArray(v.accounts)) {
+    const seen = new Set<string>();
+    const accounts = v.accounts.map(cleanAccount).filter((a): a is GoogleAccount => {
+      if (!a || seen.has(a.id)) return false;
+      seen.add(a.id);
+      return true;
+    });
+    return { clientId, accounts: accounts.slice(0, MAX_GOOGLE_ACCOUNTS) };
+  }
+  // Older versions kept one account at the top level.
+  const legacy = cleanAccount({ id: 'g-1', email: '', calendars: v.calendars, tasks: v.tasks, taskTone: v.taskTone, wanted: v.wanted });
+  const keep = legacy && (legacy.wanted || legacy.calendars.length > 0);
+  return { clientId, accounts: keep ? [{ ...legacy, email: legacy.calendars.find((c) => c.primary)?.id ?? '' }] : [] };
+}
+
+function cleanAccount(value: unknown): GoogleAccount | null {
+  const v = (value && typeof value === 'object' ? value : {}) as Partial<Record<keyof GoogleAccount, unknown>>;
+  const id = typeof v.id === 'string' && ACCOUNT_ID.test(v.id) ? v.id : '';
+  if (!id) return null;
   const tone = (t: unknown, fallback: Tone): Tone => (TONES as readonly string[]).includes(String(t)) ? (t as Tone) : fallback;
+  const rows = Array.isArray(v.calendars) ? (v.calendars as Partial<GoogleCalendarRow>[]) : [];
   return {
-    clientId: typeof v.clientId === 'string' ? v.clientId.trim() : '',
-    calendars: Array.isArray(v.calendars)
-      ? v.calendars.filter((c) => c && typeof c.id === 'string').map((c) => ({ id: c.id, name: String(c.name ?? c.id), primary: Boolean(c.primary), tone: tone(c.tone, 'blue'), on: Boolean(c.on) }))
-      : [],
+    id,
+    email: typeof v.email === 'string' ? v.email.trim().slice(0, 254) : '',
+    calendars: rows.filter((c) => c && typeof c.id === 'string')
+      .map((c) => ({ id: c.id as string, name: String(c.name ?? c.id), primary: Boolean(c.primary), tone: tone(c.tone, 'blue'), on: Boolean(c.on) })),
     tasks: v.tasks !== false,
-    taskTone: tone(v.taskTone, DEFAULT_GOOGLE.taskTone),
+    taskTone: tone(v.taskTone, 'plum'),
     wanted: Boolean(v.wanted),
   };
 }

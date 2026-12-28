@@ -21,4 +21,14 @@ describe('GoogleSettingsComponent', () => {
     expect(google.setClientId('123-abc.apps.googleusercontent.com')).toBe(true);
     expect(google.status()).toBe('off');
   });
+
+  it('offers to add a Google account once a client ID is saved', async () => {
+    const google = TestBed.inject(GoogleCalendarService);
+    await google.ready;
+    google.setClientId('123-abc.apps.googleusercontent.com');
+    const fixture = TestBed.createComponent(GoogleSettingsComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Add Google account');
+    expect(google.accounts().length).toBe(0);
+  });
 });
