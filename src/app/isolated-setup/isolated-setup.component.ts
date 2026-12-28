@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ThemeService } from '../core/storage/theme.service';
 import { ButtonComponent } from '../ui/button/button.component';
 import { InputComponent } from '../ui/input/input.component';
+import { TEST_V2_ORIGIN } from './isolated-site';
 
 interface SetupStatus { googleConnected: boolean; sheetLinked: boolean }
 const callbackMessages: Readonly<Record<string, string>> = {
@@ -34,6 +35,17 @@ export class IsolatedSetupComponent {
   constructor() {
     inject(ThemeService);
     const url = new URL(window.location.href);
+    if (url.origin === TEST_V2_ORIGIN) {
+      // The shared Netlify project is for guest preview only. Do not read or
+      // send sign-in credentials, an invitation token, or a Google setup request.
+      if (url.hash || url.search) {
+        url.hash = '';
+        url.search = '';
+        window.history.replaceState(null, '', url);
+      }
+      this.phase.set('unavailable');
+      return;
+    }
     const fragment = new URLSearchParams(url.hash.slice(1));
     if (fragment.has('invite_token')) {
       this.inviteToken = fragment.get('invite_token') ?? '';

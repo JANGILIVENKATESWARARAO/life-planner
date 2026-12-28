@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { IsolatedSetupComponent } from './isolated-setup.component';
-import { ISOLATED_ORIGIN, isolatedEntry } from './isolated-site';
+import { ISOLATED_ORIGIN, TEST_V2_ORIGIN, isolatedEntry } from './isolated-site';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -11,6 +11,9 @@ describe('isolated setup', () => {
     expect(isolatedEntry({ origin: ISOLATED_ORIGIN, pathname: '/' })).toBe('setup');
     expect(isolatedEntry({ origin: ISOLATED_ORIGIN, pathname: '/setup' })).toBe('setup');
     expect(isolatedEntry({ origin: ISOLATED_ORIGIN, pathname: '/sample' })).toBe('sample');
+    expect(isolatedEntry({ origin: TEST_V2_ORIGIN, pathname: '/setup' })).toBe('setup');
+    expect(isolatedEntry({ origin: TEST_V2_ORIGIN, pathname: '/sample' })).toBe('sample');
+    expect(isolatedEntry({ origin: 'https://test--jangililifeplanner.netlify.app', pathname: '/setup' })).toBe('legacy');
   });
 
   it('shows sample data as an option when private sign-in is off', async () => {
