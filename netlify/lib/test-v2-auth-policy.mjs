@@ -4,8 +4,6 @@ const legacyOrigins = new Set([
   'https://jangililifeplanner.netlify.app',
   'https://test--jangililifeplanner.netlify.app',
 ]);
-const normalize = (email) => typeof email === 'string' ? email.trim().toLowerCase() : '';
-
 export function legacyOwnerOriginAllowed(request) {
   return legacyOrigins.has(new URL(request.url).origin);
 }
@@ -14,17 +12,18 @@ export function isolatedGoogleEnabled(request, env) {
   return env.PLANNER_V2_ENABLED === 'true' && new URL(request.url).origin === isolatedOrigin;
 }
 
-export function createTestAuthPolicy(env) {
-  const allowed = new Set((env.PLANNER_TEST_V2_EMAILS ?? '').split(',').map(normalize)
-    .filter((email) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)));
-  function isAllowedEmail(request, email) {
-    const origin = new URL(request.url).origin;
-    return origin === isolatedOrigin || (origin === testV2Origin && allowed.has(normalize(email)));
-  }
+// One policy for all environments. Each deploy explicitly supplies its own
+// exact URL and enable flags; an absent or malformed setting fails closed.
+export function createUnifiedAuthPolicy(env) {
+  let configuredOrigin = '';
+  try {
+    const url = new URL(env.PLANNER_AUTH_ORIGIN ?? '');
+    if (url.protocol === 'https:' && url.href === `${url.origin}/`) configuredOrigin = url.origin;
+  } catch { /* no auth until configured */ }
+  const matches = (request) => !!configuredOrigin && new URL(request.url).origin === configuredOrigin;
   return {
-    enabled: (request) => isolatedGoogleEnabled(request, env) ||
-      (new URL(request.url).origin === testV2Origin && env.PLANNER_TEST_V2_AUTH_ENABLED === 'true' && allowed.size > 0),
-    isAllowedEmail,
-    isAllowedUser: (request, user) => !!user?.id && isAllowedEmail(request, user.email),
+    enabled: (request) => env.PLANNER_AUTH_ENABLED === 'true' && matches(request),
+    signupEnabled: (request) => env.PLANNER_SIGNUP_ENABLED === 'true' && matches(request),
+    isAllowedUser: (request, user) => matches(request) && typeof user?.id === 'string' && !!user.id,
   };
 }

@@ -48,8 +48,8 @@ function readCredentials(body) {
   return { email, password: body.password };
 }
 
-export function createPerUserAuthHandler({ enabled, getUser, login, logout, acceptInvite, verifyOrigin,
-  isAllowedEmail = () => true, isAllowedUser = (_request, user) => !!user?.id }) {
+export function createPerUserAuthHandler({ enabled, signupEnabled = () => false, getUser, login, logout, signup, getSettings, verifyOrigin,
+  isAllowedUser = (_request, user) => !!user?.id }) {
   // Identity can set a cookie before our allowlist check. Discard that session
   // on rejection, and recheck the allowlist independently on every session read.
   async function authorized(request, user) {
@@ -64,7 +64,7 @@ export function createPerUserAuthHandler({ enabled, getUser, login, logout, acce
     const path = new URL(request.url).pathname;
     if (!path.startsWith(prefix)) return reply(404);
     const action = path.slice(prefix.length);
-    if (!['session', 'sign-in', 'sign-out', 'accept-invite'].includes(action)) return reply(404);
+    if (!['session', 'sign-in', 'sign-out', 'sign-up'].includes(action)) return reply(404);
     if (request.method !== (action === 'session' ? 'GET' : 'POST')) return reply(405);
 
     if (action !== 'session') {
@@ -88,26 +88,26 @@ export function createPerUserAuthHandler({ enabled, getUser, login, logout, acce
     }
     const data = await readJson(request);
     if (data?.tooLarge) return reply(413, { error: 'Request is too large.' });
-    if (action === 'accept-invite') {
-      const body = data?.value;
-      if (!body || Object.keys(body).length !== 2 || typeof body.token !== 'string' ||
-          !/^[A-Za-z0-9._~-]{8,2048}$/.test(body.token) || typeof body.password !== 'string' ||
-          body.password.length < 8 || body.password.length > 1024) {
-        return reply(400, { error: 'Open a valid invitation and enter a password of at least 8 characters.' });
-      }
-      try {
-        if (await authorized(request, await getUser())) return reply(409, { error: 'Sign out before accepting an invitation.' });
-        if (await authorized(request, await acceptInvite(body.token, body.password))) return reply(204);
-      } catch (error) {
-        if (error?.status === 429) return reply(429, { error: 'Too many attempts. Try again later.' });
-        if (error?.status >= 500) return reply(503, { error: 'Invitation service is unavailable. Try again.' });
-      }
-      return reply(400, { error: 'Could not accept the invitation. Check the link or ask for a new one.' });
-    }
     const credentials = readCredentials(data?.value);
     if (!credentials) return reply(400, { error: 'Enter a valid email and password.' });
-    const denied = () => reply(401, { error: 'Could not sign in. Check your details or accept your invitation first.' });
-    if (!isAllowedEmail(request, credentials.email)) return denied();
+    if (action === 'sign-up') {
+      if (!signupEnabled(request)) return reply(503, { error: 'Sign-up is not available yet.' });
+      if (credentials.password.length < 8) return reply(400, { error: 'Use a password of at least 8 characters.' });
+      try {
+        const settings = await getSettings();
+        if (!settings || settings.disableSignup !== false || settings.autoconfirm !== false) {
+          return reply(503, { error: 'Sign-up is not available yet.' });
+        }
+        if ((await getUser())?.id) return reply(409, { error: 'Sign out before creating another account.' });
+        await signup(credentials.email, credentials.password);
+      } catch (error) {
+        if (error?.status === 429) return reply(429, { error: 'Too many attempts. Try again later.' });
+        if (error?.status >= 500 || !error?.status) return reply(503, { error: 'Sign-up is unavailable. Try again.' });
+        // Don't reveal whether an address is already registered.
+      }
+      return reply(202, { message: 'If this address can be registered, check your email for a verification link.' });
+    }
+    const denied = () => reply(401, { error: 'Could not sign in. Check your details and verify your email.' });
     try {
       const user = await login(credentials.email, credentials.password);
       if (await authorized(request, user)) return reply(204);
