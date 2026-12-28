@@ -21,10 +21,10 @@ describe('WelcomeComponent', () => {
     expect(store.canUndo()).toBe(false);
   });
 
-  it('walks through forgot password: email, then code and new password', async () => {
+  it('requests a code without an email field and displays only the masked address', async () => {
     const store = TestBed.inject(PlannerStore);
     const auth = TestBed.inject(PlannerAuthService);
-    auth.fetcher = async () => new Response(JSON.stringify({ message: 'If this email matches your account, a 6-digit code is on its way.' }), { status: 202 });
+    auth.fetcher = async () => new Response(JSON.stringify({ message: 'A 6-digit code was sent to your registered email: owner*****@example.com.' }), { status: 202 });
     store.beginSession('landing');
     const fixture = TestBed.createComponent(WelcomeComponent);
     const welcome = fixture.componentInstance;
@@ -32,11 +32,12 @@ describe('WelcomeComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Forgot password?');
     welcome.go('forgot');
-    welcome.email.set('jangilibuilds@gmail.com');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[type="email"]')).toBeNull();
     await welcome.sendCode(new Event('submit'));
     fixture.detectChanges();
     expect(welcome.step()).toBe('reset');
-    expect(fixture.nativeElement.textContent).toContain('6-digit code is on its way');
+    expect(fixture.nativeElement.textContent).toContain('owner*****@example.com');
     welcome.code.set('123456');
     welcome.newPassword.set('NewPass99');
     welcome.repeatPassword.set('NewPass98');
@@ -52,7 +53,6 @@ describe('WelcomeComponent', () => {
     const request = vi.spyOn(welcome.auth, 'forgot').mockResolvedValue(true);
     try {
       welcome.go('forgot');
-      welcome.email.set('owner@example.com');
       await welcome.sendCode(new Event('submit'));
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Resend code in 60s');

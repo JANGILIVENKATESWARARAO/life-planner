@@ -25,7 +25,6 @@ export class WelcomeComponent {
   readonly step = signal<WelcomeStep>('choose');
   readonly username = signal('');
   readonly password = signal('');
-  readonly email = signal('');
   readonly code = signal('');
   readonly newPassword = signal('');
   readonly repeatPassword = signal('');
@@ -66,9 +65,8 @@ export class WelcomeComponent {
 
   async sendCode(event: Event): Promise<void> {
     event.preventDefault();
-    const email = this.email().trim();
-    if (this.auth.busy() || !email || Date.now() < this.resendUntil) return;
-    if (await this.auth.forgot(email)) {
+    if (this.auth.busy() || Date.now() < this.resendUntil) return;
+    if (await this.auth.forgot()) {
       const notice = this.auth.notice();
       this.startResendTimer();
       this.code.set('');
@@ -83,7 +81,7 @@ export class WelcomeComponent {
     const password = this.newPassword();
     this.newPassword.set('');
     this.repeatPassword.set('');
-    await this.auth.reset(this.email().trim(), this.code().replace(/\s+/g, ''), password);
+    await this.auth.reset(this.code().replace(/\s+/g, ''), password);
   }
 
   guest(): void { this.store.beginSession('guest'); }

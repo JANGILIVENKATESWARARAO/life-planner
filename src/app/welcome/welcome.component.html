@@ -25,12 +25,11 @@
         </form>
       }
       @case ('forgot') {
-        <p class="text-lg text-ink-muted">Enter the email of your planner account. We will send a 6-digit code to it.</p>
+        <p class="text-lg text-ink-muted">We’ll send a 6-digit code to your registered email.</p>
         <form class="grid gap-4" (submit)="sendCode($event)">
-          <ui-input label="Email" type="email" autocomplete="email" [value]="email()" (valueChange)="email.set($event)" />
           @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
           <div class="flex flex-wrap gap-2">
-            <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || !email().trim() || resendSeconds() > 0">{{ auth.busy() ? 'Sending…' : resendSeconds() > 0 ? 'Send code in ' + resendSeconds() + 's' : 'Send code' }}</button>
+            <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || resendSeconds() > 0">{{ auth.busy() ? 'Sending…' : resendSeconds() > 0 ? 'Send code in ' + resendSeconds() + 's' : 'Send code' }}</button>
             <button ui-button type="button" [disabled]="auth.busy()" (click)="go('user')">Back to sign in</button>
           </div>
         </form>
@@ -47,7 +46,6 @@
           <div class="flex flex-wrap gap-2">
             <button ui-button type="submit" variant="primary" [disabled]="auth.busy() || !canReset()">{{ auth.busy() ? 'Saving…' : 'Reset password' }}</button>
             <button ui-button type="button" [disabled]="auth.busy() || resendSeconds() > 0" (click)="sendCode($event)">{{ auth.busy() ? 'Sending…' : resendSeconds() > 0 ? 'Resend code in ' + resendSeconds() + 's' : 'Resend code' }}</button>
-            <button ui-button type="button" variant="ghost" [disabled]="auth.busy()" (click)="go('forgot')">Change email</button>
             <button ui-button type="button" variant="ghost" [disabled]="auth.busy()" (click)="go('user')">Back to sign in</button>
           </div>
         </form>
