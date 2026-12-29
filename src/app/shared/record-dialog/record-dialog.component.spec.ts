@@ -30,6 +30,41 @@ describe('RecordDialogComponent', () => {
     mask.active.set(false);
   });
 
+  it('distinguishes missing money from a zero-or-empty value when masked', () => {
+    const mask = TestBed.inject(MoneyMask);
+    mask.active.set(true);
+    mask.revealed.set(false);
+    const fixture = TestBed.createComponent(RecordDialogComponent);
+    const dialog = TestBed.inject(RecordDialogService);
+    dialog.create('c-expenses');
+    fixture.detectChanges();
+    const amount = store.collection('c-expenses')!.fields.find((field) => field.id === 'amount')!;
+    try {
+      // New records default money to 0, so the app cannot tell empty apart from an actual 0.
+      expect(fixture.componentInstance.maskedMoneyState(amount)).toBe('empty-or-zero');
+      expect(fixture.nativeElement.textContent).toContain('Not set or zero');
+      expect(fixture.nativeElement.textContent).not.toContain('••••');
+
+      fixture.componentInstance.draft.update((draft) => ({ ...draft, amount: '' }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.maskedMoneyState(amount)).toBe('empty');
+      expect(fixture.nativeElement.textContent).toContain('Not set');
+      expect(fixture.nativeElement.textContent).not.toContain('••••');
+
+      fixture.componentInstance.draft.update((draft) => ({ ...draft, amount: -50 }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('••••');
+      expect(fixture.nativeElement.textContent).not.toContain('-50');
+      mask.revealed.set(true);
+      fixture.detectChanges();
+      expect((fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement).value).toBe('-50');
+    } finally {
+      dialog.close();
+      mask.active.set(false);
+      mask.revealed.set(false);
+    }
+  });
+
   it('keeps the form open if an event has a date but no name', () => {
     const fixture = TestBed.createComponent(RecordDialogComponent);
     const dialog = TestBed.inject(RecordDialogService);

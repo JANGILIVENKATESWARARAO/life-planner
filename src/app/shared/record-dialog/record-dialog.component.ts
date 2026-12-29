@@ -60,6 +60,13 @@ export class RecordDialogComponent {
   valueOf(field: Field): CellValue {
     return this.draft()[field.id] ?? '';
   }
+  /** Older records store blank money fields as zero, so those two cases cannot be separated. */
+  maskedMoneyState(field: Field): 'empty' | 'empty-or-zero' | 'set' {
+    const value = this.draft()[field.id];
+    if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) return 'empty';
+    if ((typeof value === 'number' && value === 0) || (typeof value === 'string' && Number(value) === 0)) return 'empty-or-zero';
+    return 'set';
+  }
   stars(field: Field): number {
     return Number(this.valueOf(field)) || 0;
   }
