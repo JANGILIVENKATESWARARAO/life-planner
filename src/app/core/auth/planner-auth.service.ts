@@ -30,7 +30,16 @@ export class PlannerAuthService {
     this.checking.set(true);
     try {
       const answer = await callApi<{ username: string }>(this.fetcher, AUTH_URL);
-      if (answer.ok && this.store.session() === 'landing') this.opened(answer.body.username);
+      if (answer.ok && this.store.session() === 'landing') {
+        try {
+          await this.opened(answer.body.username);
+          if (this.store.session() === 'owner' && this.config.state() === 'ready') await this.sheets.restoreOwner();
+        } catch {
+          // If saved settings cannot be loaded, leave reconnect to the user.
+        }
+      } else if (answer.status === 401 || answer.status === 403) {
+        this.sheets.clearOwnerTab();
+      }
     } finally {
       this.checking.set(false);
     }
@@ -40,7 +49,7 @@ export class PlannerAuthService {
     if (this.busy() || this.store.session() !== 'landing') return;
     await this.run(async () => {
       const answer = await callApi<{ username: string }>(this.fetcher, AUTH_URL, { method: 'POST', body: JSON.stringify({ action: 'login', username, password }) });
-      if (answer.ok) this.opened(answer.body.username);
+      if (answer.ok) void this.opened(answer.body.username);
       else this.error.set(apiProblem(answer, 'Username or password is incorrect.'));
     });
   }
@@ -63,7 +72,7 @@ export class PlannerAuthService {
     if (this.busy() || this.store.session() !== 'landing') return;
     await this.run(async () => {
       const answer = await callApi<{ username: string }>(this.fetcher, AUTH_URL, { method: 'POST', body: JSON.stringify({ action: 'reset', code, password }) });
-      if (answer.ok) this.opened(answer.body.username);
+      if (answer.ok) void this.opened(answer.body.username);
       else this.error.set(apiProblem(answer, 'Could not reset the password. Try again.'));
     });
   }
@@ -91,10 +100,11 @@ export class PlannerAuthService {
     this.notice.set('');
   }
 
-  private opened(username: string): void {
+  private opened(username: string): Promise<void> {
     this.username.set(username || '');
+    this.sheets.setOwnerAccount(username || '');
     this.store.beginSession('owner');
-    void this.config.load();
+    return this.config.load();
   }
 
   private async run(work: () => Promise<void>): Promise<void> {

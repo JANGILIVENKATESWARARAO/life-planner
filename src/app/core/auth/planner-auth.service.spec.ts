@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { GoogleSheetsSyncService } from '../google/google-sheets-sync.service';
 import { PlannerStore } from '../storage/planner-store.service';
 import { PlannerAuthService } from './planner-auth.service';
 import { PlannerConfigService } from './planner-config.service';
@@ -54,6 +55,40 @@ describe('PlannerAuthService', () => {
       { action: 'reset', code: '000000', password: 'NewPass99' },
       { action: 'reset', code: '123456', password: 'NewPass99' },
     ]);
+  });
+
+  it('restores Sheets only after the server verifies the owner and settings load', async () => {
+    const store = TestBed.inject(PlannerStore);
+    const auth = TestBed.inject(PlannerAuthService);
+    const config = TestBed.inject(PlannerConfigService);
+    const sheets = TestBed.inject(GoogleSheetsSyncService);
+    const restore = vi.spyOn(sheets, 'restoreOwner').mockResolvedValue(false);
+    const clear = vi.spyOn(sheets, 'clearOwnerTab');
+    vi.spyOn(config, 'load').mockImplementation(async () => { config.state.set('ready'); });
+    store.beginSession('landing');
+    auth.fetcher = async () => json(401, { error: 'Not signed in.' });
+    await auth.resume();
+    expect(restore).not.toHaveBeenCalled();
+    expect(clear).toHaveBeenCalledOnce();
+    auth.fetcher = async () => json(200, { username: 'JangiliBuilds' });
+    await auth.resume();
+    expect(restore).toHaveBeenCalledOnce();
+    expect(store.session()).toBe('owner');
+  });
+
+  it('does not restore Sheets when the saved settings could not be loaded', async () => {
+    const store = TestBed.inject(PlannerStore);
+    const auth = TestBed.inject(PlannerAuthService);
+    const config = TestBed.inject(PlannerConfigService);
+    const sheets = TestBed.inject(GoogleSheetsSyncService);
+    const restore = vi.spyOn(sheets, 'restoreOwner').mockResolvedValue(false);
+    vi.spyOn(config, 'load').mockImplementation(async () => { config.state.set('error'); });
+    store.beginSession('landing');
+    auth.fetcher = async () => json(200, { username: 'JangiliBuilds' });
+    await auth.resume();
+    expect(restore).not.toHaveBeenCalled();
+    expect(store.session()).toBe('owner');
+    expect(auth.checking()).toBe(false);
   });
 
   it('opens the planner again when an earlier sign-in is still valid', async () => {
