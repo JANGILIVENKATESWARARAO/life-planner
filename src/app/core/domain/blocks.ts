@@ -178,6 +178,32 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     type: 'diary', label: 'Diary', description: 'One page a day, with mood and "on this day" from past years.',
     icon: 'book', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
   },
+  savings: {
+    type: 'savings', label: 'Savings', description: 'Everything you have saved: bank accounts, FDs, RDs, stocks and SIPs, by type and by bank.',
+    icon: 'coins', needsCollection: true, defaultWidth: 12,
+    settings: [
+      { key: 'valueFieldId', label: 'Current value', kind: 'field', fieldTypes: ['money', 'number'] },
+      { key: 'investedFieldId', label: 'Amount invested', kind: 'field', fieldTypes: ['money', 'number'], emptyLabel: 'Not used', hint: 'Used to show your gain or loss.' },
+      { key: 'typeFieldId', label: 'Type field', kind: 'field', fieldTypes: ['select'], emptyLabel: 'No type' },
+      { key: 'placeFieldId', label: 'Bank or platform field', kind: 'field', fieldTypes: ['text', 'select'], emptyLabel: 'None' },
+      { key: 'maturityFieldId', label: 'Maturity date field', kind: 'field', fieldTypes: ['date'], emptyLabel: 'None' },
+      { key: 'dateFieldId', label: 'Last updated field', kind: 'field', fieldTypes: ['date'], emptyLabel: 'None' },
+      { key: 'goal', label: 'Savings goal (optional)', kind: 'number' },
+    ],
+    defaults: (c) => {
+      const has = (id: string, ...types: FieldType[]) => c?.fields.find((f) => f.id === id && types.includes(f.type))?.id;
+      const maturity = has('maturity', 'date') ?? '';
+      return {
+        valueFieldId: has('amount', 'money', 'number') ?? valueId(c),
+        investedFieldId: has('invested', 'money', 'number') ?? '',
+        typeFieldId: has('type', 'select') ?? firstField(c, 'select')?.id ?? '',
+        placeFieldId: has('place', 'text', 'select') ?? '',
+        maturityFieldId: maturity,
+        dateFieldId: has('date', 'date') ?? c?.fields.find((f) => f.type === 'date' && f.id !== maturity)?.id ?? '',
+        goal: 0,
+      };
+    },
+  },
   embed: {
     type: 'embed', label: 'Web page', description: 'Show another website, like your own app, inside this page.',
     icon: 'globe', needsCollection: false, defaultWidth: 12,
@@ -189,7 +215,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   },
 };
 
-export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today', 'embed', 'insights', 'focus', 'focusStats', 'kaizen'];
+export const ADDABLE_BLOCKS: BlockType[] = ['checklist', 'table', 'chart', 'stat', 'counter', 'habits', 'board', 'calendar', 'gallery', 'note', 'today', 'embed', 'insights', 'savings', 'focus', 'focusStats', 'kaizen'];
 
 /** Choices for a "group" setting: time buckets plus groupable fields. */
 export function groupChoices(collection: Collection | undefined, includeTime: boolean, emptyLabel?: string): Choice[] {

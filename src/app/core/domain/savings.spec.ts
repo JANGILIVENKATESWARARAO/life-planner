@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { spendingLists } from './insights';
+import { PlannerData, PlannerRecord } from './model';
+import { SAVINGS_ID, maturesText, savingsCollection, summarizeSavings } from './savings';
+import { starterPlanner, upgradePlanner } from './templates';
+
+const today = '2026-12-29';
+const profile = { name: 'Test', currency: 'INR', theme: 'light' } as const;
+const list = savingsCollection();
+const fields = Object.fromEntries(list.fields.map((f) => [f.id, f]));
+const row = (id: string, values: PlannerRecord['values']): PlannerRecord => ({ id, collectionId: SAVINGS_ID, created: today, values });
+
+describe('savings summary', () => {
+  const records = [
+    row('a', { title: 'Salary account', type: 'Bank account', place: 'SBI', amount: 50000, date: '2026-12-20' }),
+    row('b', { title: 'FD', type: 'FD', place: 'sbi ', amount: 105000, invested: 100000, maturity: '2027-01-10', date: '2026-12-28' }),
+    row('c', { title: 'SIP', type: 'SIP / Mutual fund', place: 'Groww', amount: 45000, invested: 50000, maturity: '2027-12-01' }),
+    row('d', { title: 'Cash', type: '', place: '', amount: 0 }),
+  ];
+  const s = summarizeSavings(records, list, {
+    value: fields['amount'], invested: fields['invested'], type: fields['type'], place: fields['place'], maturity: fields['maturity'], updated: fields['date'],
+  }, today);
+
+  it('adds every row, with no date range', () => {
+    expect(s.total).toBe(200000);
+    expect(s.count).toBe(4);
+    expect(s.updated).toBe('2026-12-28');
+  });
+
+  it('splits by type with stable colours and by bank ignoring case and spaces', () => {
+    expect(s.byType.map((g) => [g.label, g.share])).toEqual([['FD', 53], ['Bank account', 25], ['SIP / Mutual fund', 23], ['No type', 0]]);
+    expect(s.byType[0].colour).toBe(1);
+    expect(s.byPlace[0]).toMatchObject({ label: 'SBI', amount: 155000, count: 2 });
+    expect(s.byPlace.at(-1)?.label).toBe('Not set');
+  });
+
+  it('shows gain against invested and FDs maturing in the next 90 days', () => {
+    expect(s.invested).toBe(150000);
+    expect(s.gain).toBe(0);
+    expect(s.gainPercent).toBe(0);
+    expect(s.maturing.map((m) => [m.id, m.days])).toEqual([['b', 12]]);
+    expect([maturesText(0), maturesText(1), maturesText(12)]).toEqual(['today', 'tomorrow', 'in 12 days']);
+  });
+
+  it('works without a list', () => {
+    expect(summarizeSavings([], undefined, {}, today)).toMatchObject({ total: 0, count: 0, byType: [], gainPercent: null, updated: '' });
+  });
+});
+
+describe('savings on the Money page', () => {
+  it('is part of a new planner and never counts as spending', () => {
+    const data = starterPlanner(profile, true, today);
+    expect(data.collections.some((c) => c.id === SAVINGS_ID)).toBe(true);
+    expect(data.blocks.filter((b) => b.pageId === 'p-money' && b.type === 'savings')).toHaveLength(1);
+    expect(spendingLists(data).some((c) => c.id === SAVINGS_ID)).toBe(false);
+  });
+
+  it('is added once to older planners, after the top row, without touching other data', () => {
+    const fresh = starterPlanner(profile, true, today);
+    let next = 0;
+    const old: PlannerData = {
+      ...fresh,
+      collections: fresh.collections.filter((c) => c.id !== SAVINGS_ID),
+      records: fresh.records.filter((r) => r.collectionId !== SAVINGS_ID),
+      blocks: fresh.blocks.filter((b) => b.type !== 'savings').map((b) => (b.pageId === 'p-money' ? { ...b, order: next++ } : b)),
+    };
+    const upgraded = upgradePlanner(old);
+    const money = upgraded.blocks.filter((b) => b.pageId === 'p-money').sort((a, b) => a.order - b.order);
+    expect(money.findIndex((b) => b.type === 'savings')).toBe(4);
+    expect(money.map((b) => b.order)).toEqual(money.map((_, i) => i));
+    expect(upgraded.records).toEqual(old.records);
+    expect(upgradePlanner(upgraded)).toEqual(upgraded);
+  });
+
+  it('is not added back when you removed the card, or when there is no Money page', () => {
+    const fresh = starterPlanner(profile, false, today);
+    const noCard = { ...fresh, blocks: fresh.blocks.filter((b) => b.type !== 'savings') };
+    expect(upgradePlanner(noCard).blocks.some((b) => b.type === 'savings')).toBe(false);
+    const noMoney: PlannerData = { ...fresh, collections: fresh.collections.filter((c) => c.id !== SAVINGS_ID), pages: fresh.pages.filter((p) => p.id !== 'p-money'), blocks: fresh.blocks.filter((b) => b.pageId !== 'p-money') };
+    expect(upgradePlanner(noMoney).collections.some((c) => c.id === SAVINGS_ID)).toBe(false);
+  });
+});

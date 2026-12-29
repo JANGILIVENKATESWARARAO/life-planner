@@ -44,11 +44,13 @@ export interface InsightCharts {
 }
 
 const INCOME = /income|earn|salary|revenue/i;
+/** Money you keep, not money you spend. */
+const SAVINGS = /saving|invest|deposit|portfolio|net ?worth/i;
 const DONE = /done|complete|finish|paid|achiev/i;
 
 /** Money lists that are spending: Expenses first, never Income. */
 export function spendingLists(data: PlannerData): Collection[] {
-  const money = data.collections.filter((c) => c.fields.some((f) => f.type === 'money') && !INCOME.test(`${c.id} ${c.name}`));
+  const money = data.collections.filter((c) => c.fields.some((f) => f.type === 'money') && !INCOME.test(`${c.id} ${c.name}`) && !SAVINGS.test(`${c.id} ${c.name}`));
   // Bills are covered on their own card; plain expense lists come first.
   return money.filter((c) => !hasDone(c));
 }

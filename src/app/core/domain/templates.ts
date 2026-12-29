@@ -5,8 +5,9 @@ import { DAILY_MOODS } from './check-in';
 import { INSIGHT_CARDS, splitLegacyInsights } from './insight-cards';
 import { FOCUS_RESULTS, KAIZEN_AREAS, KAIZEN_STATUS, TECHNIQUES } from './productivity';
 import { unifyStarterCalendar } from './calendar-view';
+import { savingsCollection } from './savings';
 import {
-  Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, createId,
+  Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, byOrder, createId,
 } from './model';
 
 /* ----------------------------------------------------------------------------
@@ -213,7 +214,7 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  const upgraded = renameYearNote(ensureCorePages(unifyStarterCalendar(data)));
+  const upgraded = ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data))));
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),
@@ -236,6 +237,24 @@ function renameYearNote(data: PlannerData): PlannerData {
   return { ...data, blocks: data.blocks.map((b) => (b === old ? { ...b, title: 'This year' } : b)) };
 }
 
+/** The Money page gained a Savings card. Older planners get it once, after the row of small cards at the top. */
+function ensureSavings(data: PlannerData): PlannerData {
+  const page = data.pages.find((p) => p.id === 'p-money');
+  const id = savingsCollection().id;
+  if (!page || data.collections.some((c) => c.id === id) || data.blocks.some((b) => b.type === 'savings')) return data;
+  const savings = { ...savingsCollection(), order: data.collections.length };
+  const [block] = blocksFor(page.id, [{ type: 'savings', title: 'My savings', collection: savings, w: 12 }]);
+  const onPage = byOrder(data.blocks.filter((b) => b.pageId === page.id));
+  const topRow = onPage.findIndex((b) => b.w !== 3);
+  onPage.splice(topRow < 0 ? onPage.length : topRow, 0, block);
+  const order = new Map(onPage.map((b, i) => [b.id, i]));
+  return {
+    ...data,
+    collections: [...data.collections, savings],
+    blocks: [...data.blocks.map((b) => (order.has(b.id) ? { ...b, order: order.get(b.id)! } : b)), { ...block, order: order.get(block.id)! }],
+  };
+}
+
 /* ---------------- Templates you can add from Settings ---------------- */
 
 export interface Template { id: string; name: string; description: string; icon: string; build: (sample: boolean, today: string) => Bundle; }
@@ -251,12 +270,14 @@ function moneyBundle(sample: boolean, today: string): Bundle {
   const bills = col('c-bills', 'Bills', 'receipt', 'amber', ['bill'], [
     f('title', 'Bill', 'text'), f('date', 'Due', 'date'), f('amount', 'Amount', 'money'), f('done', 'Paid', 'checkbox'),
   ]);
+  const savings = savingsCollection();
   const page: Page = { id: 'p-money', title: 'Money', icon: 'wallet', locked: false, hidden: false, order: 3 };
   const blocks = blocksFor(page.id, [
     { type: 'stat', title: 'Spent this month', collection: expenses, w: 3, settings: { range: 'thisMonth' } },
     { type: 'stat', title: 'Earned this month', collection: income, w: 3, settings: { range: 'thisMonth' } },
     { type: 'chart', title: 'Budget used', collection: expenses, w: 3, settings: { chartType: 'ring', range: 'thisMonth', target: 60000, palette: 'warm' } },
     { type: 'stat', title: 'Bills this month', collection: bills, w: 3, settings: { range: 'thisMonth' } },
+    { type: 'savings', title: 'My savings', collection: savings, w: 12 },
     { type: 'chart', title: 'Where it went', collection: expenses, w: 4, settings: { chartType: 'doughnut', groupBy: 'field:category', range: 'thisMonth', palette: 'warm', legend: true } },
     { type: 'chart', title: 'Spending by month', collection: expenses, w: 8, settings: { chartType: 'stackedBar', groupBy: 'month', splitBy: 'field:category', range: 'last90', palette: 'warm', legend: true } },
     { type: 'table', title: 'All expenses', collection: expenses, w: 8 },
@@ -285,8 +306,17 @@ function moneyBundle(sample: boolean, today: string): Bundle {
     records.push(...rows(bills, [
       ['Rent', 3, 22000], ['Electricity', 8, 1840], ['Internet', 12, 999], ['Gym', 25, 1500], ['Phone', 28, 599],
     ].map(([title, d, amount]) => ({ title, date: `${month}-${pad(d as number)}`, amount, done: (d as number) <= day })), today));
+    records.push(...rows(savings, [
+      { title: 'Salary account', type: 'Bank account', place: 'SBI', amount: 84500, date: today },
+      { title: 'Emergency fund', type: 'Bank account', place: 'HDFC Bank', amount: 150000, date: today },
+      { title: 'FD, 1 year', type: 'FD', place: 'SBI', amount: 208600, invested: 200000, date: today, maturity: addDays(today, 45) },
+      { title: 'Recurring deposit', type: 'RD', place: 'India Post', amount: 36600, invested: 36000, date: today, maturity: addDays(today, 200) },
+      { title: 'Index fund SIP', type: 'SIP / Mutual fund', place: 'Groww', amount: 124800, invested: 110000, date: today },
+      { title: 'Shares', type: 'Stocks', place: 'Zerodha', amount: 96300, invested: 88000, date: today },
+      { title: 'PPF', type: 'PPF', place: 'SBI', amount: 180000, invested: 180000, date: today },
+    ], today));
   }
-  return { collections: [expenses, income, bills], pages: [page], blocks, records };
+  return { collections: [expenses, income, bills, savings], pages: [page], blocks, records };
 }
 
 function fitnessBundle(sample: boolean, today: string): Bundle {
@@ -352,7 +382,7 @@ function blankBundle(): Bundle {
 }
 
 export const TEMPLATES: Template[] = [
-  { id: 'money', name: 'Money', description: 'Expenses, income and bills, with a budget ring and monthly charts.', icon: 'wallet', build: moneyBundle },
+  { id: 'money', name: 'Money', description: 'Expenses, income, bills and savings, with a budget ring and monthly charts.', icon: 'wallet', build: moneyBundle },
   { id: 'fitness', name: 'Fitness', description: 'A workout log with a weekly goal, minutes per week and types.', icon: 'run', build: fitnessBundle },
   { id: 'reading', name: 'Reading', description: 'A book board from "want to read" to "finished", with ratings.', icon: 'book', build: readingBundle },
   { id: 'blank', name: 'Blank page', description: 'One empty list to shape however you like.', icon: 'list', build: () => blankBundle() },
