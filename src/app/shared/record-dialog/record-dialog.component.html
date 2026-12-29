@@ -25,12 +25,14 @@
             @case ('number') { <ui-input [label]="field.name" type="number" [value]="text(field)" (committed)="set(field, $event)" /> }
             @case ('money') {
               @if (moneyMask.active() && !moneyMask.revealed()) {
-                <div class="grid gap-1.5">
+                <div class="grid gap-1.5" data-masked-money>
                   <span class="text-sm font-medium text-ink-muted">{{ field.name }}</span>
-                  @switch (maskedMoneyState(field)) {
-                    @case ('empty') { <span class="text-ink-muted">Not set</span> }
-                    @case ('empty-or-zero') { <span class="text-ink-muted">Not set or zero</span> }
-                    @default { <span class="text-ink-muted" aria-hidden="true">••••</span><span class="sr-only">{{ field.name }} hidden</span> }
+                  @if (maskedMoneyState(field) === 'set') {
+                    <span class="text-ink-muted" data-masked-value aria-hidden="true">••••</span>
+                    <span class="sr-only">{{ field.name }} hidden</span>
+                  } @else {
+                    <span class="min-h-5" aria-hidden="true"></span>
+                    <span class="sr-only">{{ field.name }} is empty or zero</span>
                   }
                   <p class="text-xs text-ink-faint">Close this window and use the page eye to show or edit amounts.</p>
                 </div>
