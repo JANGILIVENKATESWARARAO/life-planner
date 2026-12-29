@@ -38,19 +38,42 @@ describe('SavingsBlockComponent', () => {
     component.setView('place');
     fixture.detectChanges();
     const bank = component.summary().byPlace[0];
-    const toggle = fixture.nativeElement.querySelector('[aria-controls="savings-bank-0"]') as HTMLButtonElement;
+    const toggle = fixture.nativeElement.querySelector('button[aria-expanded]') as HTMLButtonElement;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     toggle.click();
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    const panel = fixture.nativeElement.querySelector('#savings-bank-0') as HTMLElement;
+    const panelId = toggle.getAttribute('aria-controls');
+    const panel = fixture.nativeElement.querySelector(`[id="${panelId}"]`) as HTMLElement;
     for (const part of bank.parts ?? []) {
       expect(panel.textContent).toContain(part.label);
       for (const item of part.items) expect(panel.textContent).toContain(item.title);
     }
     toggle.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#savings-bank-0')).toBeNull();
+    expect(fixture.nativeElement.querySelector(`[id="${panelId}"]`)).toBeNull();
+  });
+
+  it('expands an FD type into bank subtotals and editable deposits', () => {
+    const fixture = create();
+    const component = fixture.componentInstance;
+    const fd = component.summary().byType.find((group) => group.label === 'FD')!;
+    const toggles = Array.from(fixture.nativeElement.querySelectorAll('button[aria-expanded]')) as HTMLButtonElement[];
+    const toggle = toggles.find((button) => button.textContent?.includes('FD'))!;
+    toggle.click();
+    fixture.detectChanges();
+    const panelId = toggle.getAttribute('aria-controls');
+    const panel = fixture.nativeElement.querySelector(`[id="${panelId}"]`) as HTMLElement;
+    const bank = fd.parts![0];
+    const item = bank.items[0];
+    expect(panel.textContent).toContain(bank.label);
+    expect(panel.textContent).toContain(component.money(bank.amount));
+    expect(panel.textContent).toContain(item.title);
+    panel.querySelector('button')!.click();
+    expect(TestBed.inject(RecordDialogService).state()).toMatchObject({ collectionId: SAVINGS_ID, recordId: item.id });
+    component.setView('place');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button[aria-expanded="true"]')).toBeNull();
   });
 
   it('hides amounts with the page eye button', () => {

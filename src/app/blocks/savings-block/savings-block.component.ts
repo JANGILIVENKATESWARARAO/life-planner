@@ -65,8 +65,8 @@ export class SavingsBlockComponent {
   readonly view = computed<SavingsView>(() => (this.views().some((v) => v.value === this.picked()) ? this.picked() : (this.views()[0].value as SavingsView)));
   readonly groups = computed<SavingsGroup[]>(() => (this.view() === 'place' ? this.summary().byPlace : this.summary().byType));
 
-  /** The bank opened in "By bank" to show its FDs, RDs and accounts. */
-  readonly openBank = signal('');
+  /** The expanded bank or type in the current view. */
+  readonly openGroup = signal<string | null>(null);
 
   /** The type under the pointer or focus, so the bar and the list light up together. */
   readonly active = signal('');
@@ -104,17 +104,18 @@ export class SavingsBlockComponent {
   setView(value: string): void {
     this.picked.set(value as SavingsView);
     this.active.set('');
-    this.openBank.set('');
+    this.openGroup.set(null);
   }
-  toggleBank(key: string): void {
-    this.openBank.update((open) => (open === key ? '' : key));
+  toggleGroup(key: string): void {
+    this.openGroup.update((open) => (open === key ? null : key));
   }
   countText(count: number): string {
     return `${count} ${count === 1 ? 'item' : 'items'}`;
   }
-  bankText(group: SavingsGroup): string {
-    const types = group.parts?.length ?? 0;
-    return types > 1 ? `${types} types · ${this.countText(group.count)}` : this.countText(group.count);
+  groupText(group: SavingsGroup): string {
+    const parts = group.parts?.length ?? 0;
+    const label = this.view() === 'type' ? 'banks / platforms' : 'types';
+    return parts > 1 ? `${parts} ${label} · ${this.countText(group.count)}` : this.countText(group.count);
   }
   maturityText(iso: string): string {
     return formatDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
