@@ -18,6 +18,7 @@ Versions: Angular 22.3, Angular CDK 22.3, TypeScript 6.0, Vitest 5.1, SheetJS 0.
 ## The idea in one minute
 
 - **Pages.** Today, Calendar and Vision Board are always there. Money and Fitness come ready-made. Add more pages any time.
+- **Savings.** The Money page has a My savings card: bank accounts, FDs, RDs, stocks, SIPs, PPF and more. It shows your total, the split by type and by bank, gain against what you invested, and FDs or RDs maturing in the next 90 days. Each row is one account; update its current value when it changes. Older planners get the card and a Savings sheet once.
 - **Blocks.** A page is a grid of blocks. Press **Edit page** to drag blocks, pull the right edge to resize (quarter, third, half, two thirds, full), and open a block's settings on the side.
 - **Lists.** All data lives in lists (collections). You choose the fields: text, number, money, date, time, checkbox, choice, rating, link. One list can feed many blocks.
 - **Block types.** Day overview, checklist, table (sort, search, totals, pages), chart (bar, stacked bar, horizontal bar, line, doughnut, progress bars, spinning ring), big number, daily counter, habit grid, board (drag cards between columns), calendar, gallery (vision board) and note.
