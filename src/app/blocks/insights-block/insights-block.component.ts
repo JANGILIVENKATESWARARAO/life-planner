@@ -68,6 +68,15 @@ export class InsightsBlockComponent {
   open(item: InsightItem): void {
     this.dialog.edit(item.collectionId, item.recordId);
   }
+  /** "45m" or "1h 10m" for the change in average sleep. */
+  sleepChange(minutes: number): string {
+    const size = Math.abs(minutes);
+    return size >= 60 ? `${Math.floor(size / 60)}h ${size % 60}m` : `${size}m`;
+  }
+  openSleep(): void {
+    const page = this.charts()?.sleep.pageId ?? 'p-fitness';
+    void this.router.navigate(['/p', page]);
+  }
   writeDiary(): void {
     const page = this.store.data()?.blocks.find((b) => b.type === 'diary')?.pageId ?? 'p-diary';
     void this.router.navigate(['/p', page]);
