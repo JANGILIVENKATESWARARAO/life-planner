@@ -44,8 +44,10 @@
         <ui-input class="w-[11rem]" type="date" label="Go to a day" [hideLabel]="true" [value]="day()" (committed)="go($event)" />
       </div>
 
-      @if (fields().mood) {
-        <ui-segmented label="How was the day?" [choices]="moodChoices()" [value]="current()?.mood ?? ''" (valueChange)="setMood($event)" />
+      @if (dailyMood()) {
+        <ui-mood-picker label="How was the day?" [value]="selectedMood()" (valueChange)="setMood($event)" />
+      } @else {
+        <p class="text-sm text-ink-muted">Add a mood field to your Daily log to use the shared mood.</p>
       }
       @if (fields().title) {
         <ui-input size="title" label="Title for this day" [hideLabel]="true" placeholder="A title for the day (optional)" [value]="current()?.title ?? ''" (committed)="setTitle($event)" />

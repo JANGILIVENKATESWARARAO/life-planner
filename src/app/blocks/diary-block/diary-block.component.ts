@@ -1,4 +1,5 @@
 import { Component, OnDestroy, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { DAILY_MOODS, dailyLog } from '../../core/domain/check-in';
 import { addDays, formatDate, todayIso } from '../../core/domain/dates';
 import { richTextToPlain } from '../../core/domain/fields';
 import { Block, CellValue, PlannerRecord, firstField } from '../../core/domain/model';
@@ -9,7 +10,7 @@ import { EmptyStateComponent } from '../../ui/empty-state/empty-state.component'
 import { IconComponent } from '../../ui/icon/icon.component';
 import { InputComponent } from '../../ui/input/input.component';
 import { RichTextComponent } from '../../ui/rich-text/rich-text.component';
-import { SegmentedComponent } from '../../ui/segmented/segmented.component';
+import { MoodPickerComponent } from '../../ui/mood-picker/mood-picker.component';
 
 const SAVE_DELAY = 600;
 
@@ -37,7 +38,7 @@ export function streak(dates: ReadonlySet<string>, today: string): number {
  */
 @Component({
   selector: 'app-diary-block',
-  imports: [ButtonComponent, EmptyStateComponent, IconComponent, InputComponent, RichTextComponent, SegmentedComponent],
+  imports: [ButtonComponent, EmptyStateComponent, IconComponent, InputComponent, MoodPickerComponent, RichTextComponent],
   templateUrl: './diary-block.component.html',
   styleUrl: './diary-block.component.scss',
   host: { class: 'block' },
@@ -51,9 +52,28 @@ export class DiaryBlockComponent implements OnDestroy {
   readonly collection = computed(() => this.store.collection(this.block().collectionId));
   readonly fields = computed(() => {
     const c = this.collection();
-    return { date: firstField(c, 'date'), title: firstField(c, 'text'), entry: firstField(c, 'richtext'), mood: firstField(c, 'select') };
+    return { date: firstField(c, 'date'), title: firstField(c, 'text'), entry: firstField(c, 'richtext') };
   });
-  readonly moodChoices = computed(() => (this.fields().mood?.options ?? []).map((o) => ({ value: o, label: o })));
+
+  /** The same daily log and fields that Today uses. Diary mood columns stay untouched. */
+  readonly dailyMood = computed(() => {
+    const collection = dailyLog(this.store.collections());
+    const date = collection?.fields.find((f) => f.type === 'date');
+    const mood = collection?.fields.find((f) => f.type === 'select' && /mood|feel/i.test(`${f.id} ${f.name}`));
+    return collection && date && mood ? { collection, date, mood } : null;
+  });
+  readonly moodsByDate = computed(() => {
+    const daily = this.dailyMood();
+    const moods = new Map<string, string>();
+    if (!daily) return moods;
+    for (const record of this.store.records(daily.collection.id)) {
+      const date = String(record.values[daily.date.id] ?? '');
+      // Today also uses the first daily-log row for a date.
+      if (date && !moods.has(date)) moods.set(date, String(record.values[daily.mood.id] ?? ''));
+    }
+    return moods;
+  });
+  readonly selectedMood = computed(() => this.moodForDate(this.day()));
 
   /** The day on screen. Opens on today. */
   readonly day = linkedSignal(() => this.today());
@@ -71,7 +91,7 @@ export class DiaryBlockComponent implements OnDestroy {
           date: String(record.values[f.date!.id] ?? ''),
           title: f.title ? String(record.values[f.title.id] ?? '').trim() : '',
           preview: plain.length > 110 ? `${plain.slice(0, 107)}…` : plain,
-          mood: f.mood ? String(record.values[f.mood.id] ?? '') : '',
+          mood: this.moodForDate(String(record.values[f.date!.id] ?? '')),
         };
       })
       .filter((d) => d.date)
@@ -126,10 +146,14 @@ export class DiaryBlockComponent implements OnDestroy {
     if (field && title.trim() !== (this.current()?.title ?? '')) this.save(this.day(), { [field.id]: title.trim() }, title.trim() !== '');
   }
   setMood(mood: string): void {
-    const field = this.fields().mood;
-    if (!field) return;
-    const next = this.current()?.mood === mood ? '' : mood;
-    this.save(this.day(), { [field.id]: next }, next !== '');
+    const daily = this.dailyMood();
+    if (!daily || !(DAILY_MOODS as readonly string[]).includes(mood)) return;
+    const next = this.selectedMood() === mood ? '' : mood;
+    this.store.upsertForDate(daily.collection.id, daily.date.id, this.day(), { [daily.mood.id]: next });
+  }
+
+  private moodForDate(date: string): string {
+    return this.moodsByDate().get(date) ?? '';
   }
   remove(): void {
     const entry = this.current();
