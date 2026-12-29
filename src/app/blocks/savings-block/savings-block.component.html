@@ -1,0 +1,119 @@
+@if (!collection()) {
+  <p class="text-ink-muted">The Savings list was deleted. Pick another list in this card's settings.</p>
+} @else if (!summary().count) {
+  <div class="grid justify-items-start gap-3">
+    <p class="max-w-prose text-ink-muted">Add your bank accounts, FDs, RDs, stocks and SIPs. Your total and the split by type and bank show up here.</p>
+    <button ui-button variant="primary" size="sm" type="button" (click)="add()"><ui-icon name="plus" [size]="16" /> Add savings</button>
+  </div>
+} @else {
+  @let s = summary();
+  <div class="grid gap-4 @min-[640px]/block:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @min-[640px]/block:gap-6">
+    <section class="grid content-start gap-3" aria-label="Total savings">
+      <div class="flex items-start justify-between gap-3">
+        <div class="grid min-w-0 gap-1.5">
+          <p class="text-sm text-ink-muted">Total saved</p>
+          <p class="text-[length:clamp(30px,4.2cqi_+_10px,46px)] font-bold leading-none tracking-[-0.035em] tabular-nums wrap-anywhere">@if (masked()) {<ui-secret [text]="money(s.total)" label="Total savings" />} @else {<ng-container>{{ money(s.total) }}</ng-container>}</p>
+        </div>
+        <button ui-button size="sm" type="button" (click)="add()"><ui-icon name="plus" [size]="16" /> Add</button>
+      </div>
+
+      <p class="flex flex-wrap gap-x-2.5 gap-y-1 text-sm text-ink-muted">
+        <span>{{ s.count }} {{ s.count === 1 ? 'item' : 'items' }}</span>
+        @if (placeCount()) { <span>{{ placeCount() }} {{ placeCount() === 1 ? 'bank or platform' : 'banks and platforms' }}</span> }
+        @if (updatedText()) { <span>Updated {{ updatedText() }}</span> }
+      </p>
+
+      @if (goal()) {
+        <div class="grid gap-1.5">
+          <ui-progress-bar [value]="goalPercent()" tone="var(--color-blue)" label="Savings goal" />
+          <p class="text-sm text-ink-muted tabular-nums">{{ goalPercent() }}% of @if (masked()) {<ui-secret [text]="money(goal())" label="Savings goal" />} @else {<ng-container>{{ money(goal()) }}</ng-container>} goal</p>
+        </div>
+      }
+
+      @if (s.byType.length && hasType()) {
+        <div class="flex h-3 gap-0.5 overflow-hidden rounded-full bg-track" role="img" [attr.aria-label]="'Savings by type: ' + barLabel()">
+          @for (g of s.byType; track g.key; let i = $index) {
+            @if (g.fraction > 0) {
+              <span class="h-full origin-left animate-grow-x transition-opacity duration-200 motion-reduce:animate-none" [class.opacity-35]="active() && active() !== g.key" [style.width.%]="g.fraction * 100" [style.background]="colour(g.colour)" [style.animation-delay.ms]="i * 40"></span>
+            }
+          }
+        </div>
+      }
+
+      @if (s.invested) {
+        <dl class="grid grid-cols-2 gap-2">
+          <div class="grid gap-0.5 rounded-md bg-surface-muted p-3">
+            <dt class="text-xs text-ink-muted">Invested</dt>
+            <dd class="font-semibold tabular-nums">@if (masked()) {<ui-secret [text]="money(s.invested)" label="Amount invested" />} @else {<ng-container>{{ money(s.invested) }}</ng-container>}</dd>
+          </div>
+          <div class="grid gap-0.5 rounded-md bg-surface-muted p-3">
+            <dt class="text-xs text-ink-muted">{{ s.gain < 0 ? 'Loss' : 'Gain' }}</dt>
+            <dd class="font-semibold tabular-nums" [class.text-success]="s.gain > 0" [class.text-danger]="s.gain < 0">
+              @if (masked()) {<ui-secret [text]="signed(s.gain)" label="Gain or loss" />} @else {<ng-container>{{ signed(s.gain) }}</ng-container>}
+              @if (s.gainPercent !== null) { <span class="text-sm font-normal">({{ s.gainPercent > 0 ? '+' : '' }}{{ s.gainPercent }}%)</span> }
+            </dd>
+          </div>
+        </dl>
+      }
+
+      @if (s.maturing.length) {
+        <div class="grid gap-2 rounded-md bg-surface-muted p-3">
+          <p class="text-sm font-semibold">Maturing soon</p>
+          <ul class="grid gap-1.5">
+            @for (m of s.maturing; track m.id) {
+              <li>
+                <button type="button" class="flex w-full items-baseline justify-between gap-3 rounded-xs text-left text-sm hover:text-ink" (click)="open(m.id)">
+                  <span class="min-w-0 wrap-anywhere">{{ m.title }} <span class="text-ink-muted">matures {{ when(m.days) }}, {{ shortDate(m.date) }}</span></span>
+                  <span class="shrink-0 font-semibold tabular-nums">@if (masked()) {<ui-secret [text]="money(m.amount)" [label]="m.title" />} @else {<ng-container>{{ money(m.amount) }}</ng-container>}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+
+    <section class="grid content-start gap-2" aria-label="Savings details">
+      @if (views().length > 1) {
+        <ui-segmented label="Show savings" [choices]="views()" [value]="view()" (valueChange)="setView($event)" />
+      }
+
+      @if (view() === 'all') {
+        <ul class="grid">
+          @for (item of s.items; track item.id) {
+            <li class="border-b border-line last:border-b-0">
+              <button type="button" class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-sm px-2 py-2.5 text-left transition-colors duration-150 hover:bg-surface-muted active:scale-99" [attr.aria-label]="'Edit ' + item.title" (click)="open(item.id)">
+                <span class="grid min-w-0 gap-0.5">
+                  <span class="wrap-anywhere font-medium">{{ item.title }}</span>
+                  @if (detail(item.type, item.place)) { <span class="wrap-anywhere text-sm text-ink-muted">{{ detail(item.type, item.place) }}</span> }
+                </span>
+                <span class="font-semibold tabular-nums">@if (masked()) {<ui-secret [text]="money(item.amount)" [label]="item.title" />} @else {<ng-container>{{ money(item.amount) }}</ng-container>}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ul class="grid">
+          @for (g of groups(); track g.key) {
+            <li
+              class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line px-2 py-2.5 transition-opacity duration-200 last:border-b-0"
+              [class.opacity-50]="view() === 'type' && active() && active() !== g.key"
+              (mouseenter)="hover(g.key)"
+              (mouseleave)="hover('')"
+            >
+              <span class="size-2.5 rounded-full" aria-hidden="true" [style.background]="view() === 'type' ? colour(g.colour) : 'var(--color-line-strong)'"></span>
+              <span class="grid min-w-0 gap-0.5">
+                <span class="wrap-anywhere font-medium">{{ g.label }}</span>
+                <span class="text-sm text-ink-muted">{{ g.count }} {{ g.count === 1 ? 'item' : 'items' }}</span>
+              </span>
+              <span class="grid justify-items-end gap-0.5">
+                <span class="font-semibold tabular-nums">@if (masked()) {<ui-secret [text]="money(g.amount)" [label]="g.label" />} @else {<ng-container>{{ money(g.amount) }}</ng-container>}</span>
+                <span class="text-sm tabular-nums text-ink-muted">{{ g.share }}%</span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}
