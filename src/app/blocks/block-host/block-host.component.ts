@@ -17,6 +17,7 @@ import { HabitsBlockComponent } from '../habits-block/habits-block.component';
 import { NoteBlockComponent } from '../note-block/note-block.component';
 import { InsightsBlockComponent } from '../insights-block/insights-block.component';
 import { NotebookBlockComponent } from '../notebook-block/notebook-block.component';
+import { SavingsBlockComponent } from '../savings-block/savings-block.component';
 import { StatBlockComponent } from '../stat-block/stat-block.component';
 import { TableBlockComponent } from '../table-block/table-block.component';
 import { TodayBlockComponent } from '../today-block/today-block.component';
@@ -24,7 +25,7 @@ import { TodayBlockComponent } from '../today-block/today-block.component';
 /** Picks the component for a block type. A new block type is one more case here. */
 @Component({
   selector: 'app-block-host',
-  imports: [AssistantBlockComponent, BoardBlockComponent, CalendarBlockComponent, ChartBlockComponent, ChecklistBlockComponent, CounterBlockComponent, DiaryBlockComponent, EmbedBlockComponent, FocusBlockComponent, FocusStatsBlockComponent, GalleryBlockComponent, HabitsBlockComponent, InsightsBlockComponent, KaizenBlockComponent, NoteBlockComponent, NotebookBlockComponent, StatBlockComponent, TableBlockComponent, TodayBlockComponent],
+  imports: [AssistantBlockComponent, BoardBlockComponent, CalendarBlockComponent, ChartBlockComponent, ChecklistBlockComponent, CounterBlockComponent, DiaryBlockComponent, EmbedBlockComponent, FocusBlockComponent, FocusStatsBlockComponent, GalleryBlockComponent, HabitsBlockComponent, InsightsBlockComponent, KaizenBlockComponent, NoteBlockComponent, NotebookBlockComponent, SavingsBlockComponent, StatBlockComponent, TableBlockComponent, TodayBlockComponent],
   templateUrl: './block-host.component.html',
   styleUrl: './block-host.component.scss',
   host: { class: 'block min-w-0' },
