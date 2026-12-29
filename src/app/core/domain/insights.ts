@@ -3,6 +3,7 @@ import { dailyLog, moodIcon } from './check-in';
 import { ChartData } from './chart-engine';
 import { formatAmount } from './fields';
 import { Collection, Field, PlannerData, PlannerRecord, firstField, titleField } from './model';
+import { SLEEP_DEFAULTS, SLEEP_ID, clockText, nightMinute, sleepDuration, sleepEntry, timeMinutes } from './sleep';
 
 /**
  * Plain facts for the Insights page, worked out from your lists. No AI and no guessing:
@@ -35,12 +36,34 @@ export interface Insights {
 }
 
 /** Charts for the Insights page. Each one is empty (no series values) when there is nothing to draw. */
+/** Sleep facts for the last 14 wake-up dates, from the Fitness sleep log. */
+export interface SleepInsights {
+  /** False when there is no sleep log to read. */
+  hasList: boolean;
+  /** Page with the sleep card, to log a night. */
+  pageId: string;
+  bedtime: string;
+  wakeTime: string;
+  logged: number;
+  average: string;
+  /** Change in average sleep against the 14 days before, in minutes. */
+  change: number | null;
+  averageBedtime: string;
+  averageWake: string;
+  lateSleeps: number;
+  lateWakes: number;
+  shortNights: number;
+  onTarget: number;
+  hours: ChartData;
+}
+
 export interface InsightCharts {
   byCategory: ChartData;
   dailySpend: ChartData;
   tasksWeek: ChartData;
   energy: ChartData;
   moods: { date: string; label: string; mood: string; icon: string }[];
+  sleep: SleepInsights;
 }
 
 const INCOME = /income|earn|salary|revenue/i;
@@ -280,5 +303,49 @@ export function buildInsightCharts(data: PlannerData, today: string, period: Ins
   });
   const energy = chart(days14, days14.map(dayLabel), [{ key: 'energy', label: 'Energy', values: days14.map((d) => energyByDay.get(d) ?? 0) }]);
 
-  return { byCategory, dailySpend, tasksWeek, energy, moods };
+  return { byCategory, dailySpend, tasksWeek, energy, moods, sleep: sleepInsights(data, today, days14) };
+}
+
+/** Nights shorter than this count as short. */
+const SHORT_NIGHT = 7 * 60;
+
+function sleepInsights(data: PlannerData, today: string, days: string[]): SleepInsights {
+  const list = data.collections.find((c) => c.id === SLEEP_ID);
+  const card = data.blocks.find((b) => b.type === 'sleep' && (!list || b.collectionId === list.id));
+  const target = (key: 'bedtime' | 'wakeTime') => {
+    const value = card?.settings[key];
+    return timeMinutes(value) === null ? SLEEP_DEFAULTS[key] : String(value);
+  };
+  const bedtime = target('bedtime');
+  const wakeTime = target('wakeTime');
+  const all = list ? data.records.filter((r) => r.collectionId === list.id).map((r) => sleepEntry(r, timeMinutes(bedtime)!, timeMinutes(wakeTime)!)) : [];
+  // One entry per wake-up date; a later edit of the same day wins.
+  const byDay = new Map(all.filter((e) => e.date >= days[0] && e.date <= today).map((e) => [e.date, e]));
+  const recent = [...byDay.values()];
+  const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
+  const durations = recent.flatMap((e) => (e.minutes === null ? [] : [e.minutes]));
+  const average = mean(durations);
+  const earlier = all.filter((e) => e.date >= addDays(days[0], -14) && e.date < days[0]).flatMap((e) => (e.minutes === null ? [] : [e.minutes]));
+  const before = mean(earlier);
+  const bed = mean(recent.flatMap((e) => (e.sleep ? [nightMinute(timeMinutes(e.sleep)!)] : [])));
+  const wake = mean(recent.flatMap((e) => (e.wake ? [timeMinutes(e.wake)!] : [])));
+  return {
+    hasList: Boolean(list),
+    pageId: card?.pageId ?? 'p-fitness',
+    bedtime,
+    wakeTime,
+    logged: recent.length,
+    average: average === null ? 'Not logged' : sleepDuration(Math.round(average)),
+    change: average === null || before === null ? null : Math.round(average - before),
+    averageBedtime: bed === null ? '—' : clockText(bed - 12 * 60),
+    averageWake: wake === null ? '—' : clockText(wake),
+    lateSleeps: recent.filter((e) => e.lateSleep).length,
+    lateWakes: recent.filter((e) => e.lateWake).length,
+    shortNights: durations.filter((m) => m < SHORT_NIGHT).length,
+    onTarget: recent.filter((e) => e.sleep && e.wake && !e.lateSleep && !e.lateWake).length,
+    hours: chart(days, days.map(dayLabel), [{ key: 'hours', label: 'Hours slept', values: days.map((d) => {
+      const minutes = byDay.get(d)?.minutes;
+      return minutes ? Math.round((minutes / 60) * 10) / 10 : 0;
+    }) }]),
+  };
 }

@@ -7,6 +7,7 @@ export const INSIGHT_CARDS = [
   { value: 'spending', label: 'Spending, last 14 days', width: 6 },
   { value: 'tasks', label: 'To-dos this week', width: 6 },
   { value: 'check-in', label: 'Mood and energy, last 14 days', width: 6 },
+  { value: 'sleep', label: 'Sleep, last 14 days', width: 12 },
   { value: 'expenses', label: 'Top 3 expenses', width: 6 },
   { value: 'monthly', label: 'Spent this month', width: 6 },
   { value: 'overdue', label: 'Overdue', width: 6 },

@@ -215,7 +215,7 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  const upgraded = ensureSleepLog(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data)))));
+  const upgraded = ensureSleepInsight(ensureSleepLog(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data))))));
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),
@@ -336,6 +336,28 @@ function ensureSleepLog(data: PlannerData): PlannerData {
   return { ...data, collections: [...data.collections, sleep], blocks: [...data.blocks, { ...block, order: last + 1 }] };
 }
 
+/**
+ * Insights gained a sleep card. Older planners get it once, after "Mood and energy".
+ * The sleep card remembers this, so removing the Insights card keeps it removed.
+ */
+function ensureSleepInsight(data: PlannerData): PlannerData {
+  const page = data.pages.find((p) => p.id === INSIGHTS_PAGE.id);
+  const sleepCards = data.blocks.filter((b) => b.type === 'sleep');
+  if (!page || !sleepCards.length || sleepCards.some((b) => b.settings['insightAdded'])) return data;
+  const mark = (b: Block): Block => (b.type === 'sleep' ? { ...b, settings: { ...b.settings, insightAdded: true } } : b);
+  const isSleepInsight = (b: Block) => b.pageId === page.id && b.type === 'insights' && b.settings['card'] === 'sleep';
+  if (data.blocks.some(isSleepInsight)) return { ...data, blocks: data.blocks.map(mark) };
+  const [card] = blocksFor(page.id, [{ type: 'insights', title: '', w: 12, settings: { card: 'sleep' } }]);
+  const onPage = byOrder(data.blocks.filter((b) => b.pageId === page.id));
+  const after = onPage.findIndex((b) => b.type === 'insights' && b.settings['card'] === 'check-in');
+  onPage.splice(after < 0 ? onPage.length : after + 1, 0, card);
+  const order = new Map(onPage.map((b, i) => [b.id, i]));
+  return {
+    ...data,
+    blocks: [...data.blocks.map((b) => mark(order.has(b.id) ? { ...b, order: order.get(b.id)! } : b)), { ...card, order: order.get(card.id)! }],
+  };
+}
+
 function fitnessBundle(sample: boolean, today: string): Bundle {
   const workouts = col('c-workouts', 'Workouts', 'run', 'teal', ['workout', 'ran', 'run', 'yoga', 'gym', 'walk', 'cycling', 'swim'], [
     f('title', 'Session', 'text'), f('type', 'Type', 'select', ['Strength', 'Run', 'Yoga', 'Walk', 'Cycling', 'Pilates']),
@@ -351,7 +373,7 @@ function fitnessBundle(sample: boolean, today: string): Bundle {
     { type: 'chart', title: 'By type', collection: workouts, w: 4, settings: { chartType: 'horizontalBar', groupBy: 'field:type', valueFieldId: 'minutes', range: 'last90', palette: 'cool' } },
     { type: 'checklist', title: 'This week', collection: workouts, w: 6, settings: { range: 'thisWeek' } },
     { type: 'table', title: 'Workout log', collection: workouts, w: 6, settings: { columns: 'date,type,title,minutes', pageSize: '5' } },
-    { type: 'sleep', title: 'Sleep & wake log', collection: sleep, w: 12 },
+    { type: 'sleep', title: 'Sleep & wake log', collection: sleep, w: 12, settings: { insightAdded: true } },
   ]);
   const records: PlannerRecord[] = [];
   if (sample) {

@@ -11,7 +11,13 @@ export function timeMinutes(value: CellValue | undefined): number | null {
 }
 
 // Order bedtimes from noon through the following morning, so 00:30 is after 23:00.
-const nightMinute = (time: number): number => (time + DAY / 2) % DAY;
+export const nightMinute = (time: number): number => (time + DAY / 2) % DAY;
+
+/** "23:40" from minutes after midnight. */
+export function clockText(minutes: number): string {
+  const m = ((Math.round(minutes) % DAY) + DAY) % DAY;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
 
 export function sleepEntry(record: PlannerRecord, bedtime: number, wakeTime: number) {
   const { date, sleep, wake } = record.values;
