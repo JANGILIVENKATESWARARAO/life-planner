@@ -50,7 +50,12 @@ describe('savings summary', () => {
     expect(hdfc.parts?.[0].share).toBe(78);
     expect(hdfc.parts?.[0].colour).toBe(1);
     expect(many.byPlace[1].parts?.map((p) => p.label)).toEqual(['FD']);
-    expect(many.byType[0].parts).toBeUndefined();
+    const fd = many.byType.find((group) => group.label === 'FD');
+    expect(fd?.amount).toBe(270000);
+    expect(fd?.parts?.map((bank) => [bank.label, bank.amount, bank.items.map((item) => item.id)])).toEqual([
+      ['HDFC', 250000, ['h3', 'h2']], ['SBI', 20000, ['s1']],
+    ]);
+    expect(s.byType.find((group) => group.label === 'No type')?.parts?.[0].label).toBe('Not set');
   });
 
   it('shows gain against invested and FDs maturing in the next 90 days', () => {
