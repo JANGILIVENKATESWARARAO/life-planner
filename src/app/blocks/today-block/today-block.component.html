@@ -29,15 +29,7 @@
 @if (checkin(); as c) {
   <div class="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-line pt-5">
     @if (c.mood) {
-      <div class="flex flex-wrap items-center gap-3">
-        <p class="text-sm font-medium text-ink-muted" id="today-mood-label">How are you feeling?</p>
-        <div class="flex gap-1" role="radiogroup" aria-labelledby="today-mood-label">
-          @for (m of c.moods; track m.value) {
-            <button type="button" role="radio" class="grid size-11 place-items-center rounded-full text-ink-muted transition-[background-color,color,scale] duration-200 ease-glide hover:bg-surface-muted hover:text-ink active:scale-90 aria-checked:scale-110 aria-checked:bg-primary aria-checked:text-on-primary" [attr.aria-checked]="m.value === c.moodValue" [attr.aria-label]="m.value" [attr.title]="m.value" (click)="setMood(m.value)"><ui-icon [name]="m.icon" [size]="24" /></button>
-          }
-        </div>
-        @if (c.moodValue) { <span class="text-base font-medium">{{ c.moodValue }}</span> }
-      </div>
+      <ui-mood-picker [value]="c.moodValue" (valueChange)="setMood($event)" />
     }
     @if (c.energy) {
       <div class="flex flex-wrap items-center gap-3">
