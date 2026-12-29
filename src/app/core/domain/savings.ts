@@ -123,7 +123,7 @@ export interface SavingsGroup {
   colour: number;
   /** The rows in this group, biggest first. */
   items: SavingsItem[];
-  /** By bank only: what this bank holds, split by type (FD, RD...). */
+  /** The next level of a breakdown: banks within a type, or types within a bank. */
   parts?: SavingsGroup[];
 }
 
@@ -222,13 +222,18 @@ export function summarizeSavings(records: readonly PlannerRecord[], collection: 
   const total = items.reduce((sum, i) => sum + i.amount, 0);
   const typeOrder = fields.type?.options ?? [];
   const byPlace = groups(items, (i) => i.place, 'Not set', []).map((bank) => ({ ...bank, parts: groups(bank.items, (i) => i.type, 'No type', typeOrder) }));
+  const bankLabels = new Map(byPlace.map(({ key, label }) => [key, label]));
+  const byType = groups(items, (i) => i.type, 'No type', typeOrder).map((type) => ({
+    ...type,
+    parts: groups(type.items, (i) => i.place, 'Not set', []).map((bank) => ({ ...bank, label: bankLabels.get(bank.key) ?? bank.label })),
+  }));
   return {
     total,
     count: items.length,
     invested,
     gain,
     gainPercent: invested > 0 ? Math.round((gain / invested) * 1000) / 10 : null,
-    byType: groups(items, (i) => i.type, 'No type', typeOrder),
+    byType,
     byPlace,
     items: [...items].sort(biggestFirst),
     maturing: maturing.sort((a, b) => a.days - b.days || b.amount - a.amount),
