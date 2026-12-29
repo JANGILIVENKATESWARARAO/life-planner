@@ -23,6 +23,15 @@
         @if (updatedText()) { <span>Updated {{ updatedText() }}</span> }
       </p>
 
+      @if (trend().change !== null && trend().change !== 0) {
+        @let change = trend().change!;
+        <p class="text-sm tabular-nums" [class.text-success]="change > 0" [class.text-danger]="change < 0">
+          <span aria-hidden="true">{{ change > 0 ? '▲' : '▼' }}</span>
+          @if (masked()) {<ui-secret [text]="signed(change)" label="Change since last month" />} @else {<ng-container>{{ signed(change) }}</ng-container>}
+          <span class="text-ink-muted">since {{ trend().since }}</span>
+        </p>
+      }
+
       @if (goal()) {
         <div class="grid gap-1.5">
           <ui-progress-bar [value]="goalPercent()" tone="var(--color-blue)" label="Savings goal" />
@@ -78,7 +87,14 @@
         <ui-segmented label="Show savings" [choices]="views()" [value]="view()" (valueChange)="setView($event)" />
       }
 
-      @if (view() === 'all') {
+      @if (view() === 'trend') {
+        @if (trend().points > 1) {
+          <app-line-chart [data]="trend().chart" palette="cool" [unit]="chartUnit()" [currency]="currency()" [height]="220" />
+          <p class="text-sm text-ink-muted">Your total at the end of each month. This month updates as you edit your savings.</p>
+        } @else {
+          <p class="rounded-md border border-line p-3 text-sm text-ink-muted">Your monthly history starts this month. Come back next month to see the trend.</p>
+        }
+      } @else if (view() === 'all') {
         <ul class="grid">
           @for (item of s.items; track item.id) {
             <li class="border-b border-line last:border-b-0">
