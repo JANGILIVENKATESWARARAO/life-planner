@@ -32,6 +32,27 @@ describe('SavingsBlockComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('SBI');
   });
 
+  it('opens a bank to show each type and every FD or RD under it', () => {
+    const fixture = create();
+    const component = fixture.componentInstance;
+    component.setView('place');
+    fixture.detectChanges();
+    const bank = component.summary().byPlace[0];
+    const toggle = fixture.nativeElement.querySelector('[aria-controls="savings-bank-0"]') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const panel = fixture.nativeElement.querySelector('#savings-bank-0') as HTMLElement;
+    for (const part of bank.parts ?? []) {
+      expect(panel.textContent).toContain(part.label);
+      for (const item of part.items) expect(panel.textContent).toContain(item.title);
+    }
+    toggle.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#savings-bank-0')).toBeNull();
+  });
+
   it('hides amounts with the page eye button', () => {
     const mask = TestBed.inject(MoneyMask);
     mask.active.set(true);
