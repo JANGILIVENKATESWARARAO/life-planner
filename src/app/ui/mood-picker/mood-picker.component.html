@@ -1,0 +1,7 @@
+<p class="text-sm font-medium text-ink-muted">{{ label() }}</p>
+<div class="flex flex-wrap gap-1" role="radiogroup" [attr.aria-label]="label()">
+  @for (mood of moods; track mood.value) {
+    <button type="button" role="radio" class="grid size-11 place-items-center rounded-full text-ink-muted transition-[background-color,color,scale] duration-200 ease-glide hover:bg-surface-muted hover:text-ink active:scale-90 aria-checked:scale-110 aria-checked:bg-primary aria-checked:text-on-primary" [attr.aria-checked]="mood.value === value()" [attr.aria-label]="mood.value" [attr.title]="mood.value" (click)="valueChange.emit(mood.value)"><ui-icon [name]="mood.icon" [size]="24" /></button>
+  }
+</div>
+@if (value()) { <span class="text-base font-medium">{{ value() }}</span> }
