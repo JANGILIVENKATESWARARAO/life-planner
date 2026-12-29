@@ -1,4 +1,38 @@
-@if (valueField() && dateField()) {
+@if (hydraa()) {
+  <div class="grid gap-3">
+    @if (intake(); as day) {
+      <div>
+        <p class="tabular-nums"><strong class="text-3xl font-bold">{{ day.totalMl | number }}</strong> <span class="text-ink-muted">/ {{ day.goalMl | number }} ml</span></p>
+        <p class="text-sm text-ink-muted">{{ day.totalMl / day.glassMl | number:'1.0-2' }} of {{ day.goalMl / day.glassMl | number:'1.0-2' }} glass equivalents (250 ml each)</p>
+      </div>
+      <ui-progress-bar [value]="day.totalMl / day.goalMl * 100" label="Today’s Hydraa goal" />
+      <div class="flex flex-wrap gap-2">
+        <button ui-button size="sm" variant="primary" type="button" (click)="logDrink('water', day.glassMl)" [disabled]="hydraaBusy() || !!pendingDrink()">+ 250 ml water</button>
+        <button ui-button size="sm" type="button" (click)="addingDrink.set(!addingDrink())" [attr.aria-expanded]="addingDrink()" [disabled]="hydraaBusy() || !!pendingDrink()">{{ addingDrink() ? 'Cancel' : 'Add drink' }}</button>
+        <button ui-button variant="ghost" size="sm" type="button" (click)="refreshHydraa()" [disabled]="hydraaBusy() || !!pendingDrink()">Refresh</button>
+      </div>
+      @if (addingDrink()) {
+        <div class="grid gap-2 border-t border-line pt-3">
+          <ui-select label="Drink" [choices]="day.drinks" [value]="kind()" (valueChange)="kind.set($event)" />
+          <ui-input label="Amount (ml)" type="number" inputmode="numeric" [value]="amount()" (valueChange)="amount.set($event)" />
+          <button ui-button type="button" (click)="logDrink(kind(), amount())" [disabled]="hydraaBusy() || !!pendingDrink()">Save to Hydraa</button>
+        </div>
+      }
+    } @else if (!hydraaBusy()) {
+      <button ui-button size="sm" type="button" (click)="refreshHydraa()">Refresh Hydraa</button>
+    }
+    @if (hydraaBusy()) {
+      <p role="status" class="text-sm text-ink-muted">{{ pendingDrink() ? 'Saving drink…' : 'Checking Hydraa…' }}</p>
+    }
+    @if (hydraaNotice()) { <p role="status" class="text-sm text-ink-muted">{{ hydraaNotice() }}</p> }
+    @if (hydraaError()) {
+      <p role="alert" class="text-sm text-danger">{{ hydraaError() }}</p>
+      @if (pendingDrink() && !hydraaBusy()) {
+        <button ui-button size="sm" type="button" (click)="retryDrink()">Retry same drink</button>
+      }
+    }
+  </div>
+} @else if (valueField() && dateField()) {
   <div class="mb-3 flex items-center justify-between gap-3">
     <p class="tabular-nums"><strong class="text-3xl font-bold tracking-[-0.03em]">{{ count() }}</strong> <span class="text-base text-ink-muted">of {{ goal() }}</span></p>
     <div class="flex gap-1">
