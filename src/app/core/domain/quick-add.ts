@@ -17,6 +17,75 @@ export interface QuickParse {
   chips: QuickChip[];
   /** True when no quick word matched and the default collection was used. */
   guessed: boolean;
+  /** Set for sleep lines: save into the existing row for this date field instead of adding a new one. */
+  mergeOn?: string;
+}
+
+const SLEEP_WORDS = new Set(['slept', 'sleep', 'asleep', 'bed', 'bedtime']);
+/** "up" only counts inside a sleep line, as in "bed 23:30 up 6:45". */
+const WAKE_WORDS = new Set(['woke', 'wake', 'awake', 'wakeup', 'up']);
+const STARTS_SLEEP_LINE = new Set([...SLEEP_WORDS, 'woke', 'wake', 'awake', 'wakeup']);
+const DURATION_WORDS = new Set(['h', 'hr', 'hrs', 'hour', 'hours', 'min', 'mins', 'minutes']);
+
+/**
+ * "11:40pm", "23:40", "7", "7am" as "HH:MM", or '' when it is not a time.
+ * A bedtime written without am/pm between 6 and 11 is read as evening ("slept 11:30" is 23:30).
+ */
+function clockWord(word: string, kind: 'sleep' | 'wake'): string {
+  const t = /^(\d{1,2})(?:[:.](\d{2}))?(am|pm)?$/.exec(word);
+  if (!t) return '';
+  let h = Number(t[1]);
+  const m = Number(t[2] ?? '0');
+  if (t[3] === 'pm' && h < 12) h += 12;
+  if (t[3] === 'am' && h === 12) h = 0;
+  if (!t[3] && kind === 'sleep' && h >= 6 && h <= 11) h += 12;
+  return h < 24 && m < 60 ? `${pad(h)}:${pad(m)}` : '';
+}
+
+/**
+ * "slept 23:40 woke 7:10", "bed 11:30pm up 6:45 yesterday": a night in the sleep log.
+ * The date is the wake-up date (today unless "yesterday"). One of the two times is enough.
+ */
+function parseSleepLine(words: string[], collections: readonly Collection[], today: string, currency: string): QuickParse | null {
+  const list = byOrder(collections).find((c) => c.fields.some((f) => f.id === 'sleep' && f.type === 'time') && c.fields.some((f) => f.id === 'wake' && f.type === 'time'));
+  const cleaned = words.map(clean);
+  // Only lines that start with a sleep word, so "set up 3 meetings" stays a task.
+  if (!list || !STARTS_SLEEP_LINE.has(cleaned[0])) return null;
+  const values = blankValues(list);
+  let sleep = '';
+  let wake = '';
+  let date = today;
+  const rest: string[] = [];
+  for (let i = 0; i < cleaned.length; i++) {
+    const w = cleaned[i];
+    const kind = SLEEP_WORDS.has(w) ? 'sleep' : WAKE_WORDS.has(w) ? 'wake' : '';
+    if (kind) {
+      // "slept at 23:40" and "woke up 7" both work.
+      let j = i + 1;
+      while (j < cleaned.length && ['at', 'up', 'around', 'by'].includes(cleaned[j])) j++;
+      // "sleep 7 hours" is a length of sleep, not a clock time.
+      const time = j < cleaned.length && !DURATION_WORDS.has(cleaned[j + 1] ?? '') ? clockWord(cleaned[j], kind) : '';
+      if (time) {
+        if (kind === 'sleep' && !sleep) sleep = time;
+        if (kind === 'wake' && !wake) wake = time;
+        i = j;
+      }
+      continue;
+    }
+    if (w === 'yesterday') { date = addDays(today, -1); continue; }
+    if (w === 'today' || w === 'at' || w === 'and') continue;
+    rest.push(words[i]);
+  }
+  if (!sleep && !wake) return null;
+  values['date'] = date;
+  if (sleep) values['sleep'] = sleep;
+  if (wake) values['wake'] = wake;
+  const note = list.fields.find((f) => f.id === 'note' && f.type === 'text');
+  if (note && rest.length) values[note.id] = capitalize(rest.join(' ').replace(/[.,!?;:]+$/, ''));
+  const chips: QuickChip[] = list.fields
+    .filter((f) => values[f.id] !== '' && values[f.id] !== 0 && values[f.id] !== false)
+    .map((f) => ({ field: f.name, value: formatCell(values[f.id], f, currency) }));
+  return { collection: list, values, chips, guessed: false, mergeOn: 'date' };
 }
 
 /** Words that only choose the collection and never belong in the title. */
@@ -48,6 +117,8 @@ function nextWeekday(name: string, today: string): string {
 export function parseQuickAdd(text: string, collections: readonly Collection[], today: string, currency = 'INR'): QuickParse | null {
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (!words.length || !collections.length) return null;
+  const sleepLine = parseSleepLine(words, collections, today, currency);
+  if (sleepLine) return sleepLine;
   const { collection, index } = pickCollection(words, collections);
   if (!collection) return null;
 

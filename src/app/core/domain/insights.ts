@@ -55,6 +55,16 @@ export interface SleepInsights {
   shortNights: number;
   onTarget: number;
   hours: ChartData;
+  /** Energy and mood on the day after rested nights (7h+) and short nights, over 30 days. Null until both kinds exist. */
+  compare: { rested: NightGroup; short: NightGroup } | null;
+}
+
+export interface NightGroup {
+  nights: number;
+  /** Average energy from the daily log, 1 decimal, or null when none was set. */
+  energy: number | null;
+  /** Share of days with a Good or Great mood, as a whole percent, or null when no mood was set. */
+  goodMood: number | null;
 }
 
 export interface InsightCharts {
@@ -306,6 +316,33 @@ export function buildInsightCharts(data: PlannerData, today: string, period: Ins
   return { byCategory, dailySpend, tasksWeek, energy, moods, sleep: sleepInsights(data, today, days14) };
 }
 
+/** How the day went after rested and short nights, from the same Daily log that Today writes. */
+function sleepVsDay(data: PlannerData, entries: { date: string; minutes: number | null }[], today: string): SleepInsights['compare'] {
+  const log = dailyLog(data.collections);
+  if (!log) return null;
+  const date = firstField(log, 'date');
+  const mood = log.fields.find((f) => f.type === 'select' && /mood|feel/i.test(`${f.id} ${f.name}`));
+  const energy = log.fields.find((f) => (f.type === 'rating' || f.type === 'number') && /energy/i.test(`${f.id} ${f.name}`));
+  const days = new Map<string, PlannerRecord>();
+  for (const r of data.records) if (r.collectionId === log.id) days.set(dateOf(r, date), r);
+  const from = addDays(today, -29);
+  const group = (rested: boolean): NightGroup => {
+    const nights = entries.filter((e) => e.minutes !== null && e.date >= from && e.date <= today && (e.minutes >= SHORT_NIGHT) === rested);
+    const logged = nights.map((e) => days.get(e.date)).filter((r): r is PlannerRecord => Boolean(r));
+    const energies = energy ? logged.map((r) => Number(r.values[energy.id]) || 0).filter((v) => v > 0) : [];
+    const moods = mood ? logged.map((r) => String(r.values[mood.id] ?? '').trim()).filter(Boolean) : [];
+    return {
+      nights: nights.length,
+      energy: energies.length ? Math.round((energies.reduce((a, b) => a + b, 0) / energies.length) * 10) / 10 : null,
+      goodMood: moods.length ? Math.round((moods.filter((m) => ['mood-good', 'mood-great'].includes(moodIcon(m))).length / moods.length) * 100) : null,
+    };
+  };
+  const rested = group(true);
+  const short = group(false);
+  const known = (g: NightGroup) => g.energy !== null || g.goodMood !== null;
+  return known(rested) && known(short) ? { rested, short } : null;
+}
+
 /** Nights shorter than this count as short. */
 const SHORT_NIGHT = 7 * 60;
 
@@ -343,6 +380,7 @@ function sleepInsights(data: PlannerData, today: string, days: string[]): SleepI
     lateWakes: recent.filter((e) => e.lateWake).length,
     shortNights: durations.filter((m) => m < SHORT_NIGHT).length,
     onTarget: recent.filter((e) => e.sleep && e.wake && !e.lateSleep && !e.lateWake).length,
+    compare: sleepVsDay(data, all, today),
     hours: chart(days, days.map(dayLabel), [{ key: 'hours', label: 'Hours slept', values: days.map((d) => {
       const minutes = byDay.get(d)?.minutes;
       return minutes ? Math.round((minutes / 60) * 10) / 10 : 0;

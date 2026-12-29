@@ -1,5 +1,6 @@
-import { parseIso } from './dates';
-import { CellValue, Collection, Field, FieldType, PlannerRecord, titleField } from './model';
+import { ChartData } from './chart-engine';
+import { addMonths, monthKey, parseIso } from './dates';
+import { CellValue, Collection, Field, FieldType, PlannerData, PlannerRecord, createId, titleField } from './model';
 
 /* ----------------------------------------------------------------------------
  * Savings: what you have put away so far, like bank balances, FDs, RDs,
@@ -8,6 +9,8 @@ import { CellValue, Collection, Field, FieldType, PlannerRecord, titleField } fr
  * ------------------------------------------------------------------------- */
 
 export const SAVINGS_ID = 'c-savings';
+/** One row per month: the savings total on the last change that month. */
+export const SAVINGS_HISTORY_ID = 'c-savings-history';
 
 export const SAVINGS_TYPES = ['Bank account', 'FD', 'RD', 'Stocks', 'SIP / Mutual fund', 'PPF', 'EPF', 'NPS', 'Gold', 'Other'] as const;
 
@@ -29,6 +32,72 @@ export function savingsCollection(): Collection {
       field('maturity', 'Matures on', 'date'),
       field('note', 'Note', 'text'),
     ],
+  };
+}
+
+export function savingsHistoryCollection(): Collection {
+  return {
+    id: SAVINGS_HISTORY_ID, name: 'Savings history', icon: 'chart', tone: 'blue', quickWords: [], order: 0,
+    fields: [field('date', 'Month', 'date'), field('total', 'Total saved', 'money'), field('invested', 'Invested', 'money')],
+  };
+}
+
+/**
+ * Keeps this month's row in Savings history equal to the current savings total.
+ * Runs in the same step as the change, so Undo removes both together.
+ * Returns the same object when nothing needs to change.
+ */
+export function withSavingsSnapshot(data: PlannerData, today: string): PlannerData {
+  const history = data.collections.find((c) => c.id === SAVINGS_HISTORY_ID);
+  if (!history || !data.collections.some((c) => c.id === SAVINGS_ID)) return data;
+  let total = 0;
+  let invested = 0;
+  let rows = 0;
+  for (const r of data.records) {
+    if (r.collectionId !== SAVINGS_ID) continue;
+    rows++;
+    total += num(r.values['amount']);
+    invested += Math.max(0, num(r.values['invested']));
+  }
+  const month = `${monthKey(today)}-01`;
+  const existing = data.records.find((r) => r.collectionId === SAVINGS_HISTORY_ID && r.values['date'] === month);
+  if (!existing && !rows) return data;
+  if (existing && num(existing.values['total']) === total && num(existing.values['invested']) === invested) return data;
+  const values = { date: month, total, invested };
+  if (existing) return { ...data, records: data.records.map((r) => (r === existing ? { ...r, values: { ...r.values, ...values } } : r)) };
+  const record: PlannerRecord = { id: createId('r'), collectionId: SAVINGS_HISTORY_ID, created: `${today}T00:00:00`, values };
+  return { ...data, records: [...data.records, record] };
+}
+
+export interface SavingsTrend {
+  /** Months that have a saved total, oldest first, at most the last 12. */
+  chart: ChartData;
+  points: number;
+  /** This month's total against the latest earlier month, or null. */
+  change: number | null;
+  /** Short name of that earlier month, like "Nov". */
+  since: string;
+}
+
+export function savingsTrend(history: readonly PlannerRecord[], today: string): SavingsTrend {
+  const now = monthKey(today);
+  const first = addMonths(now, -11);
+  const byMonth = new Map<string, number>();
+  for (const r of history) {
+    const date = text(r.values['date']);
+    if (!/^\d{4}-\d{2}/.test(date)) continue;
+    byMonth.set(monthKey(date), num(r.values['total']));
+  }
+  const months = [...byMonth.keys()].filter((m) => m >= first && m <= now).sort();
+  const label = (m: string) => parseIso(`${m}-01`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
+  const values = months.map((m) => byMonth.get(m)!);
+  const earlier = [...byMonth.keys()].filter((m) => m < now).sort().at(-1);
+  const max = Math.max(0, ...values);
+  return {
+    chart: { keys: months, labels: months.map(label), series: [{ key: 'total', label: 'Total saved', values }], totals: values, grandTotal: values.reduce((a, b) => a + b, 0), max },
+    points: months.length,
+    change: byMonth.has(now) && earlier ? byMonth.get(now)! - byMonth.get(earlier)! : null,
+    since: earlier ? parseIso(`${earlier}-01`).toLocaleDateString('en-GB', { month: 'short' }) : '',
   };
 }
 
