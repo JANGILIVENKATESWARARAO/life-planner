@@ -25,8 +25,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Same as Netlify. Switch to "npm ci" once package-lock.json is updated with "npm install".
       - name: Install
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build
         run: npm run build
       - name: Unit tests
