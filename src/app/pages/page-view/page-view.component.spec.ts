@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { PageViewComponent } from './page-view.component';
+import { INSIGHT_CARDS } from '../../core/domain/insight-cards';
 
 describe('PageViewComponent', () => {
   let store: PlannerStore;
@@ -88,8 +89,8 @@ describe('PageViewComponent', () => {
     fixture.componentRef.setInput('pageId', 'p-insights');
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelectorAll('app-block-frame app-insights-block')).toHaveLength(12);
-    expect(el.querySelectorAll('app-insights-block h2')).toHaveLength(12);
+    expect(el.querySelectorAll('app-block-frame app-insights-block')).toHaveLength(INSIGHT_CARDS.length);
+    expect(el.querySelectorAll('app-insights-block h2')).toHaveLength(INSIGHT_CARDS.length);
     expect(fixture.componentInstance.hasAmounts()).toBe(true);
     const before = store.blocks('p-insights');
     fixture.componentInstance.drop({ previousIndex: 1, currentIndex: 4 } as never);

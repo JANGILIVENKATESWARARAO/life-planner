@@ -275,7 +275,10 @@ export function plannerContext(data: PlannerData, today: string, limit = 12000, 
   const currency = data.profile.currency;
   const from = addDays(today, -31);
   const to = addDays(today, 62);
-  const out: string[] = [`Currency: ${currency}`, dueNow(data, today)];
+  const header = `Currency: ${currency}`;
+  // Room for the closing note, so the whole context stays within the limit.
+  const room = Math.max(0, limit - CUT_NOTE.length - 1);
+  const out: string[] = [header, fitLines(dueNow(data, today), room - header.length - 1)];
   let size = out.join('\n').length;
   let cut = false;
   for (const collection of byOrder(data.collections)) {
@@ -295,15 +298,31 @@ export function plannerContext(data: PlannerData, today: string, limit = 12000, 
         .map(([n, v]) => `${n}: ${v}`)
         .join('; ')),
     ].join('\n');
-    if (size + block.length + 1 > limit) {
+    if (size + block.length + 1 > room) {
       cut = true;
       continue;
     }
     out.push(block);
     size += block.length + 1;
   }
-  if (cut) out.push('(Some lists were left out to keep this short.)');
+  if (cut) out.push(CUT_NOTE);
   return out.join('\n');
+}
+
+const CUT_NOTE = '(Some lists were left out to keep this short.)';
+const MORE_DUE = '(More due items were left out.)';
+
+/** Whole lines that fit in the space left, with a note when some were dropped. */
+function fitLines(text: string, space: number): string {
+  if (text.length <= space) return text;
+  const kept: string[] = [];
+  let used = 0;
+  for (const line of text.split('\n')) {
+    if (used + line.length + 1 + MORE_DUE.length > space) break;
+    kept.push(line);
+    used += line.length + 1;
+  }
+  return [...kept, MORE_DUE].join('\n');
 }
 
 /**

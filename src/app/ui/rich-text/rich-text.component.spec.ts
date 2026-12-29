@@ -20,6 +20,10 @@ describe('RichTextComponent', () => {
     fixture.detectChanges();
     const toolbar: HTMLElement = fixture.nativeElement.querySelector('[role="toolbar"]');
     expect(toolbar.getAttribute('aria-label')).toBe('Note formatting');
-    expect(toolbar.querySelectorAll('button').length).toBe(RICH_TEXT_TOOLS.length);
+    const labels = [...toolbar.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'));
+    expect(RICH_TEXT_TOOLS.every((tool) => labels.includes(tool.label))).toBe(true);
+    // One button per tool, plus the voice button.
+    expect(labels.length).toBe(RICH_TEXT_TOOLS.length + 1);
+    expect(toolbar.querySelector('ui-voice-button')).not.toBeNull();
   });
 });
