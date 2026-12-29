@@ -132,7 +132,7 @@ See `docs/ADD-A-BLOCK-TYPE.md` to add a new block type, and `docs/V1-TO-V2.md` f
 ## Every year, Diary and Hydraa
 
 - **Every year**: the planner is not tied to 2027. Dates, charts and ranges follow today's date, and the name shows the current year. Keep using the same Google Sheet year after year.
-- **Diary**: one page per day with a mood and rich text. "On this day" shows what you wrote on the same date in earlier years. A day is only saved once you write something.
+- **Diary**: one page per day with rich text and the same daily mood used by Today. Changing a mood in either place updates the Daily log for that date. Existing Diary mood values stay in the data but are not automatically copied to the Daily log. "On this day" shows what you wrote on the same date in earlier years. A Diary entry is created when you add a title or text, not when you set a mood alone.
 - **Hydraa**: shares the Today water counter and shows https://jangilihydraa.netlify.app/ inside the planner. Change the address in the block settings, or add a "Web page" block to any page.
 
 ## Sign-in, password reset and saved connections (Netlify)
