@@ -19,6 +19,7 @@ Versions: Angular 22.3, Angular CDK 22.3, TypeScript 6.0, Vitest 5.1, SheetJS 0.
 
 - **Pages.** Today, Calendar and Vision Board are always there. Money and Fitness come ready-made. Add more pages any time.
 - **Savings.** The Money page has a My savings card: bank accounts, FDs, RDs, stocks, SIPs, PPF and more. It shows your total, the split by type and by bank, gain against what you invested, and FDs or RDs maturing in the next 90 days. Each row is one account; update its current value when it changes. Older planners get the card and a Savings sheet once.
+- **Sleep.** Fitness has a Sleep & wake log. Use the date you woke up, enter one or both times, and see sleep duration, a seven-day average and late flags. Defaults are 23:00 for bedtime and 07:30 for wake-up, adjustable in card settings. The log uses the same storage and connected Sheet sync as other planner lists.
 - **Blocks.** A page is a grid of blocks. Press **Edit page** to drag blocks, pull the right edge to resize (quarter, third, half, two thirds, full), and open a block's settings on the side.
 - **Lists.** All data lives in lists (collections). You choose the fields: text, number, money, date, time, checkbox, choice, rating, link. One list can feed many blocks.
 - **Block types.** Day overview, checklist, table (sort, search, totals, pages), chart (bar, stacked bar, horizontal bar, line, doughnut, progress bars, spinning ring), big number, daily counter, habit grid, board (drag cards between columns), calendar, gallery (vision board) and note.
