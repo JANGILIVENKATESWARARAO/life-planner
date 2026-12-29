@@ -5,6 +5,6 @@
 <p class="flex flex-wrap gap-x-2.5 gap-y-1 text-sm text-ink-muted">
   <span>{{ caption() }}</span>
   @if (change(); as c) {
-    <span class="tabular-nums" [class.text-ink-muted]="c.delta > 0" [class.text-ink-faint]="c.delta <= 0">{{ c.arrow }} {{ c.size }}% {{ c.label }}</span>
+    <span class="tabular-nums" [class.text-ink-muted]="c.delta > 0" [class.text-ink-faint]="c.delta <= 0"><span data-change-arrow [class.text-danger]="isMonthlySpending() && c.delta > 0" [class.text-success]="isMonthlySpending() && c.delta < 0">{{ c.arrow }}</span> {{ c.size }}% {{ c.label }}</span>
   }
 </p>

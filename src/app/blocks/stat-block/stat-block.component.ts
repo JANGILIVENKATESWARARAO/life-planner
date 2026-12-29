@@ -29,6 +29,12 @@ export class StatBlockComponent {
   readonly range = computed(() => pick(this.s()['range'], DATE_RANGES, 'thisMonth'));
   readonly valueField = computed(() => fieldOf(this.collection(), String(this.s()['valueFieldId'] ?? '')));
   readonly measure = computed(() => (this.valueField() ? pick(this.s()['measure'], MEASURES, 'sum') : 'count'));
+  /** Colour spending changes without changing the meaning of other stat cards. */
+  readonly isMonthlySpending = computed(() => this.block().pageId === 'p-money'
+    && this.block().collectionId === 'c-expenses'
+    && this.range() === 'thisMonth'
+    && this.valueField()?.id === 'amount'
+    && this.measure() === 'sum');
   private readonly records = computed(() => queryRecords(this.store.records(this.block().collectionId), this.collection(), { range: this.range(), dateFieldId: String(this.s()['dateFieldId'] ?? '') }, this.today));
   private readonly values = (list: readonly PlannerRecord[]): number[] => {
     const field = this.valueField();
