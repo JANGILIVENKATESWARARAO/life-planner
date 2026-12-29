@@ -34,6 +34,25 @@ describe('savings summary', () => {
     expect(s.byPlace.at(-1)?.label).toBe('Not set');
   });
 
+  it('opens a bank into its types and each FD or RD under them', () => {
+    const many = summarizeSavings([
+      row('h1', { title: 'HDFC savings', type: 'Bank account', place: 'HDFC', amount: 40000 }),
+      row('h2', { title: 'FD 1 year', type: 'FD', place: 'HDFC', amount: 100000, maturity: '2027-06-30' }),
+      row('h3', { title: 'FD tax saver', type: 'FD', place: 'hdfc', amount: 150000 }),
+      row('h4', { title: 'RD monthly', type: 'RD', place: 'HDFC', amount: 30000 }),
+      row('s1', { title: 'SBI FD', type: 'FD', place: 'SBI', amount: 20000 }),
+    ], list, { value: fields['amount'], type: fields['type'], place: fields['place'], maturity: fields['maturity'] }, today);
+    const hdfc = many.byPlace[0];
+    expect(hdfc).toMatchObject({ label: 'HDFC', amount: 320000, count: 4 });
+    expect(hdfc.parts?.map((p) => [p.label, p.amount, p.count])).toEqual([['FD', 250000, 2], ['Bank account', 40000, 1], ['RD', 30000, 1]]);
+    expect(hdfc.parts?.[0].items.map((i) => i.title)).toEqual(['FD tax saver', 'FD 1 year']);
+    expect(hdfc.parts?.[0].items[1].maturity).toBe('2027-06-30');
+    expect(hdfc.parts?.[0].share).toBe(78);
+    expect(hdfc.parts?.[0].colour).toBe(1);
+    expect(many.byPlace[1].parts?.map((p) => p.label)).toEqual(['FD']);
+    expect(many.byType[0].parts).toBeUndefined();
+  });
+
   it('shows gain against invested and FDs maturing in the next 90 days', () => {
     expect(s.invested).toBe(150000);
     expect(s.gain).toBe(0);

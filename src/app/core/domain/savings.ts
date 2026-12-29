@@ -121,6 +121,10 @@ export interface SavingsGroup {
   count: number;
   /** Stable colour slot: the choice order for types, the list order otherwise. */
   colour: number;
+  /** The rows in this group, biggest first. */
+  items: SavingsItem[];
+  /** By bank only: what this bank holds, split by type (FD, RD...). */
+  parts?: SavingsGroup[];
 }
 
 export interface SavingsItem {
@@ -129,6 +133,8 @@ export interface SavingsItem {
   type: string;
   place: string;
   amount: number;
+  /** "Matures on" date, or empty. */
+  maturity: string;
 }
 
 export interface MaturingItem extends SavingsItem {
@@ -160,14 +166,17 @@ export function daysUntil(date: string, today: string): number {
   return Math.round((parseIso(date).getTime() - parseIso(today).getTime()) / 86_400_000);
 }
 
+const biggestFirst = (a: SavingsItem, b: SavingsItem) => b.amount - a.amount || a.title.localeCompare(b.title);
+
 function groups(list: readonly SavingsItem[], keyOf: (item: SavingsItem) => string, empty: string, order: readonly string[]): SavingsGroup[] {
   const map = new Map<string, SavingsGroup>();
   for (const item of list) {
     const raw = keyOf(item);
     const key = raw.toLowerCase() || '\u0000';
-    const group = map.get(key) ?? { key, label: raw || empty, amount: 0, fraction: 0, share: 0, count: 0, colour: 0 };
+    const group = map.get(key) ?? { key, label: raw || empty, amount: 0, fraction: 0, share: 0, count: 0, colour: 0, items: [] };
     group.amount += item.amount;
     group.count += 1;
+    group.items.push(item);
     map.set(key, group);
   }
   const positive = [...map.values()].reduce((sum, g) => sum + Math.max(0, g.amount), 0);
@@ -176,7 +185,8 @@ function groups(list: readonly SavingsItem[], keyOf: (item: SavingsItem) => stri
   return sorted.map((g, i) => {
     const at = known.indexOf(g.key);
     const fraction = positive ? Math.max(0, g.amount) / positive : 0;
-    return { ...g, fraction, share: Math.round(fraction * 100), colour: at >= 0 ? at : known.length + i };
+    const items = [...g.items].sort(biggestFirst);
+    return { ...g, items, fraction, share: Math.round(fraction * 100), colour: at >= 0 ? at : known.length + i };
   });
 }
 
@@ -195,6 +205,7 @@ export function summarizeSavings(records: readonly PlannerRecord[], collection: 
       type: fields.type ? text(r.values[fields.type.id]) : '',
       place: fields.place ? text(r.values[fields.place.id]) : '',
       amount: fields.value ? num(r.values[fields.value.id]) : 0,
+      maturity: '',
     };
     items.push(item);
     const put = fields.invested ? num(r.values[fields.invested.id]) : 0;
@@ -203,20 +214,23 @@ export function summarizeSavings(records: readonly PlannerRecord[], collection: 
     if (on > updated) updated = on;
     const due = fields.maturity ? text(r.values[fields.maturity.id]) : '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(due)) {
+      item.maturity = due;
       const days = daysUntil(due, today);
       if (days >= 0 && days <= MATURING_DAYS) maturing.push({ ...item, date: due, days });
     }
   }
   const total = items.reduce((sum, i) => sum + i.amount, 0);
+  const typeOrder = fields.type?.options ?? [];
+  const byPlace = groups(items, (i) => i.place, 'Not set', []).map((bank) => ({ ...bank, parts: groups(bank.items, (i) => i.type, 'No type', typeOrder) }));
   return {
     total,
     count: items.length,
     invested,
     gain,
     gainPercent: invested > 0 ? Math.round((gain / invested) * 1000) / 10 : null,
-    byType: groups(items, (i) => i.type, 'No type', fields.type?.options ?? []),
-    byPlace: groups(items, (i) => i.place, 'Not set', []),
-    items: [...items].sort((a, b) => b.amount - a.amount || a.title.localeCompare(b.title)),
+    byType: groups(items, (i) => i.type, 'No type', typeOrder),
+    byPlace,
+    items: [...items].sort(biggestFirst),
     maturing: maturing.sort((a, b) => a.days - b.days || b.amount - a.amount),
     updated,
   };

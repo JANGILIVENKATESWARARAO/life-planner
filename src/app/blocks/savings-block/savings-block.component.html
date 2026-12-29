@@ -108,6 +108,58 @@
             </li>
           }
         </ul>
+      } @else if (view() === 'place') {
+        <ul class="grid">
+          @for (g of groups(); track g.key; let i = $index) {
+            @let isOpen = openBank() === g.key;
+            <li class="border-b border-line last:border-b-0">
+              <button
+                type="button"
+                class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-sm px-2 py-2.5 text-left transition-[background-color,scale] duration-150 hover:bg-surface-muted active:scale-99"
+                [attr.aria-expanded]="isOpen"
+                [attr.aria-controls]="'savings-bank-' + i"
+                (click)="toggleBank(g.key)"
+              >
+                <span class="size-2.5 rounded-full bg-line-strong" aria-hidden="true"></span>
+                <span class="grid min-w-0 gap-0.5">
+                  <span class="wrap-anywhere font-medium">{{ g.label }}</span>
+                  <span class="text-sm text-ink-muted">{{ bankText(g) }}</span>
+                </span>
+                <span class="grid justify-items-end gap-0.5">
+                  <span class="font-semibold tabular-nums">@if (masked()) {<ui-secret [text]="money(g.amount)" [label]="g.label" />} @else {<ng-container>{{ money(g.amount) }}</ng-container>}</span>
+                  <span class="text-sm tabular-nums text-ink-muted">{{ g.share }}%</span>
+                </span>
+                <ui-icon name="down" [size]="16" class="text-ink-faint transition-transform duration-200 motion-reduce:transition-none" [class.rotate-180]="isOpen" />
+              </button>
+              @if (isOpen) {
+                <div class="grid gap-3 pb-3 pl-7 pr-2 pt-1 animate-fade motion-reduce:animate-none" [id]="'savings-bank-' + i" role="region" [attr.aria-label]="g.label + ' details'">
+                  @for (part of g.parts; track part.key) {
+                    <div class="grid gap-1">
+                      <div class="flex items-baseline justify-between gap-3 text-sm">
+                        <span class="flex min-w-0 items-center gap-2">
+                          <span class="size-2 shrink-0 rounded-full" aria-hidden="true" [style.background]="colour(part.colour)"></span>
+                          <span class="wrap-anywhere font-semibold">{{ part.label }}</span>
+                          <span class="shrink-0 text-ink-muted">{{ countText(part.count) }}</span>
+                        </span>
+                        <span class="shrink-0 font-semibold tabular-nums">@if (masked()) {<ui-secret [text]="money(part.amount)" [label]="g.label + ' ' + part.label" />} @else {<ng-container>{{ money(part.amount) }}</ng-container>}</span>
+                      </div>
+                      <ul class="ml-1 grid border-l border-line">
+                        @for (item of part.items; track item.id) {
+                          <li>
+                            <button type="button" class="flex w-full items-baseline justify-between gap-3 rounded-xs py-1.5 pl-3 pr-1 text-left text-sm transition-colors duration-150 hover:bg-surface-muted" [attr.aria-label]="'Edit ' + item.title" (click)="open(item.id)">
+                              <span class="min-w-0 wrap-anywhere">{{ item.title }}@if (item.maturity) { <span class="text-ink-muted"> · matures {{ maturityText(item.maturity) }}</span> }</span>
+                              <span class="shrink-0 tabular-nums">@if (masked()) {<ui-secret [text]="money(item.amount)" [label]="item.title" />} @else {<ng-container>{{ money(item.amount) }}</ng-container>}</span>
+                            </button>
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
       } @else {
         <ul class="grid">
           @for (g of groups(); track g.key) {
