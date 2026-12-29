@@ -40,3 +40,25 @@ describe('parseQuickAdd', () => {
     expect(read('buy milk').list).toBe('Tasks');
   });
 });
+
+describe('quick add for the sleep log', () => {
+  const lists = () => starterPlanner({ name: 'T', currency: 'INR', theme: 'light' }, false, '2026-12-29').collections;
+  const today = '2026-12-29';
+  it('reads bedtime and wake-up for the wake-up date', () => {
+    const p = parseQuickAdd('slept 23:40 woke 7:10', lists(), today)!;
+    expect(p.collection.id).toBe('c-sleep');
+    expect(p.values).toMatchObject({ date: today, sleep: '23:40', wake: '07:10' });
+    expect(p.mergeOn).toBe('date');
+  });
+  it('understands am/pm, "up", "at", yesterday, evening bedtimes and one time only', () => {
+    expect(parseQuickAdd('bed 11:30pm up 6:45am yesterday', lists(), today)!.values).toMatchObject({ date: '2026-12-28', sleep: '23:30', wake: '06:45' });
+    expect(parseQuickAdd('slept at 11', lists(), today)!.values).toMatchObject({ sleep: '23:00', wake: '' });
+    expect(parseQuickAdd('slept 00:30', lists(), today)!.values).toMatchObject({ sleep: '00:30' });
+    expect(parseQuickAdd('woke up 7', lists(), today)!.values).toMatchObject({ wake: '07:00', sleep: '' });
+  });
+  it('leaves other lines alone', () => {
+    expect(parseQuickAdd('set up 3 meetings', lists(), today)!.collection.id).not.toBe('c-sleep');
+    expect(parseQuickAdd('call mom tomorrow 5pm', lists(), today)!.collection.id).toBe('c-tasks');
+    expect(parseQuickAdd('sleep 7 hours', lists(), today)?.collection.id).not.toBe('c-sleep');
+  });
+});

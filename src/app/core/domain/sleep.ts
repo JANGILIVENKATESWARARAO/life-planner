@@ -1,4 +1,4 @@
-import { addDays } from './dates';
+import { addDays, toIsoDate } from './dates';
 import { CellValue, PlannerRecord } from './model';
 
 export const SLEEP_ID = 'c-sleep';
@@ -44,6 +44,15 @@ export function sleepWeek(entries: readonly ReturnType<typeof sleepEntry>[], tod
     lateSleeps: recent.filter((entry) => entry.lateSleep).length,
     lateWakes: recent.filter((entry) => entry.lateWake).length,
   };
+}
+
+/**
+ * Which wake-up date a time belongs to. Going to bed in the evening counts for
+ * tomorrow's wake-up; after midnight (before noon) it counts for today.
+ */
+export function wakeDateFor(kind: 'sleep' | 'wake', now: Date): string {
+  const today = toIsoDate(now);
+  return kind === 'sleep' && now.getHours() >= 12 ? addDays(today, 1) : today;
 }
 
 export function sleepDuration(minutes: number | null): string {

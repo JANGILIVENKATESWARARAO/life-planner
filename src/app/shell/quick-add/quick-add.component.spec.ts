@@ -38,4 +38,16 @@ describe('QuickAddComponent', () => {
     fixture.nativeElement.querySelector('button[type="submit"]').click();
     expect(store.records('c-expenses').length).toBe(1);
   });
+
+  it('adds a sleep line to the same night instead of a second row', () => {
+    const fixture = TestBed.createComponent(QuickAddComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.text.set('slept 23:40');
+    fixture.componentInstance.save(new Event('submit'));
+    fixture.componentInstance.text.set('woke 7:10');
+    fixture.componentInstance.save(new Event('submit'));
+    const nights = store.records('c-sleep');
+    expect(nights.length).toBe(1);
+    expect(nights[0].values).toMatchObject({ sleep: '23:40', wake: '07:10' });
+  });
 });

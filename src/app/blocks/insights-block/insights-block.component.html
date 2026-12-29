@@ -128,6 +128,33 @@
                 </div>
               </dl>
               <p class="text-sm text-ink-muted">{{ s.onTarget }} of {{ s.logged }} logged {{ s.logged === 1 ? 'night was' : 'nights were' }} on target.</p>
+              @if (s.compare; as cmp) {
+                <div class="grid gap-2 rounded-md border border-line p-3">
+                  <p class="text-sm font-semibold">How your day goes after sleep (last 30 days)</p>
+                  <table class="w-full text-sm tabular-nums">
+                    <thead>
+                      <tr class="text-left text-xs text-ink-muted">
+                        <th scope="col" class="pb-1 font-normal"><span class="sr-only">Measure</span></th>
+                        <th scope="col" class="pb-1 font-normal">7h or more ({{ cmp.rested.nights }})</th>
+                        <th scope="col" class="pb-1 font-normal">Under 7h ({{ cmp.short.nights }})</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row" class="py-1 text-left font-normal text-ink-muted">Energy</th>
+                        <td class="py-1 font-semibold">{{ cmp.rested.energy ?? '—' }}@if (cmp.rested.energy !== null) {<span class="font-normal text-ink-muted">/5</span>}</td>
+                        <td class="py-1 font-semibold">{{ cmp.short.energy ?? '—' }}@if (cmp.short.energy !== null) {<span class="font-normal text-ink-muted">/5</span>}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row" class="py-1 text-left font-normal text-ink-muted">Good or great mood</th>
+                        <td class="py-1 font-semibold">{{ cmp.rested.goodMood === null ? '—' : cmp.rested.goodMood + '%' }}</td>
+                        <td class="py-1 font-semibold">{{ cmp.short.goodMood === null ? '—' : cmp.short.goodMood + '%' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p class="text-xs text-ink-muted">Uses the mood and energy you set on Today for each wake-up date.</p>
+                </div>
+              }
             </div>
             @if (hasData(s.hours)) {
               <app-bar-chart [data]="s.hours" palette="cool" unit="number" [currency]="currency()" [height]="220" />

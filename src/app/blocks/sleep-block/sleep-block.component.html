@@ -12,6 +12,17 @@
         <button ui-button variant="primary" size="sm" type="button" (click)="logToday()">{{ todaysEntry() ? 'Edit today' : 'Log last night' }}</button>
       </div>
     </div>
+    <div class="grid gap-3 rounded-md border border-line p-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button ui-button size="sm" type="button" (click)="stamp('sleep')">Going to bed now</button>
+        <button ui-button size="sm" type="button" (click)="stamp('wake')">Just woke up</button>
+        @if (saved()) { <p class="text-sm text-ink-muted" role="status">{{ saved() }}</p> }
+      </div>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-3">
+        <ui-input label="Last night: fell asleep" type="time" [value]="todaysEntry()?.sleep ?? ''" (committed)="setTime('sleep', $event)" />
+        <ui-input label="This morning: woke up" type="time" [value]="todaysEntry()?.wake ?? ''" (committed)="setTime('wake', $event)" />
+      </div>
+    </div>
     <dl class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
       <div class="rounded-md bg-surface-muted p-3">
         <dt class="text-sm text-ink-muted">Average sleep</dt>

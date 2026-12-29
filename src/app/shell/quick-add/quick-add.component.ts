@@ -8,7 +8,7 @@ import { DialogComponent } from '../../ui/dialog/dialog.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { SelectComponent } from '../../ui/select/select.component';
 
-const EXAMPLES = ['spent 450 food', 'yoga 30 min', 'call mom tomorrow 5pm', 'meeting with Karl 28 dec at 11', 'habit morning walk'];
+const EXAMPLES = ['spent 450 food', 'yoga 30 min', 'call mom tomorrow 5pm', 'slept 23:40 woke 7:10', 'habit morning walk'];
 
 /**
  * Type one line, see it understood as you type, press Enter.
@@ -69,7 +69,12 @@ export class QuickAddComponent {
   save(event: Event): void {
     event.preventDefault();
     const result = this.parsed();
-    if (!result || this.saveError() || !this.store.addRecord(result.collection.id, result.values)) return;
+    if (!result || this.saveError()) return;
+    if (result.mergeOn) {
+      // A night in the sleep log: fill in the row for that wake-up date, keeping the other time.
+      const filled = Object.fromEntries(Object.entries(result.values).filter(([key, value]) => key !== result.mergeOn && value !== '' && value !== 0));
+      this.store.upsertForDate(result.collection.id, result.mergeOn, String(result.values[result.mergeOn]), filled);
+    } else if (!this.store.addRecord(result.collection.id, result.values)) return;
     this.saved.update((list) => [`${result.collection.name}: ${this.text().trim()}`, ...list].slice(0, 4));
     this.text.set('');
     const box = this.box()?.nativeElement;

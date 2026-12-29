@@ -1,0 +1,36 @@
+# Builds and tests every push to the test branches, before you rely on the Netlify deploy.
+# It does not deploy anything and does not use any secrets.
+name: Build and test
+
+on:
+  push:
+    branches: [test, test-v2, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Same as Netlify. Switch to "npm ci" once package-lock.json is updated with "npm install".
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Build
+        run: npm run build
+      - name: Unit tests
+        run: npx ng test --watch=false
+      - name: Server tests
+        run: node --test tests/

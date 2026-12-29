@@ -3,10 +3,11 @@ import { BLOCK_DEFS } from '../../core/domain/blocks';
 import { formatDate, todayIso } from '../../core/domain/dates';
 import { formatAmount } from '../../core/domain/fields';
 import { Block, CellValue, fieldOf } from '../../core/domain/model';
-import { SavingsGroup, maturesText, summarizeSavings } from '../../core/domain/savings';
+import { SAVINGS_HISTORY_ID, SAVINGS_ID, SavingsGroup, maturesText, savingsTrend, summarizeSavings } from '../../core/domain/savings';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../../shared/money-mask.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
+import { LineChartComponent } from '../charts/line-chart/line-chart.component';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { IconComponent } from '../../ui/icon/icon.component';
 import { ProgressBarComponent } from '../../ui/progress-bar/progress-bar.component';
@@ -14,12 +15,12 @@ import { SecretComponent } from '../../ui/secret/secret.component';
 import { SegmentedComponent } from '../../ui/segmented/segmented.component';
 import { SelectChoice } from '../../ui/select/select.component';
 
-export type SavingsView = 'type' | 'place' | 'all';
+export type SavingsView = 'type' | 'place' | 'all' | 'trend';
 
 /** What you have saved so far: one total, split by type (FD, RD, SIP...) and by bank or platform. */
 @Component({
   selector: 'app-savings-block',
-  imports: [ButtonComponent, IconComponent, ProgressBarComponent, SecretComponent, SegmentedComponent],
+  imports: [ButtonComponent, IconComponent, LineChartComponent, ProgressBarComponent, SecretComponent, SegmentedComponent],
   templateUrl: './savings-block.component.html',
   styleUrl: './savings-block.component.scss',
   host: { class: 'block' },
@@ -48,12 +49,16 @@ export class SavingsBlockComponent {
     updated: this.field('dateFieldId'),
   }, this.today));
 
+  /** Monthly totals live next to the starter Savings list only. */
+  readonly hasHistory = computed(() => this.block().collectionId === SAVINGS_ID && Boolean(this.store.collection(SAVINGS_HISTORY_ID)));
+  readonly trend = computed(() => savingsTrend(this.hasHistory() ? this.store.records(SAVINGS_HISTORY_ID) : [], this.today));
   readonly hasType = computed(() => Boolean(this.field('typeFieldId')));
   readonly hasPlace = computed(() => Boolean(this.field('placeFieldId')));
   readonly views = computed<SelectChoice[]>(() => [
     ...(this.hasType() ? [{ value: 'type', label: 'By type' }] : []),
     ...(this.hasPlace() ? [{ value: 'place', label: 'By bank' }] : []),
     { value: 'all', label: 'All' },
+    ...(this.hasHistory() ? [{ value: 'trend', label: 'Over time' }] : []),
   ]);
   private readonly picked = signal<SavingsView>('type');
   /** Falls back to a view that exists when a field is not set. */
@@ -64,6 +69,9 @@ export class SavingsBlockComponent {
   readonly active = signal('');
 
   readonly masked = computed(() => Boolean(this.mask?.active()));
+  /** The chart draws amounts as •••• until the page eye is used. */
+  readonly chartUnit = computed(() => (this.mask?.active() && !this.mask?.revealed() ? 'hidden' : 'money'));
+  readonly currency = computed(() => this.store.currency());
   readonly goal = computed(() => Math.max(0, Number(this.setting('goal')) || 0));
   readonly goalPercent = computed(() => (this.goal() ? Math.round((this.summary().total / this.goal()) * 100) : 0));
 

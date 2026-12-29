@@ -8,6 +8,7 @@ import {
 } from '../domain/model';
 import { addTemplate, starterPlanner, upgradePlanner } from '../domain/templates';
 import { todayIso } from '../domain/dates';
+import { withSavingsSnapshot } from '../domain/savings';
 import { idbGet, idbSet } from './idb';
 
 export const DEFAULT_PROFILE: Profile = { name: '', currency: 'INR', theme: 'system' };
@@ -88,7 +89,7 @@ export class PlannerStore {
   async load(): Promise<void> {
     try {
       const saved = await idbGet<PlannerData>(STORAGE_KEY);
-      if (saved && saved.version === 2) this.data.set(upgradePlanner(saved));
+      if (saved && saved.version === 2) this.data.set(withSavingsSnapshot(upgradePlanner(saved), todayIso()));
     } catch (error) {
       console.error('Could not read the saved planner', error);
     } finally {
@@ -105,7 +106,7 @@ export class PlannerStore {
   /** Uses a planner read from a file or Google Sheets when this browser has none yet. */
   open(next: PlannerData): void {
     this.history = [];
-    this.data.set(upgradePlanner(next));
+    this.data.set(withSavingsSnapshot(upgradePlanner(next), todayIso()));
     this.scheduleSave();
   }
 
@@ -343,7 +344,8 @@ export class PlannerStore {
     if (!current) return;
     this.history.push(current);
     if (this.history.length > HISTORY_LIMIT) this.history.shift();
-    this.data.set(change(current));
+    // This month's savings total is kept in the same step, so Undo removes both together.
+    this.data.set(withSavingsSnapshot(change(current), todayIso()));
     this.scheduleSave();
     if (message) this.say(message, undoable);
   }

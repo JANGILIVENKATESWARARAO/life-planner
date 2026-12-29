@@ -49,4 +49,14 @@ describe('SavingsBlockComponent', () => {
     fixture.componentInstance.open(first.id);
     expect(dialog.state()).toMatchObject({ collectionId: SAVINGS_ID, recordId: first.id });
   });
+
+  it('shows savings over time from the monthly history', () => {
+    const fixture = create();
+    expect(fixture.componentInstance.views().map((v) => v.value)).toContain('trend');
+    expect(fixture.componentInstance.trend().points).toBe(6);
+    fixture.componentInstance.setView('trend');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-line-chart')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('since');
+  });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildInsightCharts } from './insights';
 import { PlannerData, PlannerRecord } from './model';
-import { SLEEP_ID } from './sleep';
+import { SLEEP_ID, wakeDateFor } from './sleep';
 import { starterPlanner, upgradePlanner } from './templates';
 
 const today = '2026-12-29';
@@ -64,5 +64,32 @@ describe('sleep insights', () => {
 
     const removed = { ...upgraded, blocks: upgraded.blocks.filter((b) => !(b.type === 'insights' && b.settings['card'] === 'sleep')) };
     expect(sleepCards(upgradePlanner(removed))).toHaveLength(0);
+  });
+
+  it('compares energy and mood after rested and short nights', () => {
+    const data = starterPlanner(profile, false, today);
+    const day = (date: string, mood: string, energy: number) => ({ id: `d-${date}`, collectionId: 'c-daily', created: date, values: { date, mood, energy, water: 0 } });
+    data.records.push(
+      night('2026-12-29', '23:00', '07:00'), day('2026-12-29', 'Great', 5),
+      night('2026-12-28', '22:30', '06:30'), day('2026-12-28', 'Good', 4),
+      night('2026-12-27', '01:00', '06:00'), day('2026-12-27', 'Low', 2),
+      night('2026-12-26', '00:30', '06:30'), day('2026-12-26', 'Good', 3),
+    );
+    expect(buildInsightCharts(data, today, 'month').sleep.compare).toEqual({
+      rested: { nights: 2, energy: 4.5, goodMood: 100 },
+      short: { nights: 2, energy: 2.5, goodMood: 50 },
+    });
+  });
+
+  it('shows no comparison until both kinds of night have a mood or energy', () => {
+    const data = starterPlanner(profile, false, today);
+    data.records.push(night(today, '23:00', '07:00'), { id: 'd', collectionId: 'c-daily', created: today, values: { date: today, mood: 'Good', energy: 4, water: 0 } });
+    expect(buildInsightCharts(data, today, 'month').sleep.compare).toBe(null);
+  });
+
+  it('puts an evening bedtime on tomorrow and an after-midnight one on today', () => {
+    expect(wakeDateFor('sleep', new Date(2026, 11, 29, 23, 40))).toBe('2026-12-30');
+    expect(wakeDateFor('sleep', new Date(2026, 11, 30, 0, 30))).toBe('2026-12-30');
+    expect(wakeDateFor('wake', new Date(2026, 11, 30, 7, 10))).toBe('2026-12-30');
   });
 });

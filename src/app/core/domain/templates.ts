@@ -5,7 +5,7 @@ import { DAILY_MOODS } from './check-in';
 import { INSIGHT_CARDS, splitLegacyInsights } from './insight-cards';
 import { FOCUS_RESULTS, KAIZEN_AREAS, KAIZEN_STATUS, TECHNIQUES } from './productivity';
 import { unifyStarterCalendar } from './calendar-view';
-import { savingsCollection } from './savings';
+import { savingsCollection, savingsHistoryCollection } from './savings';
 import { SLEEP_ID } from './sleep';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, byOrder, createId,
@@ -215,7 +215,7 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  const upgraded = ensureSleepInsight(ensureSleepLog(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data))))));
+  const upgraded = ensureSleepInsight(ensureSleepLog(ensureSavingsHistory(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data)))))));
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),
@@ -256,6 +256,13 @@ function ensureSavings(data: PlannerData): PlannerData {
   };
 }
 
+/** Savings gained a monthly history list. Added once wherever the Savings list exists. */
+function ensureSavingsHistory(data: PlannerData): PlannerData {
+  const history = savingsHistoryCollection();
+  if (!data.collections.some((c) => c.id === 'c-savings') || data.collections.some((c) => c.id === history.id)) return data;
+  return { ...data, collections: [...data.collections, { ...history, order: data.collections.length }] };
+}
+
 /* ---------------- Templates you can add from Settings ---------------- */
 
 export interface Template { id: string; name: string; description: string; icon: string; build: (sample: boolean, today: string) => Bundle; }
@@ -272,6 +279,7 @@ function moneyBundle(sample: boolean, today: string): Bundle {
     f('title', 'Bill', 'text'), f('date', 'Due', 'date'), f('amount', 'Amount', 'money'), f('done', 'Paid', 'checkbox'),
   ]);
   const savings = savingsCollection();
+  const history = savingsHistoryCollection();
   const page: Page = { id: 'p-money', title: 'Money', icon: 'wallet', locked: false, hidden: false, order: 3 };
   const blocks = blocksFor(page.id, [
     { type: 'stat', title: 'Spent this month', collection: expenses, w: 3, settings: { range: 'thisMonth' } },
@@ -316,8 +324,12 @@ function moneyBundle(sample: boolean, today: string): Bundle {
       { title: 'Shares', type: 'Stocks', place: 'Zerodha', amount: 96300, invested: 88000, date: today },
       { title: 'PPF', type: 'PPF', place: 'SBI', amount: 180000, invested: 180000, date: today },
     ], today));
+    // Six months of history so the trend has a shape from day one. The last row matches the rows above.
+    records.push(...rows(history, [0.82, 0.86, 0.9, 0.93, 0.97, 1].map((share, i) => ({
+      date: `${addMonths(month, i - 5)}-01`, total: Math.round((880800 * share) / 100) * 100, invested: Math.round((614000 * share) / 100) * 100,
+    })), today));
   }
-  return { collections: [expenses, income, bills, savings], pages: [page], blocks, records };
+  return { collections: [expenses, income, bills, savings, history], pages: [page], blocks, records };
 }
 
 function sleepCollection(): Collection {
