@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { todayIso } from '../../core/domain/dates';
 import { Block, fieldOf, firstField } from '../../core/domain/model';
@@ -23,10 +24,16 @@ const HYDRAA_ORIGIN = 'https://test--jangililifeplanner.netlify.app';
 })
 export class CounterBlockComponent {
   private readonly store = inject(PlannerStore);
+  private readonly router = inject(Router);
   readonly block = input.required<Block>();
   readonly today = todayIso();
   readonly hydraa = computed(() => window.location.origin === HYDRAA_ORIGIN && this.store.session() === 'owner' &&
     this.block().pageId === 'p-today' && this.block().collectionId === 'c-daily' && this.valueField()?.id === 'water');
+  /** The Today water card links to the Hydraa page, unless that page is hidden or already open. */
+  readonly hydraaPage = computed(() => {
+    const page = this.store.page('p-hydra');
+    return this.block().pageId === 'p-today' && this.block().collectionId === 'c-daily' && this.valueField()?.id === 'water' && !!page && !page.hidden;
+  });
   readonly intake = signal<HydraaToday | null>(null);
   readonly hydraaBusy = signal(false);
   readonly hydraaError = signal('');
@@ -66,6 +73,14 @@ export class CounterBlockComponent {
     return Number(record?.values[value.id]) || 0;
   });
   readonly slots = computed(() => Array.from({ length: Math.max(this.goal(), this.count()) }, (_, i) => i + 1));
+
+  onHydraaPage(): boolean {
+    return this.router.url.split(/[?#]/)[0].replace(/\/+$/, '') === '/p/p-hydra';
+  }
+
+  openHydraa(): void {
+    void this.router.navigate(['/p', 'p-hydra']);
+  }
 
   refreshOnReturn(): void {
     if (document.visibilityState === 'visible') void this.refreshHydraa();

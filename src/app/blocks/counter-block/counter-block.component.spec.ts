@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { CounterBlockComponent } from './counter-block.component';
 
@@ -49,5 +50,16 @@ describe('CounterBlockComponent', () => {
     expect(instance.intake()?.totalMl).toBe(400);
     expect(instance.count()).toBe(4);
     expect(instance.pendingDrink()).toBeNull();
+  });
+
+  it('opens the Hydraa page from the Today water card', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(CounterBlockComponent);
+    fixture.componentRef.setInput('block', store.blocks('p-today').find((b) => b.type === 'counter')!);
+    fixture.detectChanges();
+    const button = [...fixture.nativeElement.querySelectorAll('button')].find((b: HTMLButtonElement) => b.textContent?.includes('Open Hydraa')) as HTMLButtonElement;
+    expect(button).toBeTruthy();
+    button.click();
+    expect(navigate).toHaveBeenCalledWith(['/p', 'p-hydra']);
   });
 });
