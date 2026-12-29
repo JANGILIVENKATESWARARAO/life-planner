@@ -1,3 +1,4 @@
+import { SLEEP_ID, timeMinutes } from './sleep';
 import { richTextToPlain } from './fields';
 import { CellValue, Collection, firstField } from './model';
 
@@ -9,6 +10,11 @@ function hasWords(value: CellValue | undefined): boolean {
 
 /** Dates and default values do not turn a blank new entry into a real one. */
 export function newRecordError(collection: Collection, values: Record<string, CellValue>): string {
+  if (collection.id === SLEEP_ID || (collection.fields.some((f) => f.id === 'sleep' && f.type === 'time')
+    && collection.fields.some((f) => f.id === 'wake' && f.type === 'time'))) {
+    if (!values['date']) return 'Enter the wake-up date.';
+    return timeMinutes(values['sleep']) === null && timeMinutes(values['wake']) === null ? 'Enter a sleep or wake-up time.' : '';
+  }
   const title = firstField(collection, 'text');
   const named = NAMED_LISTS[collection.id];
   if (named && title) {

@@ -2,6 +2,7 @@ import { CHART_TYPE_LABELS, CHART_TYPES, ChartType, TIME_BUCKET_LABELS, TIME_BUC
 import { MEASURE_LABEL, MEASURES, SORT_LABEL, SORTS } from './chart-engine';
 import { DATE_RANGE_LABELS, DATE_RANGES } from './dates';
 import { INSIGHT_CARDS } from './insight-cards';
+import { SLEEP_DEFAULTS } from './sleep';
 import { BlockType, CellValue, Collection, FieldType, firstField } from './model';
 
 /* ----------------------------------------------------------------------------
@@ -177,6 +178,15 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
   diary: {
     type: 'diary', label: 'Diary', description: 'One page a day, with mood and "on this day" from past years.',
     icon: 'book', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
+  },
+  sleep: {
+    type: 'sleep', label: 'Sleep log', description: 'Track bedtime, wake-up time and overnight sleep.',
+    icon: 'clock', needsCollection: true, defaultWidth: 12,
+    settings: [
+      { key: 'bedtime', label: 'Target bedtime', kind: 'text', hint: '24-hour time, for example 23:00.' },
+      { key: 'wakeTime', label: 'Target wake-up time', kind: 'text', hint: '24-hour time, for example 07:30.' },
+    ],
+    defaults: () => ({ ...SLEEP_DEFAULTS }),
   },
   savings: {
     type: 'savings', label: 'Savings', description: 'Everything you have saved: bank accounts, FDs, RDs, stocks and SIPs, by type and by bank.',

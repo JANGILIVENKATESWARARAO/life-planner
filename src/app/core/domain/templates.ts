@@ -6,6 +6,7 @@ import { INSIGHT_CARDS, splitLegacyInsights } from './insight-cards';
 import { FOCUS_RESULTS, KAIZEN_AREAS, KAIZEN_STATUS, TECHNIQUES } from './productivity';
 import { unifyStarterCalendar } from './calendar-view';
 import { savingsCollection } from './savings';
+import { SLEEP_ID } from './sleep';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, byOrder, createId,
 } from './model';
@@ -214,7 +215,7 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  const upgraded = ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data))));
+  const upgraded = ensureSleepLog(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data)))));
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),
@@ -319,11 +320,28 @@ function moneyBundle(sample: boolean, today: string): Bundle {
   return { collections: [expenses, income, bills, savings], pages: [page], blocks, records };
 }
 
+function sleepCollection(): Collection {
+  return col(SLEEP_ID, 'Sleep log', 'clock', 'blue', [], [
+    f('date', 'Wake-up date', 'date'), f('sleep', 'Fell asleep at', 'time'), f('wake', 'Woke up at', 'time'), f('note', 'Note', 'text'),
+  ]);
+}
+
+/** Install once on the existing Fitness page without changing workout data or order. */
+function ensureSleepLog(data: PlannerData): PlannerData {
+  const page = data.pages.find((p) => p.id === 'p-fitness');
+  if (!page || data.collections.some((c) => c.id === SLEEP_ID) || data.blocks.some((b) => b.pageId === page.id && b.type === 'sleep')) return data;
+  const sleep = { ...sleepCollection(), order: data.collections.length };
+  const [block] = blocksFor(page.id, [{ type: 'sleep', title: 'Sleep & wake log', collection: sleep, w: 12 }]);
+  const last = data.blocks.reduce((order, b) => b.pageId === page.id ? Math.max(order, b.order) : order, -1);
+  return { ...data, collections: [...data.collections, sleep], blocks: [...data.blocks, { ...block, order: last + 1 }] };
+}
+
 function fitnessBundle(sample: boolean, today: string): Bundle {
   const workouts = col('c-workouts', 'Workouts', 'run', 'teal', ['workout', 'ran', 'run', 'yoga', 'gym', 'walk', 'cycling', 'swim'], [
     f('title', 'Session', 'text'), f('type', 'Type', 'select', ['Strength', 'Run', 'Yoga', 'Walk', 'Cycling', 'Pilates']),
     f('date', 'Date', 'date'), f('minutes', 'Minutes', 'number'), f('done', 'Done', 'checkbox'),
   ]);
+  const sleep = sleepCollection();
   const page: Page = { id: 'p-fitness', title: 'Fitness', icon: 'run', locked: false, hidden: false, order: 4 };
   const blocks = blocksFor(page.id, [
     { type: 'stat', title: 'Minutes this week', collection: workouts, w: 4, settings: { valueFieldId: 'minutes', range: 'thisWeek', target: 150 } },
@@ -333,6 +351,7 @@ function fitnessBundle(sample: boolean, today: string): Bundle {
     { type: 'chart', title: 'By type', collection: workouts, w: 4, settings: { chartType: 'horizontalBar', groupBy: 'field:type', valueFieldId: 'minutes', range: 'last90', palette: 'cool' } },
     { type: 'checklist', title: 'This week', collection: workouts, w: 6, settings: { range: 'thisWeek' } },
     { type: 'table', title: 'Workout log', collection: workouts, w: 6, settings: { columns: 'date,type,title,minutes', pageSize: '5' } },
+    { type: 'sleep', title: 'Sleep & wake log', collection: sleep, w: 12 },
   ]);
   const records: PlannerRecord[] = [];
   if (sample) {
@@ -351,7 +370,7 @@ function fitnessBundle(sample: boolean, today: string): Bundle {
     list.push({ type: 'Yoga', title: 'Morning flow', date: today, minutes: 30, done: true });
     records.push(...rows(workouts, list, today));
   }
-  return { collections: [workouts], pages: [page], blocks, records };
+  return { collections: [workouts, sleep], pages: [page], blocks, records };
 }
 
 function readingBundle(sample: boolean, today: string): Bundle {
@@ -383,7 +402,7 @@ function blankBundle(): Bundle {
 
 export const TEMPLATES: Template[] = [
   { id: 'money', name: 'Money', description: 'Expenses, income, bills and savings, with a budget ring and monthly charts.', icon: 'wallet', build: moneyBundle },
-  { id: 'fitness', name: 'Fitness', description: 'A workout log with a weekly goal, minutes per week and types.', icon: 'run', build: fitnessBundle },
+  { id: 'fitness', name: 'Fitness', description: 'Workout and sleep logs, with a weekly workout goal and sleep averages.', icon: 'run', build: fitnessBundle },
   { id: 'reading', name: 'Reading', description: 'A book board from "want to read" to "finished", with ratings.', icon: 'book', build: readingBundle },
   { id: 'blank', name: 'Blank page', description: 'One empty list to shape however you like.', icon: 'list', build: () => blankBundle() },
 ];
