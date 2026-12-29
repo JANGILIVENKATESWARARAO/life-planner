@@ -5,7 +5,7 @@
 
 @switch (current()) {
   @case ('profile') {
-    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
+    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-3 shadow-card max-w-[640px]">
       <button ui-button class="justify-self-start" type="button" [disabled]="auth.busy()" (click)="leave()">{{ store.session() === 'guest' ? 'Leave guest mode' : 'Sign out' }}</button>
       @if (auth.error()) { <p class="text-sm text-danger" role="alert">{{ auth.error() }}</p> }
       <ui-input label="Your name" [value]="store.profile().name" (committed)="setName($event)" />
@@ -32,7 +32,7 @@
         </ul>
         <button ui-button (click)="newList()"><ui-icon name="plus" [size]="16" /> New list</button>
       </aside>
-      <div class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
+      <div class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-3 shadow-card">
         @if (listId()) {
           <app-collection-editor [collectionId]="listId()" (deleted)="selectedList.set('')" />
         }
@@ -40,7 +40,7 @@
     </section>
   }
   @case ('pages') {
-    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card max-w-[640px]">
+    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-3 shadow-card max-w-[640px]">
       <p class="text-base text-ink-muted">Drag the six dots to reorder pages, or focus them and use the up and down arrow keys. Rename or hide pages, and tap an icon to change it. Today, Insights, Productivity, Calendar, Vision Board, Notebook, Groot, Diary and Hydraa are always kept.</p>
       <p class="sr-only" aria-live="polite">{{ reorderAnnouncement() }}</p>
       <ol class="grid gap-1.5" cdkDropList (cdkDropListDropped)="dropPage($event)">
@@ -65,30 +65,30 @@
     }
   }
   @case ('sheets') {
-    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
+    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-3 shadow-card">
       <app-sheets-settings />
     </section>
   }
   @case ('google') {
-    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
+    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-3 shadow-card">
       <app-google-settings />
     </section>
   }
   @case ('microsoft') {
-    <section class="max-w-[640px] rounded-lg bg-surface p-6 shadow-card">
+    <section class="max-w-[640px] rounded-lg bg-surface p-3 shadow-card">
       <app-microsoft-settings />
     </section>
   }
   @case ('assistant') {
-    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
+    <section class="max-w-[640px] min-w-0 rounded-lg bg-surface p-3 shadow-card">
       <app-assistant-settings />
     </section>
   }
   @case ('templates') {
-    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-6 max-nav:p-3.5 shadow-card">
+    <section class="grid content-start gap-4 min-w-0 rounded-lg bg-surface p-3 shadow-card">
       <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3">
         @for (template of templates; track template.id) {
-          <article class="grid content-start justify-items-start gap-2 rounded-md border border-line p-[18px]">
+          <article class="grid content-start justify-items-start gap-2 rounded-md border border-line p-3">
             <span class="grid size-10 place-items-center rounded-[12px] bg-surface-muted"><ui-icon [name]="template.icon" [size]="22" /></span>
             <h3 class="text-[17px] font-[650]">{{ template.name }}</h3>
             <p class="flex-1 text-base text-ink-muted">{{ template.description }}</p>
