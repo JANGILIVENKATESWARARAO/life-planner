@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { PlannerStore } from '../storage/planner-store.service';
 import { FakeSheets } from './fake-sheets';
+import { GoogleCalendarService } from './google-calendar.service';
 import { GoogleSheetsSyncService } from './google-sheets-sync.service';
 
 const LINK = 'https://docs.google.com/spreadsheets/d/11fnLihUayBPFJf82eKTMjtDDgAIb4R7mDvoBynOmPkg/edit?gid=0#gid=0';
@@ -41,6 +42,41 @@ describe('GoogleSheetsSyncService', () => {
     expect(store.session()).toBe('owner');
     expect(store.records('c-tasks').map((record) => record.values['title'])).toEqual(['Only in Sheets']);
     expect(fake.calls.some((call) => call.startsWith('POST'))).toBe(false);
+  });
+
+  it('restores a verified owner on reload without a Google popup or Sheet writes', async () => {
+    const google = TestBed.inject(GoogleCalendarService);
+    await google.ready;
+    google.setClientId('123-abc.apps.googleusercontent.com');
+    store.start({ name: 'Owner', currency: 'INR', theme: 'light' }, false);
+    store.addRecord('c-tasks', { title: 'Stored in Sheets' });
+    await sheets.connect(LINK);
+    await sheets.unlink();
+    store.beginSession('owner');
+    sheets.setOwnerAccount('JangiliBuilds');
+    expect(await sheets.openOwner()).toBe(true);
+
+    // A new service represents a reload in the same tab.
+    store.beginSession('landing');
+    store.beginSession('owner');
+    const reloaded = TestBed.runInInjectionContext(() => new GoogleSheetsSyncService());
+    reloaded.fetcher = fake.fetch;
+    reloaded.authorize = async () => { throw new Error('A popup must not open'); };
+    reloaded.setOwnerAccount('JangiliBuilds');
+    fake.calls.length = 0;
+    expect(await reloaded.restoreOwner()).toBe(true);
+    expect(store.records('c-tasks').map((record) => record.values['title'])).toEqual(['Stored in Sheets']);
+    expect(fake.calls.some((call) => call.startsWith('POST'))).toBe(false);
+    await reloaded.unlink();
+    expect(await reloaded.restoreOwner()).toBe(false);
+  });
+
+  it('does not restore an owner token in guest mode', async () => {
+    store.beginSession('guest');
+    sheets.setOwnerAccount('JangiliBuilds');
+    fake.calls.length = 0;
+    expect(await sheets.restoreOwner()).toBe(false);
+    expect(fake.calls).toEqual([]);
   });
 
   it('writes the planner to an empty sheet and removes Sheet1', async () => {

@@ -5,6 +5,7 @@ import { idbDelete, idbGet, idbSet } from '../storage/idb';
 import { DEFAULT_PROFILE, PlannerStore } from '../storage/planner-store.service';
 import { GoogleCalendarService } from './google-calendar.service';
 import { GoogleTokenClient, GoogleTokenResponse, loadGoogleIdentity } from './google-identity';
+import { clearOwnerSheetTab, loadOwnerSheetTab, saveOwnerSheetTab } from './owner-sheet-tab';
 import {
   RemoteTab, SHEETS_API, SHEETS_SCOPE, Tab, plannerTabs, pushRequests, sheetUrl, sheetsError, spreadsheetIdFrom,
   tabsFromWorkbook, tabsHash, wholeTab, workbookFromTabs,
@@ -86,6 +87,7 @@ export class GoogleSheetsSyncService {
   /** The planner as it was at the last save or load, to spot edits before the change effect runs. */
   private synced: PlannerData | null = null;
   private ownerLogin = false;
+  private ownerAccount = '';
 
   constructor() {
     effect(() => {
@@ -112,10 +114,68 @@ export class GoogleSheetsSyncService {
 
   /* --------------------------------------------------------------- lifecycle */
 
+  /** Set only after the planner server confirms the owner session. */
+  setOwnerAccount(username: string): void {
+    this.ownerAccount = username.trim().toLowerCase();
+  }
+
+  /** Forget the stored access token without affecting the separate legacy connection. */
+  clearOwnerTab(): void {
+    try { clearOwnerSheetTab(sessionStorage); } catch { /* storage unavailable */ }
+  }
+
+  private rememberOwnerTab(owner: string, clientId: string): void {
+    if (this.store.session() !== 'owner' || this.ownerAccount !== owner || this.google.settings().clientId !== clientId || !this.link || !this.hasToken()) return;
+    try {
+      saveOwnerSheetTab(sessionStorage, { owner, clientId, sheetId: this.link.spreadsheetId, token: this.token, expires: this.expires });
+    } catch { /* the planner still works until this tab reloads */ }
+  }
+
+  /** Reload only after the server has confirmed the owner and their saved settings. */
+  async restoreOwner(): Promise<boolean> {
+    if (this.store.session() !== 'owner' || this.ownerLogin || this.linked()) return false;
+    const owner = this.ownerAccount;
+    const clientId = this.google.settings().clientId;
+    const spreadsheetId = spreadsheetIdFrom(OWNER_SHEET);
+    let saved = null;
+    try { saved = loadOwnerSheetTab(sessionStorage, owner, clientId, spreadsheetId); } catch { /* storage unavailable */ }
+    if (!saved) return false;
+    this.ownerLogin = true;
+    this.status.set('connecting');
+    this.message.set('');
+    this.token = saved.token;
+    this.expires = saved.expires;
+    this.link = { spreadsheetId, title: '', lastHash: '', dirty: false };
+    try {
+      const remote = await this.read();
+      if (this.store.session() !== 'owner' || this.ownerAccount !== owner || this.google.settings().clientId !== clientId) {
+        this.clearOwnerTab();
+        throw new Error('Sign in to Life Planner again.');
+      }
+      if (!remote.data) throw new Error('The Google Sheet has no planner layout. No data was written.');
+      this.spreadsheetId.set(spreadsheetId);
+      this.useRemote(remote, 'Loaded your planner from Google Sheets.');
+      return true;
+    } catch (error) {
+      if (error instanceof SheetsHttpError && (error.status === 401 || error.status === 403)) this.clearOwnerTab();
+      this.link = null;
+      this.token = '';
+      this.expires = 0;
+      this.status.set('off');
+      this.message.set(error instanceof Error ? error.message : 'Could not open the planner.');
+      return false;
+    } finally {
+      this.ownerLogin = false;
+    }
+  }
+
   /** Connect the signed-in planner owner to the private sheet. Google enforces sheet permissions. */
   async openOwner(): Promise<boolean> {
     if (this.store.session() !== 'owner' || this.ownerLogin || this.linked()) return false;
     this.ownerLogin = true;
+    const owner = this.ownerAccount;
+    const clientId = this.google.settings().clientId;
+    this.clearOwnerTab();
     this.status.set('connecting');
     this.message.set('');
     try {
@@ -123,10 +183,11 @@ export class GoogleSheetsSyncService {
       const spreadsheetId = spreadsheetIdFrom(OWNER_SHEET);
       this.link = { spreadsheetId, title: '', lastHash: '', dirty: false };
       const remote = await this.read();
-      if (this.store.session() !== 'owner') throw new Error('Sign in to Life Planner again.');
+      if (this.store.session() !== 'owner' || this.ownerAccount !== owner || this.google.settings().clientId !== clientId) throw new Error('Sign in to Life Planner again.');
       if (!remote.data) throw new Error('The Google Sheet has no planner layout. No data was written.');
       this.spreadsheetId.set(spreadsheetId);
       this.useRemote(remote, 'Loaded your planner from Google Sheets.');
+      this.rememberOwnerTab(owner, clientId);
       return true;
     } catch (error) {
       this.link = null;
@@ -215,15 +276,20 @@ export class GoogleSheetsSyncService {
     if (!this.link) return;
     this.status.set('connecting');
     this.message.set('');
+    const owner = this.ownerAccount;
+    const clientId = this.google.settings().clientId;
     try {
       await this.signIn('');
       await this.sync();
+      if (this.status() === 'saved' || this.status() === 'choose') this.rememberOwnerTab(owner, clientId);
     } catch (error) {
       this.fail(error);
     }
   }
 
   async unlink(): Promise<void> {
+    this.clearOwnerTab();
+    this.ownerAccount = '';
     clearTimeout(this.timer);
     this.link = null;
     this.synced = null;
@@ -530,6 +596,7 @@ export class GoogleSheetsSyncService {
   }
 
   private needsSignIn(): void {
+    if (this.store.session() === 'owner') this.clearOwnerTab();
     this.forgetToken();
     this.status.set('reconnect');
     this.message.set('Google sign-in expired. Keep this tab open and sign in again to save your pending changes.');
