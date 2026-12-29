@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { spendingLists } from './insights';
 import { PlannerData, PlannerRecord } from './model';
-import { SAVINGS_ID, maturesText, savingsCollection, summarizeSavings } from './savings';
+import { SAVINGS_ID, SAVINGS_INSTALLMENT_FIELDS, maturesText, savingsCollection, summarizeSavings } from './savings';
 import { starterPlanner, upgradePlanner } from './templates';
 
 const today = '2026-12-29';
@@ -68,6 +68,46 @@ describe('savings summary', () => {
 
   it('works without a list', () => {
     expect(summarizeSavings([], undefined, {}, today)).toMatchObject({ total: 0, count: 0, byType: [], gainPercent: null, updated: '' });
+  });
+});
+
+describe('savings installments', () => {
+  const schedule = (today: string, values: PlannerRecord['values']) => summarizeSavings(
+    [row('rd', { title: 'Monthly RD', place: 'HDFC', type: 'RD', amount: 10000, installmentAmount: 2000, ...values })],
+    list, { value: fields['amount'], maturity: fields['maturity'], place: fields['place'] }, today,
+  );
+
+  it('repeats on the 3rd through maturity, including an installment due on maturity day', () => {
+    const s = schedule('2027-01-02', { installmentDay: 3, maturity: '2027-03-03' });
+    expect(s.installments.map((i) => [i.date, i.amount])).toEqual([
+      ['2027-01-03', 2000], ['2027-02-03', 2000], ['2027-03-03', 2000],
+    ]);
+    expect(s.total).toBe(10000);
+  });
+
+  it('uses the last day of a short month, respects start and end, then returns to the chosen day', () => {
+    const s = schedule('2027-01-01', { installmentDay: 31, installmentStart: '2027-02-01', installmentEnd: '2027-03-31', maturity: '2027-04-30' });
+    expect(s.installments.map((i) => i.date)).toEqual(['2027-02-28', '2027-03-31']);
+  });
+
+  it('stops at maturity even if the end date is later, and skips an invalid or incomplete schedule', () => {
+    expect(schedule('2027-01-03', { installmentDay: 3, maturity: '2027-02-02', installmentEnd: '2027-03-03' }).installments.map((i) => i.date)).toEqual(['2027-01-03']);
+    expect(schedule('2027-01-03', { installmentDay: 32, maturity: '2027-04-01' }).installments).toEqual([]);
+    expect(schedule('2027-01-03', { installmentDay: 3 }).installments).toEqual([]);
+    expect(schedule('2027-01-03', { installmentDay: 3, maturity: '2026-12-31' }).installments).toEqual([]);
+    expect(schedule('2027-01-03', { installmentDay: 3, installmentEnd: '2027-12-31' }).installments.map((i) => i.date)).toEqual(['2027-01-03', '2027-02-03', '2027-03-03', '2027-04-03']);
+  });
+
+  it('adds editable fields once to an existing savings list without changing its records', () => {
+    const data = starterPlanner(profile, true, today);
+    const ids = SAVINGS_INSTALLMENT_FIELDS.map((f) => f.id);
+    const old = { ...data, collections: data.collections.map((c) => c.id === SAVINGS_ID
+      ? { ...c, fields: c.fields.filter((f) => !ids.includes(f.id)) }
+      : c) };
+    const upgraded = upgradePlanner(old);
+    expect(upgraded.collections.find((c) => c.id === SAVINGS_ID)?.fields.filter((f) => ids.includes(f.id)).map((f) => f.id)).toEqual(ids);
+    expect(upgraded.records).toEqual(old.records);
+    expect(upgradePlanner(upgraded)).toEqual(upgraded);
   });
 });
 

@@ -3,7 +3,7 @@ import { BLOCK_DEFS } from '../../core/domain/blocks';
 import { formatDate, todayIso } from '../../core/domain/dates';
 import { formatAmount } from '../../core/domain/fields';
 import { Block, CellValue, fieldOf } from '../../core/domain/model';
-import { SAVINGS_HISTORY_ID, SAVINGS_ID, SavingsGroup, maturesText, savingsTrend, summarizeSavings } from '../../core/domain/savings';
+import { INSTALLMENT_DAYS, SAVINGS_HISTORY_ID, SAVINGS_ID, SavingsGroup, maturesText, savingsTrend, summarizeSavings } from '../../core/domain/savings';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../../shared/money-mask.service';
 import { RecordDialogService } from '../../shared/record-dialog/record-dialog.service';
@@ -49,6 +49,8 @@ export class SavingsBlockComponent {
     updated: this.field('dateFieldId'),
   }, this.today));
 
+  readonly installmentDays = INSTALLMENT_DAYS;
+  readonly showsInstallments = computed(() => this.collection()?.id === SAVINGS_ID);
   /** Monthly totals live next to the starter Savings list only. */
   readonly hasHistory = computed(() => this.block().collectionId === SAVINGS_ID && Boolean(this.store.collection(SAVINGS_HISTORY_ID)));
   readonly trend = computed(() => savingsTrend(this.hasHistory() ? this.store.records(SAVINGS_HISTORY_ID) : [], this.today));

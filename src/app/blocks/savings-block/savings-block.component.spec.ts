@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { addDays, todayIso } from '../../core/domain/dates';
 import { SAVINGS_ID } from '../../core/domain/savings';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { MoneyMask } from '../../shared/money-mask.service';
@@ -74,6 +75,18 @@ describe('SavingsBlockComponent', () => {
     component.setView('place');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('button[aria-expanded="true"]')).toBeNull();
+  });
+
+  it('shows a scheduled installment and opens the linked savings item', () => {
+    const today = todayIso();
+    const recordId = store.addRecord(SAVINGS_ID, { title: 'HDFC monthly RD', type: 'RD', place: 'HDFC',
+      amount: 10000, installmentAmount: 2000, installmentDay: Number(today.slice(-2)), maturity: addDays(today, 45) });
+    const fixture = create();
+    const panel = fixture.nativeElement.querySelector('[aria-label="Upcoming installments"]') as HTMLElement;
+    expect(panel.textContent).toContain('HDFC monthly RD');
+    expect(panel.textContent).toContain(fixture.componentInstance.money(2000));
+    panel.querySelector('button')!.click();
+    expect(TestBed.inject(RecordDialogService).state()).toMatchObject({ collectionId: SAVINGS_ID, recordId });
   });
 
   it('hides amounts with the page eye button', () => {

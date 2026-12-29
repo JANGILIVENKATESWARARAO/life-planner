@@ -5,7 +5,7 @@ import { DAILY_MOODS } from './check-in';
 import { INSIGHT_CARDS, splitLegacyInsights } from './insight-cards';
 import { FOCUS_RESULTS, KAIZEN_AREAS, KAIZEN_STATUS, TECHNIQUES } from './productivity';
 import { unifyStarterCalendar } from './calendar-view';
-import { savingsCollection, savingsHistoryCollection } from './savings';
+import { ensureSavingsInstallmentFields, savingsCollection, savingsHistoryCollection } from './savings';
 import { SLEEP_ID } from './sleep';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, byOrder, createId,
@@ -215,7 +215,7 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  const upgraded = ensureSleepInsight(ensureSleepLog(ensureSavingsHistory(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data)))))));
+  const upgraded = ensureSavingsInstallmentFields(ensureSleepInsight(ensureSleepLog(ensureSavingsHistory(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data))))))));
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),

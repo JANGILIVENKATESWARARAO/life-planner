@@ -65,6 +65,27 @@
         </dl>
       }
 
+      @if (showsInstallments()) {
+        <section class="grid gap-2 rounded-md bg-surface-muted p-3" aria-label="Upcoming installments">
+          <p class="text-sm font-semibold">Upcoming installments</p>
+          @if (s.installments.length) {
+            <p class="text-xs text-ink-muted">Scheduled for the next {{ installmentDays }} days</p>
+            <ul class="grid max-h-60 gap-1.5 overflow-auto">
+              @for (payment of s.installments; track payment.recordId + ':' + payment.date) {
+                <li>
+                  <button ui-button type="button" variant="ghost" size="sm" class="w-full justify-between!" (click)="open(payment.recordId)">
+                    <span class="min-w-0 whitespace-normal text-left wrap-anywhere">{{ payment.title }} <span class="text-ink-muted">· {{ shortDate(payment.date) }}@if (payment.place) { · {{ payment.place }} }</span></span>
+                    <span class="shrink-0 font-semibold tabular-nums">@if (masked()) {<ui-secret [text]="money(payment.amount)" [label]="payment.title + ' installment'" />} @else {<ng-container>{{ money(payment.amount) }}</ng-container>}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="text-sm text-ink-muted">Nothing due in the next {{ installmentDays }} days. To set a schedule, edit a savings item and enter the monthly amount, payment day, and maturity or end date.</p>
+          }
+        </section>
+      }
+
       @if (s.maturing.length) {
         <div class="grid gap-2 rounded-md bg-surface-muted p-3">
           <p class="text-sm font-semibold">Maturing soon</p>

@@ -1,5 +1,5 @@
 import { ChartData } from './chart-engine';
-import { addMonths, monthKey, parseIso } from './dates';
+import { addDays, addMonths, daysInMonth, monthKey, pad, parseIso, toIsoDate } from './dates';
 import { CellValue, Collection, Field, FieldType, PlannerData, PlannerRecord, createId, titleField } from './model';
 
 /* ----------------------------------------------------------------------------
@@ -19,6 +19,24 @@ export const MATURING_DAYS = 90;
 
 const field = (id: string, name: string, type: FieldType, options: string[] = []): Field => ({ id, name, type, options });
 
+export const INSTALLMENT_DAYS = 90;
+
+export const SAVINGS_INSTALLMENT_FIELDS: readonly Field[] = [
+  field('installmentAmount', 'Monthly installment', 'money'),
+  field('installmentDay', 'Installment day (1 to 31)', 'number'),
+  field('installmentStart', 'Installments start (optional)', 'date'),
+  field('installmentEnd', 'Installments end (or use maturity)', 'date'),
+];
+
+/** Add the fields once to older starter savings lists without changing any values. */
+export function ensureSavingsInstallmentFields(data: PlannerData): PlannerData {
+  const list = data.collections.find((c) => c.id === SAVINGS_ID);
+  if (!list) return data;
+  const missing = SAVINGS_INSTALLMENT_FIELDS.filter((f) => !list.fields.some((existing) => existing.id === f.id));
+  if (!missing.length) return data;
+  return { ...data, collections: data.collections.map((c) => c === list ? { ...c, fields: [...c.fields, ...missing] } : c) };
+}
+
 export function savingsCollection(): Collection {
   return {
     id: SAVINGS_ID, name: 'Savings', icon: 'coins', tone: 'blue', quickWords: ['savings', 'saved', 'invested', 'deposit'], order: 0,
@@ -30,6 +48,7 @@ export function savingsCollection(): Collection {
       field('invested', 'Invested', 'money'),
       field('date', 'Updated', 'date'),
       field('maturity', 'Matures on', 'date'),
+      ...SAVINGS_INSTALLMENT_FIELDS,
       field('note', 'Note', 'text'),
     ],
   };
@@ -142,6 +161,14 @@ export interface MaturingItem extends SavingsItem {
   days: number;
 }
 
+export interface UpcomingInstallment {
+  recordId: string;
+  title: string;
+  place: string;
+  date: string;
+  amount: number;
+}
+
 export interface SavingsSummary {
   total: number;
   count: number;
@@ -155,6 +182,7 @@ export interface SavingsSummary {
   byPlace: SavingsGroup[];
   items: SavingsItem[];
   maturing: MaturingItem[];
+  installments: UpcomingInstallment[];
   /** Latest "Updated" date, or empty. */
   updated: string;
 }
@@ -190,14 +218,40 @@ function groups(list: readonly SavingsItem[], keyOf: (item: SavingsItem) => stri
   });
 }
 
+const validDate = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && toIsoDate(parseIso(iso)) === iso;
+
+/** Monthly payments within the preview window, without creating or changing savings records. */
+function upcomingInstallments(record: PlannerRecord, item: SavingsItem, today: string): UpcomingInstallment[] {
+  const amount = num(record.values['installmentAmount']);
+  const day = num(record.values['installmentDay']);
+  const start = text(record.values['installmentStart']);
+  const end = text(record.values['installmentEnd']);
+  if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(day) || day < 1 || day > 31) return [];
+  if ((start && !validDate(start)) || (end && !validDate(end))) return [];
+  const stopDates = [end, item.maturity].filter(validDate).sort();
+  if (!stopDates.length) return [];
+  const from = start > today ? start : today;
+  const horizon = addDays(today, INSTALLMENT_DAYS);
+  const through = stopDates[0] < horizon ? stopDates[0] : horizon;
+  if (from > through) return [];
+  const slots: UpcomingInstallment[] = [];
+  for (let month = monthKey(from); month <= monthKey(through); month = addMonths(month, 1)) {
+    const date = `${month}-${pad(Math.min(day, daysInMonth(month)))}`;
+    if (date >= from && date <= through) slots.push({ recordId: item.id, title: item.title, place: item.place, date, amount });
+  }
+  return slots;
+}
+
 /** Everything the Savings card shows, from the rows of one list. */
 export function summarizeSavings(records: readonly PlannerRecord[], collection: Collection | undefined, fields: SavingsFields, today: string): SavingsSummary {
   const name = titleField(collection);
   const items: SavingsItem[] = [];
   const maturing: MaturingItem[] = [];
+  const installments: UpcomingInstallment[] = [];
   let invested = 0;
   let gain = 0;
   let updated = '';
+  const hasInstallments = collection?.id === SAVINGS_ID;
   for (const r of records) {
     const item: SavingsItem = {
       id: r.id,
@@ -218,6 +272,7 @@ export function summarizeSavings(records: readonly PlannerRecord[], collection: 
       const days = daysUntil(due, today);
       if (days >= 0 && days <= MATURING_DAYS) maturing.push({ ...item, date: due, days });
     }
+    if (hasInstallments) installments.push(...upcomingInstallments(r, item, today));
   }
   const total = items.reduce((sum, i) => sum + i.amount, 0);
   const typeOrder = fields.type?.options ?? [];
@@ -237,6 +292,7 @@ export function summarizeSavings(records: readonly PlannerRecord[], collection: 
     byPlace,
     items: [...items].sort(biggestFirst),
     maturing: maturing.sort((a, b) => a.days - b.days || b.amount - a.amount),
+    installments: installments.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)),
     updated,
   };
 }
