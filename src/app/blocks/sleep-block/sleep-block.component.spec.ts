@@ -24,4 +24,19 @@ describe('SleepBlockComponent', () => {
     fixture.componentInstance.logToday();
     expect(dialog.state()).toMatchObject({ collectionId: SLEEP_ID, recordId });
   });
+
+  it('saves bedtime for the next morning and wake-up for today with one tap', () => {
+    const store = TestBed.inject(PlannerStore);
+    store.start({ name: 'Test', currency: 'INR', theme: 'light' }, false);
+    const fixture = TestBed.createComponent(SleepBlockComponent);
+    fixture.componentRef.setInput('block', store.blocks('p-fitness').find((b) => b.type === 'sleep'));
+    const today = todayIso();
+    const [y, m, d] = today.split('-').map(Number);
+    fixture.componentInstance.now = () => new Date(y, m - 1, d, 23, 40);
+    fixture.componentInstance.stamp('sleep');
+    expect(store.records(SLEEP_ID).find((r) => r.values['sleep'] === '23:40')!.values['date'] > today).toBe(true);
+    fixture.componentInstance.now = () => new Date(y, m - 1, d, 7, 5);
+    fixture.componentInstance.stamp('wake');
+    expect(store.records(SLEEP_ID).find((r) => r.values['date'] === today)!.values['wake']).toBe('07:05');
+  });
 });
