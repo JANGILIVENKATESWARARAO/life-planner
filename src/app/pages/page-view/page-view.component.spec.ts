@@ -68,18 +68,19 @@ describe('PageViewComponent', () => {
     expect(element.textContent).not.toMatch(/₹\s?\d/);
   });
 
-  it('shows the same water counter on Hydraa and Today', () => {
+  it('shows Hydraa without a duplicate Today water card', () => {
     const fixture = TestBed.createComponent(PageViewComponent);
+    const water = store.blocks('p-today').find((block) => block.type === 'counter');
     fixture.componentRef.setInput('pageId', 'p-hydra');
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('h1')?.textContent).toBe('Hydraa');
-    const water = store.blocks('p-today').find((block) => block.type === 'counter');
-    expect(fixture.componentInstance.sharedWater()?.id).toBe(water?.id);
-    el.querySelector<HTMLButtonElement>('app-counter-block [aria-label="One more"]')!.click();
+    expect(el.querySelector('app-counter-block')).toBeNull();
+    expect(el.querySelectorAll('app-block-frame')).toHaveLength(store.blocks('p-hydra').length);
+    expect(store.blocks('p-today').find((block) => block.type === 'counter')?.id).toBe(water?.id);
     fixture.componentRef.setInput('pageId', 'p-today');
     fixture.detectChanges();
-    expect(el.querySelector('app-counter-block strong')?.textContent).toBe('5');
+    expect(el.querySelector('app-counter-block')).not.toBeNull();
   });
 
   it('renders Insights as separate blocks and reorders just the card that was moved', () => {
