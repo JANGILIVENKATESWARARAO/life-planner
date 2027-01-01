@@ -6,7 +6,6 @@ const fake = vi.hoisted(() => ({
   pending: [] as { homeAccountId: string; localAccountId: string; tenantId: string; username: string }[],
   accounts: [] as { homeAccountId: string; localAccountId: string; tenantId: string; username: string }[],
 }));
-vi.mock('../storage/idb', () => ({ idbGet: vi.fn().mockResolvedValue(undefined), idbSet: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@azure/msal-browser', () => ({
   InteractionRequiredAuthError: class extends Error {},
   PublicClientApplication: class {
