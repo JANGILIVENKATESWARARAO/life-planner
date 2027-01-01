@@ -1,0 +1,18 @@
+<h2 class="text-lg font-semibold">Start {{ year() }} fresh</h2>
+@if (total()) {
+  <p class="text-base text-ink-muted">Remove everything dated before 1 January {{ year() }} and keep only this year.</p>
+  <ul class="grid gap-1" aria-label="Items that will be removed">
+    @for (list of cleanup().lists; track list.collectionId) {
+      <li class="flex items-center justify-between gap-3 rounded-sm bg-surface-muted px-3 py-1.5 text-sm">
+        <span class="min-w-0 truncate">{{ list.name }}</span>
+        <span class="tabular-nums text-ink-muted">{{ list.count }}</span>
+      </li>
+    }
+  </ul>
+  @if (cleanup().kept.length) {
+    <p class="text-xs text-ink-faint">Kept: {{ cleanup().kept.join(', ') }}. Rows without a date are kept too.</p>
+  }
+  <div><button ui-button variant="danger" (click)="remove()"><ui-icon name="trash" [size]="16" /> Remove {{ total() }} {{ total() === 1 ? 'item' : 'items' }} from before {{ year() }}</button></div>
+} @else {
+  <p class="text-base text-ink-muted" role="status">Nothing from before {{ year() }}. Only this year's data is here.</p>
+}
