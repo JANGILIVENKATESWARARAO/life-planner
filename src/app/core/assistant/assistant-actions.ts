@@ -1,3 +1,4 @@
+import { addDays, formatDate } from '../domain/dates';
 import { newRecordError } from '../domain/record-validation';
 import { readValue } from '../domain/fields';
 import { CellValue, Collection, PlannerData, PlannerRecord, byOrder, firstField } from '../domain/model';
@@ -98,7 +99,30 @@ function findList(data: PlannerData, name: string): Collection | undefined {
   return lists.find((c) => c.id === name)
     ?? lists.find((c) => norm(c.name) === wanted)
     ?? lists.find((c) => norm(c.name).replace(/s$/, '') === wanted.replace(/s$/, ''))
-    ?? lists.find((c) => c.quickWords.some((w) => norm(w) === wanted));
+    ?? lists.find((c) => c.quickWords.some((w) => norm(w) === wanted))
+    ?? pageList(data, wanted.replace(/ page$/, ''));
+}
+
+/** Pages that show each list, so "Vision Board" can mean the Goals list it shows. */
+function pagesByList(data: PlannerData): Map<string, string[]> {
+  const pages = new Map(data.pages.map((p) => [p.id, p]));
+  const out = new Map<string, string[]>();
+  for (const block of [...data.blocks].sort((a, b) => a.order - b.order)) {
+    const page = pages.get(block.pageId);
+    if (!block.collectionId || !page || page.hidden) continue;
+    const names = out.get(block.collectionId) ?? [];
+    if (!names.includes(page.title)) out.set(block.collectionId, [...names, page.title]);
+  }
+  return out;
+}
+
+/** The main list on a page, by page title: the one most of its blocks show, gallery and board first. */
+function pageList(data: PlannerData, wanted: string): Collection | undefined {
+  const page = data.pages.find((p) => !p.hidden && norm(p.title) === wanted);
+  if (!page) return undefined;
+  const blocks = data.blocks.filter((b) => b.pageId === page.id && b.collectionId);
+  const main = blocks.find((b) => b.type === 'gallery' || b.type === 'board') ?? blocks[0];
+  return main ? data.collections.find((c) => c.id === main.collectionId) : undefined;
 }
 
 /** Field values by field name or id, checked and converted to the field's type. */
@@ -171,9 +195,11 @@ function describeUpdate(list: Collection, record: PlannerRecord, values: Record<
 
 /** What the planner looks like to the model: list names, their fields and choices. No rows. */
 export function plannerSchema(data: PlannerData): string {
+  const shownOn = pagesByList(data);
   return byOrder(data.collections).map((c) => {
     const fields = c.fields.map((f) => `${f.name} (${f.type}${f.options.length ? `: ${f.options.join(' | ')}` : ''})`);
-    return `- ${c.name}: ${fields.join(', ')}`;
+    const pages = shownOn.get(c.id);
+    return `- ${c.name}${pages?.length ? ` [shown on the ${pages.join(', ')} page${pages.length > 1 ? 's' : ''}]` : ''}: ${fields.join(', ')}`;
   }).join('\n');
 }
 
@@ -191,6 +217,10 @@ export function actionInstructions(schema: string, today: string): string {
     `Dates are YYYY-MM-DD (today is ${today}). Times are HH:MM in 24 hours. Checkboxes are true or false. Money and numbers are plain numbers. Choice fields use one of the listed choices.`,
     'Never say a change is already done: the planner does it after your answer and shows the result. Say "Adding it now." or similar.',
     'Do not use an action block when the user only asks a question. You cannot delete anything; tell the user to delete it in the planner.',
+    'Put each thing in the list that fits it. When the user names a page (for example "add it to my vision board"), use the list shown on that page, even if its name is different.',
+    'Long-term or yearly targets (for example "12 books a year", "launch a project by March") are goals: add them to the list shown on the Vision Board page.',
+    'Appointments and things at a set time go in Events. Time blocks for the day go in Schedule. To-dos and daily routine steps go in Tasks, with a date (today unless the user says otherwise).',
+    'Only use create_note when the user asks for a note, a list to keep, or longer writing.',
     'The lists in this planner (name: fields):',
     schema,
   ].join('\n');
@@ -232,4 +262,45 @@ function blockHtml(block: MdBlock): string {
 /** Safe HTML for the Notebook. Every piece of text is escaped; only known tags are written. */
 export function markdownToHtml(markdown: string): string {
   return parseMarkdown(markdown).map(blockHtml).join('');
+}
+
+/* ---------------- Repeat a routine on the next day ---------------- */
+
+export interface RepeatPlan {
+  collectionId: string;
+  values: Record<string, CellValue>;
+  label: string;
+  /** Already in that list on that day, so it is not added again. */
+  duplicate: boolean;
+}
+
+const isIsoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/**
+ * Copies of the dated items an answer added, one day later and not done. An item with no date is
+ * treated as belonging to the day of the answer. Never earlier than today, so an old routine lands on today.
+ */
+export function nextDayPlans(data: PlannerData, actions: readonly ActionResult[], answeredOn: string, today: string): RepeatPlan[] {
+  const plans: RepeatPlan[] = [];
+  const seen = new Set<string>();
+  for (const action of actions) {
+    if (!action.ok || action.undone || action.kind !== 'item' || !action.recordId) continue;
+    const record = data.records.find((r) => r.id === action.recordId);
+    const list = record && data.collections.find((c) => c.id === record.collectionId);
+    const dateField = firstField(list, 'date');
+    if (!record || !list || !dateField) continue;
+    const from = isIsoDate(record.values[dateField.id]) ? (record.values[dateField.id] as string) : answeredOn;
+    const next = addDays(from, 1) < today ? today : addDays(from, 1);
+    const titleField = firstField(list, 'text', 'select');
+    const name = titleField ? String(record.values[titleField.id] ?? '').trim() : '';
+    const values: Record<string, CellValue> = { ...record.values, [dateField.id]: next };
+    for (const field of list.fields) if (field.type === 'checkbox') values[field.id] = false;
+    const key = `${list.id}|${next}|${norm(name)}`;
+    const duplicate = seen.has(key) || (Boolean(name) && data.records.some((r) => r.collectionId === list.id && r.values[dateField.id] === next
+      && norm(String(r.values[titleField!.id] ?? '')) === norm(name)));
+    seen.add(key);
+    const day = formatDate(next, { weekday: 'short', day: 'numeric', month: 'short' });
+    plans.push({ collectionId: list.id, values, duplicate, label: `Added ${name ? `"${name}"` : 'an item'} to ${list.name} for ${day}` });
+  }
+  return plans;
 }

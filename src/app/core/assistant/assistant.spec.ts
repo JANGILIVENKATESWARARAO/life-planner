@@ -72,6 +72,10 @@ describe('assistant answers', () => {
     const groq = providerDef('groq');
     expect(errorText(401, '', groq)).toContain('key was not accepted');
     expect(errorText(429, '', groq)).toContain('free limit');
+    expect(errorText(429, '{"error":{"message":"Rate limit reached on tokens per minute (TPM): Limit 8000, Used 6100, Requested 3200."}}', groq, '17'))
+      .toBe('Too much was sent in one minute for the free plan. Your planner data counts too. Wait about a minute, or turn off "Read my planner" to make questions smaller. Try again in about 17 seconds.');
+    expect(errorText(429, '{"error":{"message":"Rate limit reached on requests per day (RPD): Limit 100, Used 100."}}', groq))
+      .toContain("today's free allowance for this model");
     expect(errorText(0, '', groq)).toContain('Could not reach Groq');
     expect(errorText(400, '{"error":{"message":"bad thing"}}', groq)).toContain('bad thing');
   });
