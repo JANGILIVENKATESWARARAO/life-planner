@@ -19,6 +19,7 @@ import { GoogleSettingsComponent } from '../google-settings/google-settings.comp
 import { ReminderSettingsComponent } from '../reminder-settings/reminder-settings.component';
 import { MicrosoftSettingsComponent } from '../microsoft-settings/microsoft-settings.component';
 import { SheetsSettingsComponent } from '../sheets-settings/sheets-settings.component';
+import { YearCleanupComponent } from '../year-cleanup/year-cleanup.component';
 
 type Section = 'profile' | 'lists' | 'pages' | 'sheets' | 'google' | 'microsoft' | 'reminders' | 'assistant' | 'templates';
 const SECTIONS: { value: Section; label: string }[] = [
@@ -30,7 +31,7 @@ const SECTIONS: { value: Section; label: string }[] = [
 /** Settings only. Page design happens on the page itself. */
 @Component({
   selector: 'app-settings-page',
-  imports: [AssistantSettingsComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, ReminderSettingsComponent, SheetsSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent],
+  imports: [AssistantSettingsComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, ReminderSettingsComponent, SheetsSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent, YearCleanupComponent],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
   host: { class: 'block' },

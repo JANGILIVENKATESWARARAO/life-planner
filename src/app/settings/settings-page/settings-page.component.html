@@ -15,6 +15,9 @@
         <ui-segmented label="Theme" [choices]="themes" [value]="store.profile().theme" (valueChange)="setTheme($event)" />
       </div>
     </section>
+    <section class="mt-4 grid content-start min-w-0 rounded-lg bg-surface p-3 shadow-card max-w-[640px]">
+      <app-year-cleanup />
+    </section>
   }
   @case ('lists') {
     <section class="grid gap-4 min-[880px]:grid-cols-[260px_minmax(0,1fr)] min-[880px]:items-start">
