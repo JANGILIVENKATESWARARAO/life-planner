@@ -5,8 +5,6 @@ import { MicrosoftCalendarService } from '../microsoft/microsoft-calendar.servic
 import { PlannerStore } from '../storage/planner-store.service';
 import { PlannerConfigService } from './planner-config.service';
 
-vi.mock('../storage/idb', () => ({ idbGet: vi.fn().mockResolvedValue(undefined), idbSet: vi.fn().mockResolvedValue(undefined), idbDelete: vi.fn().mockResolvedValue(undefined) }));
-
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('PlannerConfigService', () => {
