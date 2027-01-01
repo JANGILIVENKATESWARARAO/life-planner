@@ -100,7 +100,6 @@ export function kaizenCollection(): Collection {
 export function diaryCollection(): Collection {
   return col('c-diary', 'Diary', 'book', 'plum', ['diary', 'journal', 'dear diary'], [
     f('date', 'Date', 'date'), f('title', 'Title', 'text'), f('entry', 'Entry', 'richtext'),
-    f('mood', 'Mood', 'select', ['Great', 'Good', 'Okay', 'Low', 'Hard']),
   ]);
 }
 
@@ -220,7 +219,7 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  const upgraded = ensureReminders(ensureSavingsInstallmentFields(ensureSleepInsight(ensureSleepLog(ensureSavingsHistory(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data)))))))));
+  const upgraded = dropDiaryMood(ensureReminders(ensureSavingsInstallmentFields(ensureSleepInsight(ensureSleepLog(ensureSavingsHistory(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data))))))))));
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),
@@ -234,6 +233,21 @@ export function upgradePlanner(data: PlannerData): PlannerData {
       fields: list.fields.map((field) => field.id === 'mood' && field.type === 'select'
         ? { ...field, options: [...new Set([...DAILY_MOODS, ...field.options])] } : field),
     } : list),
+  };
+}
+
+/** The Diary no longer has a mood. Its old Mood column and values are removed. The Daily log mood stays. */
+function dropDiaryMood(data: PlannerData): PlannerData {
+  const diary = data.collections.find((c) => c.id === 'c-diary');
+  if (!diary?.fields.some((f) => f.id === 'mood')) return data;
+  return {
+    ...data,
+    collections: data.collections.map((c) => (c === diary ? { ...c, fields: c.fields.filter((f) => f.id !== 'mood') } : c)),
+    records: data.records.map((r) => {
+      if (r.collectionId !== diary.id || !('mood' in r.values)) return r;
+      const { mood: _mood, ...values } = r.values;
+      return { ...r, values };
+    }),
   };
 }
 
@@ -497,7 +511,7 @@ function coreSample(c: Collection[], today: string): PlannerRecord[] {
       { title: 'Trip ideas', updated: addDays(today, -2), pinned: false, content: '<h2>Japan in spring</h2><ol><li><p>Kyoto for the cherry blossoms</p></li><li><p>Two days in Nara</p></li><li><p>Book the rail pass early</p></li></ol>' },
     ], today),
     ...rows(diary, [
-      { date: addDays(today, -1), title: 'A calm day', mood: 'Good', entry: '<p>Finished the slides early and went for a long walk. <strong>Small win:</strong> no phone after 10 pm.</p>' },
+      { date: addDays(today, -1), title: 'A calm day', entry: '<p>Finished the slides early and went for a long walk. <strong>Small win:</strong> no phone after 10 pm.</p>' },
     ], today),
     ...rows(focus, [
       { date: addDays(today, -4), time: '09:30', task: 'Write project plan', minutes: 25, technique: 'Pomodoro', result: 'Completed', rating: 4 },
