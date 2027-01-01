@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { GoogleCalendarService } from './google-calendar.service';
 
-vi.mock('../storage/idb', () => ({ idbGet: vi.fn().mockResolvedValue(undefined), idbSet: vi.fn().mockResolvedValue(undefined) }));
-
 /** A fake Google sign-in window: each request signs in the next queued account. */
 const queue: string[] = [];
 function fakeGoogle(): void {
