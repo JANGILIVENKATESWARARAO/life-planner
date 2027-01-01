@@ -14,6 +14,8 @@ describe('AssistantBlockComponent', () => {
     assistant = TestBed.inject(AssistantService);
     await assistant.whenLoaded();
     assistant.clear();
+    // No real network: the model switcher asks for the model list.
+    assistant.fetcher = async () => new Response('{"data":[]}', { status: 200 });
   });
 
   it('asks for a key first', () => {
@@ -31,6 +33,21 @@ describe('AssistantBlockComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('23 / 100 daily requests left');
     expect(fixture.nativeElement.textContent).toContain('last response');
+  });
+
+  it('shows requests used today, what is left, and a model switcher', () => {
+    assistant.updateSettings({ provider: 'groq', keys: { groq: 'gsk_1' }, models: { groq: 'openai/gpt-oss-120b' } });
+    assistant.dailyQuota.set(null);
+    assistant.usage.set({ date: new Date().toLocaleDateString('en-CA'), counts: { 'groq|openai/gpt-oss-120b': 7 } });
+    const fixture = TestBed.createComponent(AssistantBlockComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('7 used today');
+    expect(fixture.nativeElement.textContent).toContain('93 of 100 left');
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
+    expect([...select.options].map((o) => o.value)).toContain('groq|qwen/qwen3.8-27b');
+    select.value = 'groq|qwen/qwen3.8-27b';
+    select.dispatchEvent(new Event('change'));
+    expect(assistant.model()).toBe('qwen/qwen3.8-27b');
   });
 
   it('shows suggestions once a key is set', () => {

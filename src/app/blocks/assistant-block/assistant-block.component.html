@@ -15,30 +15,34 @@
 } @else {
   <section class="grid h-[min(78dvh,860px)] min-h-[420px] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 max-nav:h-[calc(100dvh_-_13rem)]" aria-label="Chat with Groot">
     <header class="flex flex-wrap items-center gap-2 border-b border-line pb-3">
-      <span class="inline-flex min-w-0 items-center gap-2 rounded-full bg-surface-muted px-3 py-1.5 text-sm text-ink-muted">
+      <span class="inline-flex flex-none items-center gap-2 rounded-full bg-surface-muted px-3 py-1.5 text-sm text-ink-muted">
         <span class="size-2 flex-none rounded-full bg-success" [class.animate-blink]="assistant.busy()" aria-hidden="true"></span>
-        <span class="min-w-0 truncate">{{ serviceLabel() }} · {{ assistant.model() }}</span>
+        {{ serviceLabel() }}
       </span>
-      @if (assistant.settings().provider === 'groq' || assistant.canCheckOpenRouterQuota()) {
-        <span class="text-xs text-ink-muted tabular-nums" role="status" aria-live="polite" title="Provider snapshot. Other rate limits may also apply.">
-          @if (assistant.dailyQuota(); as quota) {
-            {{ quota.remaining }} / {{ quota.limit }} {{ quota.source === 'openrouter-free' ? 'free-model requests' : 'daily requests' }} left
-            <span class="text-ink-faint">({{ quota.source === 'groq-response' ? 'last response' : 'last checked' }})</span>
-          } @else if (assistant.quotaBusy()) {
-            Checking daily requests…
-          } @else if (assistant.quotaUnavailable()) {
-            Daily requests remaining unavailable from provider.
-          } @else if (assistant.settings().provider === 'groq') {
-            Send a message to check daily requests, if available.
-          } @else {
-            Check your free-model daily allowance.
+      <ui-select
+        class="w-[min(100%,340px)]"
+        label="Model"
+        [hideLabel]="true"
+        [value]="assistant.currentChoice()"
+        [choices]="assistant.modelChoices()"
+        (valueChange)="assistant.chooseModel($event)"
+      />
+      <span class="text-xs text-ink-muted tabular-nums" role="status" aria-live="polite" [title]="usageTitle()">
+        @if (assistant.dailyQuota(); as quota) {
+          {{ quota.remaining }} / {{ quota.limit }} {{ quota.source === 'openrouter-free' ? 'free-model requests' : 'daily requests' }} left
+          <span class="text-ink-faint">({{ quota.source === 'groq-response' ? 'last response' : 'last checked' }})</span>
+        } @else if (assistant.quotaBusy()) {
+          Checking daily requests…
+        } @else {
+          @let use = assistant.usageToday();
+          {{ use.used }} used today
+          @if (use.left !== null) {
+            · <span class="font-semibold" [class.text-danger]="use.left <= 10" [class.text-ink]="use.left > 10">{{ use.left }} of {{ use.limit }} left</span>
           }
-        </span>
-        @if (assistant.canCheckOpenRouterQuota()) {
-          <button ui-button type="button" size="sm" variant="ghost" [disabled]="assistant.quotaBusy()" (click)="assistant.refreshDailyQuota()">Refresh quota</button>
         }
-      } @else if (assistant.settings().provider === 'gemini') {
-        <span class="text-xs text-ink-muted">Daily requests remaining: check Google AI Studio.</span>
+      </span>
+      @if (assistant.canCheckOpenRouterQuota()) {
+        <button ui-button type="button" size="sm" variant="ghost" [disabled]="assistant.quotaBusy()" (click)="assistant.refreshDailyQuota()">Refresh quota</button>
       }
       <span class="flex-1"></span>
       <ui-toggle label="Read my planner" [checked]="assistant.settings().includePlanner" (checkedChange)="assistant.updateSettings({ includePlanner: $event })" />
@@ -110,6 +114,11 @@
                           </li>
                         }
                       </ul>
+                    }
+                    @if (assistant.canRepeat(message)) {
+                      <div>
+                        <button ui-button size="sm" [disabled]="assistant.busy()" title="Copy these items to the next day, not done" (click)="assistant.repeatNextDay(message.id)"><ui-icon name="redo" [size]="14" /> Repeat next day</button>
+                      </div>
                     }
                   } @else {
                     <span class="flex h-6 items-center gap-1" aria-label="Thinking">

@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SUGGESTED_PROMPTS } from '../../core/assistant/assistant';
 import { ActionResult } from '../../core/assistant/assistant-actions';
@@ -11,6 +11,7 @@ import { AssistantSettingsComponent } from '../../settings/assistant-settings/as
 import { MarkdownViewComponent } from '../../shared/markdown-view/markdown-view.component';
 import { ButtonComponent } from '../../ui/button/button.component';
 import { IconComponent } from '../../ui/icon/icon.component';
+import { SelectComponent } from '../../ui/select/select.component';
 import { TextareaComponent } from '../../ui/textarea/textarea.component';
 import { ToggleComponent } from '../../ui/toggle/toggle.component';
 
@@ -22,7 +23,7 @@ import { VoiceButtonComponent, joinSpoken } from '../../ui/voice-button/voice-bu
 
 @Component({
   selector: 'app-assistant-block',
-  imports: [AssistantSettingsComponent, ButtonComponent, IconComponent, MarkdownViewComponent, RouterLink, TextareaComponent, ToggleComponent, VoiceButtonComponent],
+  imports: [AssistantSettingsComponent, ButtonComponent, IconComponent, MarkdownViewComponent, RouterLink, SelectComponent, TextareaComponent, ToggleComponent, VoiceButtonComponent],
   templateUrl: './assistant-block.component.html',
   styleUrl: './assistant-block.component.scss',
   host: { class: 'block' },
@@ -43,15 +44,35 @@ export class AssistantBlockComponent {
   readonly lastIsError = computed(() => this.assistant.messages().at(-1)?.error === true && !this.assistant.busy());
   readonly serviceLabel = computed(() => this.assistant.provider().label.replace(/ \(.*\)$/, ''));
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  /** The message list the chat was last shown in. A new one means you just opened the page. */
+  private shownIn?: HTMLElement;
+  readonly usageTitle = computed(() => {
+    const limit = this.assistant.usageToday().limit;
+    const counted = 'Counted in this browser. Use on other devices with the same key also counts.';
+    return limit === null
+      ? `${counted} This service does not share its daily allowance with the planner.`
+      : `${counted} The free plan allows ${limit} requests a day for this model, and also limits how much you send per minute.`;
+  });
 
   constructor() {
-    // Keep the newest words in view while an answer streams in, unless you scrolled up to read.
+    // Open on the newest message, and keep it in view while an answer streams in, unless you scrolled up to read.
     effect(() => {
       this.assistant.messages();
       const el = this.scroller()?.nativeElement;
       if (!el) return;
+      const landed = el !== this.shownIn;
+      this.shownIn = el;
       const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-      if (nearBottom || this.assistant.busy()) queueMicrotask(() => el.scrollTo({ top: el.scrollHeight }));
+      if (landed) {
+        // Wait for the messages to be drawn, then once more for late layout (long answers, tables).
+        setTimeout(() => { el.scrollTop = el.scrollHeight; requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }); });
+      } else if (nearBottom || this.assistant.busy()) {
+        queueMicrotask(() => el.scrollTo({ top: el.scrollHeight }));
+      }
+    });
+    // Fill the model switcher with every model your key can use.
+    effect(() => {
+      if (this.assistant.ready()) untracked(() => void this.assistant.ensureModels());
     });
   }
 
