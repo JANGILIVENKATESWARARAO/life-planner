@@ -37,6 +37,8 @@ describe('ChecklistBlockComponent', () => {
     input.dispatchEvent(new Event('input'));
     picker.value = 'Night';
     picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.period()).toBe('Night');
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     fixture.detectChanges();
     const task = store.records('c-tasks').find((row) => row.values['title'] === 'Stretch before bed');
