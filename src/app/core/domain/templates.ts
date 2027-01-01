@@ -7,6 +7,7 @@ import { FOCUS_RESULTS, KAIZEN_AREAS, KAIZEN_STATUS, TECHNIQUES } from './produc
 import { unifyStarterCalendar } from './calendar-view';
 import { ensureSavingsInstallmentFields, savingsCollection, savingsHistoryCollection } from './savings';
 import { SLEEP_ID } from './sleep';
+import { ensureReminders, remindersCollection } from './reminders';
 import { TASK_PERIOD_CHOICES, TASK_PERIOD_ID } from './task-period';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, byOrder, createId,
@@ -68,6 +69,7 @@ export function coreCollections(): Collection[] {
     diaryCollection(),
     focusCollection(),
     kaizenCollection(),
+    remindersCollection(),
   ];
 }
 
@@ -218,7 +220,7 @@ export function ensureCorePages(data: PlannerData): PlannerData {
 
 /** Every change needed to open a planner saved by an older version. Safe to run more than once. */
 export function upgradePlanner(data: PlannerData): PlannerData {
-  const upgraded = ensureSavingsInstallmentFields(ensureSleepInsight(ensureSleepLog(ensureSavingsHistory(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data))))))));
+  const upgraded = ensureReminders(ensureSavingsInstallmentFields(ensureSleepInsight(ensureSleepLog(ensureSavingsHistory(ensureSavings(renameYearNote(ensureCorePages(unifyStarterCalendar(data)))))))));
   return {
     ...upgraded,
     blocks: splitLegacyInsights(upgraded.blocks),

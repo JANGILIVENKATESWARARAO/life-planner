@@ -17,12 +17,13 @@ import { PageDialogComponent } from './shell/page-dialog/page-dialog.component';
 import { QuickAddComponent } from './shell/quick-add/quick-add.component';
 import { SideNavComponent } from './shell/side-nav/side-nav.component';
 import { ToastComponent } from './shell/toast/toast.component';
+import { ReminderAlarmComponent } from './shared/reminder-alarm/reminder-alarm.component';
 import { WelcomeComponent } from './welcome/welcome.component';
 
 /** Loads the planner, then shows the welcome screen or the app. Ctrl+K opens quick add, Ctrl+Z undoes. */
 @Component({
   selector: 'app-root',
-  imports: [ButtonComponent, DialogComponent, EmbedKeeperComponent, PageDialogComponent, QuickAddComponent, RecordDialogComponent, RouterOutlet, SheetsSettingsComponent, SideNavComponent, ToastComponent, WelcomeComponent],
+  imports: [ButtonComponent, DialogComponent, EmbedKeeperComponent, PageDialogComponent, QuickAddComponent, RecordDialogComponent, ReminderAlarmComponent, RouterOutlet, SheetsSettingsComponent, SideNavComponent, ToastComponent, WelcomeComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
   host: { class: 'block', '(document:keydown)': 'onKey($event)' },

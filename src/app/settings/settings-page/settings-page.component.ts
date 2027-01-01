@@ -16,20 +16,21 @@ import { PageDialogComponent } from '../../shell/page-dialog/page-dialog.compone
 import { AssistantSettingsComponent } from '../assistant-settings/assistant-settings.component';
 import { CollectionEditorComponent } from '../collection-editor/collection-editor.component';
 import { GoogleSettingsComponent } from '../google-settings/google-settings.component';
+import { ReminderSettingsComponent } from '../reminder-settings/reminder-settings.component';
 import { MicrosoftSettingsComponent } from '../microsoft-settings/microsoft-settings.component';
 import { SheetsSettingsComponent } from '../sheets-settings/sheets-settings.component';
 
-type Section = 'profile' | 'lists' | 'pages' | 'sheets' | 'google' | 'microsoft' | 'assistant' | 'templates';
+type Section = 'profile' | 'lists' | 'pages' | 'sheets' | 'google' | 'microsoft' | 'reminders' | 'assistant' | 'templates';
 const SECTIONS: { value: Section; label: string }[] = [
   { value: 'profile', label: 'You' }, { value: 'lists', label: 'Lists' }, { value: 'pages', label: 'Pages' },
   { value: 'sheets', label: 'Google Sheets' }, { value: 'google', label: 'Google Calendar' }, { value: 'microsoft', label: 'Microsoft Calendar' },
-  { value: 'assistant', label: 'Groot' }, { value: 'templates', label: 'Templates' },
+  { value: 'reminders', label: 'Reminders' }, { value: 'assistant', label: 'Groot' }, { value: 'templates', label: 'Templates' },
 ];
 
 /** Settings only. Page design happens on the page itself. */
 @Component({
   selector: 'app-settings-page',
-  imports: [AssistantSettingsComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, SheetsSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent],
+  imports: [AssistantSettingsComponent, ButtonComponent, CdkDrag, CdkDragHandle, CdkDropList, CollectionEditorComponent, PageDialogComponent, GoogleSettingsComponent, MicrosoftSettingsComponent, ReminderSettingsComponent, SheetsSettingsComponent, IconComponent, InputComponent, SegmentedComponent, SelectComponent],
   templateUrl: './settings-page.component.html',
   styleUrl: './settings-page.component.scss',
   host: { class: 'block' },
@@ -45,7 +46,7 @@ export class SettingsPageComponent {
   readonly picked = signal<Section | null>(null);
   readonly current = computed<Section>(() => this.picked() ?? (this.sections().some((s) => s.value === this.section()) ? (this.section() as Section) : 'profile'));
   readonly sections = computed(() => this.store.session() === 'guest'
-    ? SECTIONS.filter((entry) => ['profile', 'lists', 'pages', 'templates'].includes(entry.value)) : SECTIONS);
+    ? SECTIONS.filter((entry) => ['profile', 'lists', 'pages', 'reminders', 'templates'].includes(entry.value)) : SECTIONS);
   readonly currencies = CURRENCIES;
   readonly themes = [{ value: 'system', label: 'Follow device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }];
   readonly templates = TEMPLATES;

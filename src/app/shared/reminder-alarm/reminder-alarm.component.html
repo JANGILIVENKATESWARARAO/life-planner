@@ -1,0 +1,30 @@
+@if (current(); as reminder) {
+  <ui-dialog heading="Reminder" [width]="440" (closed)="dismiss()">
+    <div class="grid gap-4" role="alert" aria-live="assertive">
+      <div class="flex items-start gap-3">
+        <span class="grid size-11 flex-none place-items-center rounded-full bg-rose/20 text-rose animate-breathe" aria-hidden="true"><ui-icon name="bell" [size]="22" /></span>
+        <div class="grid min-w-0 gap-1">
+          <p class="text-xl font-semibold tracking-[-0.01em] wrap-anywhere">{{ reminders.title(reminder) }}</p>
+          <p class="text-sm tabular-nums text-ink-muted">{{ when() }}@if (more()) { · {{ more() }} more waiting }</p>
+        </div>
+      </div>
+      @if (reminders.target(reminder); as target) {
+        <button ui-button variant="ghost" size="sm" class="justify-self-start" (click)="open()"><ui-icon name="link" [size]="14" /> Open the {{ target.name.toLowerCase() }} item</button>
+      }
+      <div class="grid gap-2">
+        <span class="text-sm font-medium text-ink-muted">Remind me again in</span>
+        <div class="flex flex-wrap gap-1.5">
+          @for (minutes of snoozeChoices; track minutes) {
+            <button ui-button size="sm" (click)="snooze(minutes)">{{ label(minutes) }}</button>
+          }
+        </div>
+        <form class="flex items-end gap-2" (submit)="snoozeCustom($event)">
+          <ui-input class="min-w-0 flex-1" label="Custom minutes" type="number" inputmode="numeric" placeholder="e.g. 45" [value]="custom()" (valueChange)="custom.set($event); customError.set('')" />
+          <button ui-button type="submit" [disabled]="!custom()">Snooze</button>
+        </form>
+        @if (customError()) { <p class="text-sm text-danger" role="alert">{{ customError() }}</p> }
+      </div>
+      <button ui-button variant="primary" (click)="done()"><ui-icon name="check" [size]="16" /> Done</button>
+    </div>
+  </ui-dialog>
+}

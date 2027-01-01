@@ -62,8 +62,12 @@
           @if (fields().pinned) {
             <button ui-button variant="ghost" size="icon" [attr.aria-label]="note.pinned ? 'Unpin note' : 'Pin note to the top'" [attr.title]="note.pinned ? 'Unpin' : 'Pin to the top'" [attr.aria-pressed]="note.pinned" (click)="togglePin()"><ui-icon [class.text-amber]="note.pinned" name="star" [size]="16" /></button>
           }
+          <button ui-button variant="ghost" size="icon" [attr.aria-label]="remindOpen() ? 'Hide reminders' : 'Remind me about this note'" title="Remind me" [attr.aria-pressed]="remindOpen()" (click)="remindOpen.set(!remindOpen())"><ui-icon name="bell" [size]="16" /></button>
           <button ui-button variant="ghost" size="icon" aria-label="Delete note" title="Delete note" (click)="remove()"><ui-icon name="trash" [size]="16" /></button>
         </div>
+        @if (remindOpen()) {
+          <app-reminder-editor class="rounded-md bg-surface-muted/60 p-3" [collectionId]="note.record.collectionId" [recordId]="note.record.id" [title]="note.title || 'Note'" />
+        }
         @if (fields().title) {
           <ui-input size="title" label="Note title" [hideLabel]="true" placeholder="Untitled note" [value]="note.title" (committed)="rename($event)" />
         }

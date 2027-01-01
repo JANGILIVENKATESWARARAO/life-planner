@@ -1,0 +1,20 @@
+<span class="flex items-center gap-1.5 text-sm font-medium text-ink-muted"><ui-icon name="bell" [size]="14" /> Remind me</span>
+@if (list().length) {
+  <ul class="grid gap-1">
+    @for (reminder of list(); track reminder.id) {
+      <li class="flex items-center justify-between gap-2 rounded-sm bg-surface-muted px-3 py-1.5 text-sm">
+        <span class="tabular-nums">{{ label(reminder.values['date'], reminder.values['time']) }}</span>
+        <button ui-button variant="ghost" size="icon" [attr.aria-label]="'Remove reminder for ' + label(reminder.values['date'], reminder.values['time'])" (click)="reminders.remove(reminder.id)"><ui-icon name="close" [size]="14" /></button>
+      </li>
+    }
+  </ul>
+}
+<div class="flex flex-wrap items-end gap-2">
+  <ui-input class="min-w-36 flex-1" label="Reminder date" type="date" [value]="date()" (committed)="setDate($event)" />
+  <ui-input class="min-w-28 flex-1" label="Reminder time" type="time" [value]="time()" (committed)="setTime($event)" />
+  <button ui-button (click)="add()"><ui-icon name="bell" [size]="14" /> Add reminder</button>
+</div>
+@if (message()) { <p class="text-xs text-ink-muted" role="status">{{ message() }}</p> }
+@if (reminders.permission() === 'denied') {
+  <p class="text-xs text-danger">Notifications are blocked for this site. Allow them in your browser's site settings to get alerts outside the planner.</p>
+}

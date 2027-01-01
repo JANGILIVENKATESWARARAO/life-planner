@@ -11,6 +11,7 @@ import { IconComponent } from '../../ui/icon/icon.component';
 import { InputComponent } from '../../ui/input/input.component';
 import { RichTextComponent } from '../../ui/rich-text/rich-text.component';
 import { NotebookFocusService } from './notebook-focus.service';
+import { ReminderEditorComponent } from '../../shared/reminder-editor/reminder-editor.component';
 
 /** Excel keeps at most 32,767 characters in one cell. We warn a little before that. */
 export const EXCEL_CELL_LIMIT = 32767;
@@ -25,7 +26,7 @@ export interface NoteItem { record: PlannerRecord; title: string; preview: strin
  */
 @Component({
   selector: 'app-notebook-block',
-  imports: [ButtonComponent, EmptyStateComponent, IconComponent, InputComponent, RichTextComponent],
+  imports: [ButtonComponent, EmptyStateComponent, IconComponent, InputComponent, ReminderEditorComponent, RichTextComponent],
   templateUrl: './notebook-block.component.html',
   styleUrl: './notebook-block.component.scss',
   host: { class: 'block' },
@@ -49,6 +50,7 @@ export class NotebookBlockComponent implements OnDestroy {
 
   readonly search = signal('');
   readonly selectedId = signal('');
+  readonly remindOpen = signal(false);
   /** Phones: the editor is open instead of the list. */
   readonly editorOpen = signal(false);
   readonly creating = signal(false);
