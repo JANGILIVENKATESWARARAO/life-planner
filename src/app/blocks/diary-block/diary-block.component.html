@@ -16,12 +16,7 @@
         @for (entry of days(); track entry.record.id; let i = $index) {
           <li class="animate-rise" [style.animation-delay.ms]="i < 10 ? i * 30 : 0">
             <button type="button" class="grid w-full gap-0.5 rounded-md px-3 py-2.5 text-left transition-[background-color,box-shadow,scale] duration-150 hover:bg-surface-muted active:scale-[0.98] aria-[current=true]:bg-surface-muted aria-[current=true]:shadow-card" [attr.aria-current]="entry.date === day()" (click)="go(entry.date)">
-              <span class="flex min-w-0 items-center gap-1.5">
-                <span class="min-w-0 flex-1 truncate font-semibold">{{ entry.title || short(entry.date) }}</span>
-                @if (entry.mood) {
-                  <span class="flex-none rounded-full bg-plum/15 px-2 py-0.5 text-2xs text-plum">{{ entry.mood }}</span>
-                }
-              </span>
+              <span class="min-w-0 truncate font-semibold">{{ entry.title || short(entry.date) }}</span>
               <span class="text-2xs text-ink-faint tabular-nums">{{ long(entry.date) }}</span>
               <span class="line-clamp-2 text-sm text-ink-muted">{{ entry.preview || 'No words yet' }}</span>
             </button>
@@ -44,11 +39,6 @@
         <ui-input class="w-[11rem]" type="date" label="Go to a day" [hideLabel]="true" [value]="day()" (committed)="go($event)" />
       </div>
 
-      @if (dailyMood()) {
-        <ui-mood-picker label="How was the day?" [value]="selectedMood()" (valueChange)="setMood($event)" />
-      } @else {
-        <p class="text-sm text-ink-muted">Add a mood field to your Daily log to use the shared mood.</p>
-      }
       @if (fields().title) {
         <ui-input size="title" label="Title for this day" [hideLabel]="true" placeholder="A title for the day (optional)" [value]="current()?.title ?? ''" (committed)="setTitle($event)" />
       }
