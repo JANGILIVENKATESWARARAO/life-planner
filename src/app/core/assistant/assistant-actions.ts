@@ -221,6 +221,7 @@ export function actionInstructions(schema: string, today: string): string {
     'Long-term or yearly targets (for example "12 books a year", "launch a project by March") are goals: add them to the list shown on the Vision Board page.',
     'Appointments and things at a set time go in Events. Time blocks for the day go in Schedule. To-dos and daily routine steps go in Tasks, with a date (today unless the user says otherwise).',
     'Only use create_note when the user asks for a note, a list to keep, or longer writing.',
+    'When the user asks to be reminded or wants an alarm, add it to the Reminders list with a Date and Time (the planner rings it). Keep the item itself in its own list too when there is one.',
     'The lists in this planner (name: fields):',
     schema,
   ].join('\n');
