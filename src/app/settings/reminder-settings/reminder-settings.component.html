@@ -1,0 +1,39 @@
+<div class="grid gap-2">
+  <h2 class="text-lg font-semibold">Notifications</h2>
+  <p class="text-base text-ink-muted" role="status">{{ status() }}</p>
+  <div class="flex flex-wrap gap-2">
+    @if (reminders.permission() === 'default') {
+      <button ui-button variant="primary" (click)="reminders.askPermission()"><ui-icon name="bell" [size]="16" /> Turn on notifications</button>
+    }
+    <button ui-button (click)="reminders.test()"><ui-icon name="play" [size]="16" /> Test the alarm</button>
+  </div>
+  <p class="text-xs text-ink-faint">Reminders ring while the planner is open in a browser tab, even in the background. Keep the tab open to get them. A reminder that was due while the planner was closed rings when you open it again.</p>
+</div>
+
+<form class="grid gap-2" (submit)="add($event)">
+  <h2 class="text-lg font-semibold">New reminder</h2>
+  <ui-input label="Remind me to" placeholder="Drink water" [value]="title()" (valueChange)="title.set($event); message.set('')" />
+  <div class="flex flex-wrap items-end gap-2">
+    <ui-input class="min-w-36 flex-1" label="Date" type="date" [value]="date()" (committed)="date.set($event)" />
+    <ui-input class="min-w-28 flex-1" label="Time" type="time" [value]="time()" (committed)="time.set($event)" />
+    <button ui-button type="submit" variant="primary">Add reminder</button>
+  </div>
+  @if (message()) { <p class="text-sm text-ink-muted" role="status">{{ message() }}</p> }
+</form>
+
+<div class="grid gap-2">
+  <h2 class="text-lg font-semibold">Coming up</h2>
+  @if (reminders.upcoming().length) {
+    <ul class="grid gap-1">
+      @for (reminder of reminders.upcoming(); track reminder.id) {
+        <li class="flex items-center gap-3 rounded-sm bg-surface-muted px-3 py-2">
+          <span class="min-w-0 flex-1 wrap-anywhere">{{ reminders.title(reminder) }}</span>
+          <span class="flex-none text-sm tabular-nums text-ink-muted">{{ label(reminder.values['date'], reminder.values['time']) }}</span>
+          <button ui-button variant="ghost" size="icon" [attr.aria-label]="'Delete reminder ' + reminders.title(reminder)" (click)="reminders.remove(reminder.id)"><ui-icon name="trash" [size]="14" /></button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="text-base text-ink-muted">No reminders coming up.</p>
+  }
+</div>
