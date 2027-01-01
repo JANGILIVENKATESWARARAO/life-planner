@@ -3,6 +3,10 @@ import { DATE_RANGES, todayIso } from '../../core/domain/dates';
 import { Block, PlannerRecord, firstField, pick, titleField } from '../../core/domain/model';
 import { pageOf, queryRecords } from '../../core/domain/query';
 import { recordMeta, recordMoney, recordTitle } from '../../core/domain/record-text';
+import { taskPeriodChoices, taskPeriodField } from '../../core/domain/task-period';
+import { ButtonComponent } from '../../ui/button/button.component';
+import { InputComponent } from '../../ui/input/input.component';
+import { SelectComponent } from '../../ui/select/select.component';
 import { MoneyMask } from '../../shared/money-mask.service';
 import { SecretComponent } from '../../ui/secret/secret.component';
 import { PlannerStore } from '../../core/storage/planner-store.service';
@@ -15,7 +19,7 @@ import { PagerComponent } from '../../ui/pager/pager.component';
 /** Tick things off. A finished item checks itself and fades, then slides down the list. */
 @Component({
   selector: 'app-checklist-block',
-  imports: [EmptyStateComponent, IconComponent, PagerComponent, SecretComponent],
+  imports: [ButtonComponent, EmptyStateComponent, IconComponent, InputComponent, PagerComponent, SecretComponent, SelectComponent],
   templateUrl: './checklist-block.component.html',
   styleUrl: './checklist-block.component.scss',
   host: { class: 'block' },
@@ -29,6 +33,10 @@ export class ChecklistBlockComponent {
   readonly today = todayIso();
 
   readonly collection = computed(() => this.store.collection(this.block().collectionId));
+  readonly taskPeriod = computed(() => taskPeriodField(this.collection()));
+  readonly periodChoices = computed(() => taskPeriodChoices(this.taskPeriod()));
+  readonly newTitle = signal('');
+  readonly period = signal('');
   readonly doneField = computed(() => firstField(this.collection(), 'checkbox'));
   readonly range = computed(() => pick(this.block().settings['range'], DATE_RANGES, 'all'));
   readonly items = computed(() => {
@@ -82,14 +90,18 @@ export class ChecklistBlockComponent {
   add(event: Event): void {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
-    const box = form.elements.namedItem('title') as HTMLInputElement;
-    const text = box.value.trim();
+    const box = form.elements.namedItem('title') as HTMLInputElement | null;
+    const text = (box?.value ?? this.newTitle()).trim();
     const collection = this.collection();
     const title = titleField(collection);
     if (!text || !collection || !title) return;
     const date = firstField(collection, 'date');
     const preset = date && ['today', 'upcoming', 'thisWeek', 'thisMonth'].includes(this.range()) ? { [date.id]: this.today } : {};
-    this.store.addRecord(collection.id, { ...preset, [title.id]: text });
-    box.value = '';
+    const period = this.taskPeriod();
+    const when = period?.options.includes(this.period()) ? { [period.id]: this.period() } : {};
+    if (!this.store.addRecord(collection.id, { ...preset, ...when, [title.id]: text })) return;
+    if (box) box.value = '';
+    this.newTitle.set('');
+    this.period.set('');
   }
 }

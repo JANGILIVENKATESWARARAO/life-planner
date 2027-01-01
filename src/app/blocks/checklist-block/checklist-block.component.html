@@ -31,10 +31,18 @@
   }
   <ui-pager [page]="slice().page" [pages]="slice().pages" [from]="slice().from" [to]="slice().to" [total]="slice().total" [pageSize]="pageSize()" (pageChange)="page.set($event)" [sizes]="[5, 8, 12, 20]" (pageSizeChange)="setPageSize($event)" />
   @if (showAdd()) {
-    <form class="mt-2 flex items-center gap-2.5 rounded-sm px-2 text-ink-faint focus-within:bg-surface-muted focus-within:text-ink" (submit)="add($event)">
-      <ui-icon name="plus" [size]="16" />
-      <input name="title" class="min-h-[38px] min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-faint" [attr.aria-label]="'Add to ' + collection()!.name" [placeholder]="'Add to ' + collection()!.name.toLowerCase()" autocomplete="off" />
-    </form>
+    @if (taskPeriod()) {
+      <form class="mt-2 flex flex-wrap items-end gap-2" (submit)="add($event)">
+        <ui-input class="min-w-36 flex-1" label="Add to Tasks" [hideLabel]="true" placeholder="Add to tasks" [value]="newTitle()" (valueChange)="newTitle.set($event)" />
+        <ui-select class="min-w-32" label="Time of day" [hideLabel]="true" [value]="period()" [choices]="periodChoices()" (valueChange)="period.set($event)" />
+        <button ui-button type="submit" [disabled]="!newTitle().trim()">Add</button>
+      </form>
+    } @else {
+      <form class="mt-2 flex items-center gap-2.5 rounded-sm px-2 text-ink-faint focus-within:bg-surface-muted focus-within:text-ink" (submit)="add($event)">
+        <ui-icon name="plus" [size]="16" />
+        <input name="title" class="min-h-[38px] min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-faint" [attr.aria-label]="'Add to ' + collection()!.name" [placeholder]="'Add to ' + collection()!.name.toLowerCase()" autocomplete="off" />
+      </form>
+    }
   }
 } @else {
   <ui-empty-state message="Pick a list for this block in its settings." />
