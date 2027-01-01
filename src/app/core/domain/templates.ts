@@ -305,9 +305,11 @@ function moneyBundle(sample: boolean, today: string): Bundle {
       const key = addMonths(month, -back);
       const scale = [1, 0.9, 1.15, 1][back];
       list.forEach(([d, title, category, amount], i) => {
-        if (back === 0 && d > day) return;
+        // Early in a month nothing is due yet, so the first purchase lands today: "this month" is never empty.
+        if (back === 0 && d > day && i > 0) return;
         if (back > 0 && (i + back) % 4 === 0) return;
-        expenseRows.push({ title, category, date: `${key}-${pad(Math.min(d + back, 28))}`, amount: Math.round((amount * scale) / 10) * 10 });
+        const date = back === 0 ? `${key}-${pad(Math.min(d, day))}` : `${key}-${pad(Math.min(d + back, 28))}`;
+        expenseRows.push({ title, category, date, amount: Math.round((amount * scale) / 10) * 10 });
       });
     }
     records.push(...rows(expenses, expenseRows, today));
