@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { CellValue, Field, blankValues } from '../../core/domain/model';
+import { CellValue, Field, blankValues, firstField } from '../../core/domain/model';
 import { readValue, richTextToPlain } from '../../core/domain/fields';
 import { recordTitle } from '../../core/domain/record-text';
 import { newRecordError } from '../../core/domain/record-validation';
@@ -12,11 +12,13 @@ import { InputComponent } from '../../ui/input/input.component';
 import { SelectComponent } from '../../ui/select/select.component';
 import { ToggleComponent } from '../../ui/toggle/toggle.component';
 import { RecordDialogService } from './record-dialog.service';
+import { ReminderEditorComponent } from '../reminder-editor/reminder-editor.component';
+import { REMINDERS_ID } from '../../core/domain/reminders';
 
 /** Edits every field of one record. Built from the collection's fields, so it fits any list. */
 @Component({
   selector: 'app-record-dialog',
-  imports: [ButtonComponent, DialogComponent, InputComponent, SelectComponent, ToggleComponent],
+  imports: [ButtonComponent, DialogComponent, InputComponent, ReminderEditorComponent, SelectComponent, ToggleComponent],
   templateUrl: './record-dialog.component.html',
   styleUrl: './record-dialog.component.scss',
   host: { class: 'contents' },
@@ -36,6 +38,10 @@ export class RecordDialogComponent {
   /** Values being edited. Saved on "Save" for new records, right away for existing ones. */
   readonly draft = signal<Record<string, CellValue>>({});
   readonly saveError = signal('');
+  /** Saved items can have reminders; a reminder itself cannot. */
+  readonly canRemind = computed(() => !!this.record() && this.collection()?.id !== REMINDERS_ID);
+  readonly itemDate = computed(() => { const f = firstField(this.collection(), 'date'); return f ? String(this.draft()[f.id] ?? '') : ''; });
+  readonly itemTime = computed(() => { const f = firstField(this.collection(), 'time'); return f ? String(this.draft()[f.id] ?? '') : ''; });
   readonly heading = computed(() => {
     const record = this.record();
     const collection = this.collection();
