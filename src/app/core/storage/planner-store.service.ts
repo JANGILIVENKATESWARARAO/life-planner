@@ -159,6 +159,13 @@ export class PlannerStore {
     this.commit((d) => ({ ...d, records: d.records.filter((r) => r.id !== id) }), quiet ? undefined : 'Deleted 1 item.', !quiet);
   }
 
+  /** Removes many rows in one step, so one Undo brings them all back. */
+  removeRecords(ids: readonly string[], message: string): void {
+    if (!ids.length) return;
+    const gone = new Set(ids);
+    this.commit((d) => ({ ...d, records: d.records.filter((r) => !gone.has(r.id)) }), message, true);
+  }
+
   /** Adds a record when none exists for the date, otherwise updates it. Used by daily counters. */
   upsertForDate(collectionId: string, dateFieldId: string, date: string, values: Record<string, CellValue>): void {
     const existing = this.records(collectionId).find((r) => r.values[dateFieldId] === date);
