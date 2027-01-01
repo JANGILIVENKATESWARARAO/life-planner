@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groqDailyQuota, isOpenRouterFreeModel, openRouterDailyQuota } from './assistant-quota';
+import { countUse, groqDailyQuota, isOpenRouterFreeModel, knownDailyLimit, openRouterDailyQuota, readUsage, usageKey, usageView, usedToday } from './assistant-quota';
 
 describe('provider daily request quotas', () => {
   it('reads Groq daily request headers, including zero remaining', () => {
@@ -21,5 +21,22 @@ describe('provider daily request quotas', () => {
     expect(isOpenRouterFreeModel('openrouter/free')).toBe(true);
     expect(isOpenRouterFreeModel('vendor/model:free')).toBe(true);
     expect(isOpenRouterFreeModel('vendor/model')).toBe(false);
+  });
+
+  it('counts requests per model for today only, and knows the published free allowance', () => {
+    const key = usageKey('groq', 'openai/gpt-oss-120b');
+    let usage = countUse(null, key, '2027-01-01');
+    usage = countUse(usage, key, '2027-01-01');
+    usage = countUse(usage, usageKey('groq', 'openai/gpt-oss-20b'), '2027-01-01');
+    expect(usedToday(usage, key, '2027-01-01')).toBe(2);
+    expect(usedToday(usage, key, '2027-01-02')).toBe(0);
+    expect(countUse(usage, key, '2027-01-02')).toEqual({ date: '2027-01-02', counts: { [key]: 1 } });
+    expect(knownDailyLimit('groq', 'qwen/qwen3.8-27b')).toBe(100);
+    expect(knownDailyLimit('gemini', 'gemini-3.8-flash')).toBeNull();
+    expect(usageView(2, 100)).toEqual({ used: 2, limit: 100, left: 98 });
+    expect(usageView(130, 100).left).toBe(0);
+    expect(usageView(5, null)).toEqual({ used: 5, limit: null, left: null });
+    expect(readUsage({ date: '2027-01-01', counts: { [key]: 3, bad: -1 } })).toEqual({ date: '2027-01-01', counts: { [key]: 3 } });
+    expect(readUsage('nonsense')).toBeNull();
   });
 });
