@@ -1,6 +1,7 @@
 import { formatDate, formatTime } from './dates';
 import { formatCell } from './fields';
 import { Collection, PlannerRecord, firstField, titleField } from './model';
+import { taskPeriodField } from './task-period';
 
 /** The name of a record, for lists and cards. */
 export function recordTitle(record: PlannerRecord, collection: Collection | undefined): string {
@@ -20,6 +21,8 @@ export function recordMeta(record: PlannerRecord, collection: Collection | undef
   const money = firstField(collection, 'money');
   const minutes = collection.fields.find((f) => f.type === 'number' && /min/i.test(f.name));
   if (showDate && date && record.values[date.id]) parts.push(formatDate(String(record.values[date.id]), { weekday: 'short', month: 'short', day: 'numeric' }));
+  const period = taskPeriodField(collection);
+  if (period && record.values[period.id]) parts.push(String(record.values[period.id]));
   if (time && record.values[time.id]) parts.push(formatTime(String(record.values[time.id])));
   if (includeMoney && money && Number(record.values[money.id])) parts.push(formatCell(record.values[money.id], money, currency));
   if (minutes && Number(record.values[minutes.id])) parts.push(`${record.values[minutes.id]} min`);

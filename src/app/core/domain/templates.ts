@@ -7,6 +7,7 @@ import { FOCUS_RESULTS, KAIZEN_AREAS, KAIZEN_STATUS, TECHNIQUES } from './produc
 import { unifyStarterCalendar } from './calendar-view';
 import { ensureSavingsInstallmentFields, savingsCollection, savingsHistoryCollection } from './savings';
 import { SLEEP_ID } from './sleep';
+import { TASK_PERIOD_CHOICES, TASK_PERIOD_ID } from './task-period';
 import {
   Block, BlockType, BlockWidth, CellValue, Collection, Field, FieldType, Page, PlannerData, PlannerRecord, Profile, Tone, blankValues, byOrder, createId,
 } from './model';
@@ -37,13 +38,15 @@ function rows(collection: Collection, list: Record<string, CellValue>[], today: 
   }));
 }
 
+const taskPeriod = (): Field => f(TASK_PERIOD_ID, 'Time of day', 'select', [...TASK_PERIOD_CHOICES]);
+
 /* ---------------- Core collections (Today, Calendar, Vision Board) ---------------- */
 
 export function coreCollections(): Collection[] {
   return [
     col('c-tasks', 'Tasks', 'check', 'amber', ['task', 'todo', 'remind', 'call', '*'], [
       f('title', 'Task', 'text'), f('date', 'Date', 'date'), f('time', 'Time', 'time'),
-      f('category', 'Category', 'select', ['Personal', 'Work', 'Home', 'Health']), f('done', 'Done', 'checkbox'),
+      f('category', 'Category', 'select', ['Personal', 'Work', 'Home', 'Health']), f('done', 'Done', 'checkbox'), taskPeriod(),
     ]),
     col('c-schedule', 'Schedule', 'clock', 'sage', ['plan', 'block', 'schedule'], [
       f('title', 'Block', 'text'), f('date', 'Date', 'date'), f('time', 'Time', 'time'), f('done', 'Done', 'checkbox'),
@@ -222,7 +225,8 @@ export function upgradePlanner(data: PlannerData): PlannerData {
     pages: upgraded.pages.map((page) => page.id === 'p-hydra' && page.title === 'Hydra' ? { ...page, title: 'Hydraa' }
       // The assistant is called Groot. A page you renamed yourself keeps your name.
       : page.id === 'p-assistant' && page.title === 'Assistant' ? { ...page, title: 'Groot' } : page),
-    collections: upgraded.collections.map((list) => list.id === 'c-daily' ? {
+    collections: upgraded.collections.map((list) => list.id === 'c-tasks' && !list.fields.some((field) => field.id === TASK_PERIOD_ID)
+      ? { ...list, fields: [...list.fields, taskPeriod()] } : list.id === 'c-daily' ? {
       ...list,
       // Keep existing choices and values for old entries and imports.
       fields: list.fields.map((field) => field.id === 'mood' && field.type === 'select'
