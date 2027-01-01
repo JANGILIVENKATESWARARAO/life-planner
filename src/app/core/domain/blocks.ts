@@ -176,7 +176,7 @@ export const BLOCK_DEFS: Record<BlockType, BlockDef> = {
     icon: 'bot', needsCollection: false, defaultWidth: 12, settings: [], defaults: () => ({}),
   },
   diary: {
-    type: 'diary', label: 'Diary', description: 'One page a day, with mood and "on this day" from past years.',
+    type: 'diary', label: 'Diary', description: 'One page a day, with "on this day" from past years.',
     icon: 'book', needsCollection: true, defaultWidth: 12, settings: [], defaults: () => ({}),
   },
   sleep: {
