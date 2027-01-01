@@ -1,6 +1,7 @@
 import { Component, ElementRef, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { todayIso } from '../../core/domain/dates';
 import { parseQuickAdd } from '../../core/domain/quick-add';
+import { taskPeriodChoices, taskPeriodField } from '../../core/domain/task-period';
 import { newRecordError } from '../../core/domain/record-validation';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { ButtonComponent } from '../../ui/button/button.component';
@@ -40,6 +41,9 @@ export class QuickAddComponent {
     const pool = forced ? [{ ...forced, quickWords: [...forced.quickWords, '*'] }] : this.collections();
     return parseQuickAdd(this.text(), pool, todayIso(), this.store.currency());
   });
+  readonly periodField = computed(() => taskPeriodField(this.parsed()?.collection));
+  readonly periodChoices = computed(() => taskPeriodChoices(this.periodField()));
+  readonly period = signal('');
   readonly saveError = computed(() => {
     const result = this.parsed();
     return result ? newRecordError(result.collection, result.values) : '';
@@ -74,7 +78,12 @@ export class QuickAddComponent {
       // A night in the sleep log: fill in the row for that wake-up date, keeping the other time.
       const filled = Object.fromEntries(Object.entries(result.values).filter(([key, value]) => key !== result.mergeOn && value !== '' && value !== 0));
       this.store.upsertForDate(result.collection.id, result.mergeOn, String(result.values[result.mergeOn]), filled);
-    } else if (!this.store.addRecord(result.collection.id, result.values)) return;
+    } else {
+      const field = this.periodField();
+      const when = field?.options.includes(this.period()) ? { [field.id]: this.period() } : {};
+      if (!this.store.addRecord(result.collection.id, { ...result.values, ...when })) return;
+    }
+    this.period.set('');
     this.saved.update((list) => [`${result.collection.name}: ${this.text().trim()}`, ...list].slice(0, 4));
     this.text.set('');
     const box = this.box()?.nativeElement;

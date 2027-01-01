@@ -1,3 +1,4 @@
+import { taskPeriodField } from './task-period';
 import { addDays, pad, parseIso } from './dates';
 import { formatCell } from './fields';
 import { CellValue, Collection, Field, blankValues, byOrder, firstField, titleField } from './model';
@@ -148,7 +149,9 @@ export function parseQuickAdd(text: string, collections: readonly Collection[], 
   const numberField = collection.fields.find((f) => f.type === 'number' && f !== minutesField);
   const ratingField = firstField(collection, 'rating');
   const checkField = firstField(collection, 'checkbox');
-  const selects = collection.fields.filter((f) => f.type === 'select');
+  // The picker owns this field, so titles like “Morning walk” keep every word.
+  const period = taskPeriodField(collection);
+  const selects = collection.fields.filter((f) => f.type === 'select' && f !== period);
 
   // Pass 1 reads dates, times and durations. Pass 2 reads amounts, ratings and choices,
   // so "ran 5k 1.5 hours" takes 90 minutes and keeps "5k" in the title.
