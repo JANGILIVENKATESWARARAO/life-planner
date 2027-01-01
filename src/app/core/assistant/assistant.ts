@@ -232,7 +232,7 @@ function bodyMessage(body: string): string {
 }
 
 /** Plain words for what went wrong, and what to do next. */
-export function errorText(status: number, body: string, provider: ProviderDef): string {
+export function errorText(status: number, body: string, provider: ProviderDef, retryAfter = ''): string {
   const detail = bodyMessage(body);
   if (status === 0) {
     return provider.id === 'custom'
@@ -241,9 +241,22 @@ export function errorText(status: number, body: string, provider: ProviderDef): 
   }
   if (status === 401 || status === 403) return 'The key was not accepted. Check it in Settings, Groot.';
   if (status === 404 || (status === 400 && /model/i.test(detail))) return 'This model was not found. Pick another one with "Load models" in Settings, Groot.';
-  if (status === 429) return 'You reached the free limit for now. Wait a minute, or pick another model or provider.';
+  if (status === 429) return limitText(detail, retryAfter);
   if (status >= 500) return 'The AI service is busy right now. Try again in a moment.';
   return detail ? `The request was not accepted: ${detail}` : `The request was not accepted (error ${status}).`;
+}
+
+/** Which free limit was hit, in plain words: a per-minute limit passes quickly, a daily one does not. */
+function limitText(detail: string, retryAfter: string): string {
+  const seconds = /^\d+$/.test(retryAfter.trim()) ? Number(retryAfter.trim()) : NaN;
+  const wait = Number.isFinite(seconds) && seconds > 0 ? ` Try again in about ${seconds < 90 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`}.` : '';
+  if (/per day|\b(RPD|TPD)\b/i.test(detail)) {
+    return `You used today's free allowance for this model. Pick another model at the top of the chat, or try again tomorrow.${wait}`;
+  }
+  if (/per minute|\b(RPM|TPM)\b/i.test(detail)) {
+    return `Too much was sent in one minute for the free plan. Your planner data counts too. Wait about a minute, or turn off "Read my planner" to make questions smaller.${wait}`;
+  }
+  return `You reached the free limit for now. Wait a minute, or pick another model or provider.${wait}`;
 }
 
 export function systemPrompt(name: string, today: string, context: string, actions = ''): string {

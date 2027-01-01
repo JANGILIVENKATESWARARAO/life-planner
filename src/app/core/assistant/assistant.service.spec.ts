@@ -107,6 +107,43 @@ describe('AssistantService', () => {
     expect(service.messages().at(-1)!.actions?.[0].undone).toBe(true);
   });
 
+  it('counts each answered request for the model, and switches models from the chat', async () => {
+    service.updateSettings({ models: { groq: 'openai/gpt-oss-20b' } });
+    const before = service.usageToday().used;
+    service.fetcher = async () => streamOf('data: {"choices":[{"delta":{"content":"Hello"}}]}\n');
+    await service.send('Hi');
+    expect(service.usageToday()).toEqual({ used: before + 1, limit: 100, left: 99 - before });
+    service.fetcher = async () => new Response('{"error":{"message":"Rate limit reached on tokens per minute (TPM)"}}', { status: 429 });
+    await service.send('Again');
+    expect(service.usageToday().used).toBe(before + 1);
+    expect(service.messages().at(-1)!.text).toContain('Too much was sent in one minute');
+    expect(service.modelChoices().map((c) => c.value)).toContain('groq|qwen/qwen3.8-27b');
+    service.chooseModel('groq|qwen/qwen3.8-27b');
+    expect(service.model()).toBe('qwen/qwen3.8-27b');
+    expect(service.currentChoice()).toBe('groq|qwen/qwen3.8-27b');
+  });
+
+  it('repeats the tasks an answer added on the next day, with Undo', async () => {
+    const store = TestBed.inject(PlannerStore);
+    service.fetcher = async () => streamOf(
+      'data: {"choices":[{"delta":{"content":"Adding them now.\\n```planner-action\\n"}}]}\n',
+      'data: {"choices":[{"delta":{"content":"[{\\"type\\":\\"add_item\\",\\"list\\":\\"Tasks\\",\\"values\\":{\\"Task\\":\\"Routine walk\\",\\"Date\\":\\"2031-05-06\\"}}]\\n```"}}]}\n',
+    );
+    await service.send('Add my routine');
+    const reply = service.messages().at(-1)!;
+    expect(service.canRepeat(reply)).toBe(true);
+    const before = store.records('c-tasks').length;
+    service.repeatNextDay(reply.id);
+    const copy = service.messages().at(-1)!;
+    expect(copy.text).toBe('Repeated 1 item for the next day.');
+    expect(store.records('c-tasks').length).toBe(before + 1);
+    expect(store.records('c-tasks').find((r) => r.id === copy.actions![0].recordId)!.values['date']).toBe('2031-05-07');
+    service.repeatNextDay(reply.id);
+    expect(service.messages().at(-1)!.text).toContain('Nothing was added');
+    service.undoAction(copy.id, 0);
+    expect(store.records('c-tasks').length).toBe(before);
+  });
+
   it('lists pending tasks exactly when reading is on', async () => {
     let body = '';
     service.updateSettings({ includePlanner: true });

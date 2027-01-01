@@ -1,18 +1,26 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { todayIso } from '../domain/dates';
+import { toIsoDate, todayIso } from '../domain/dates';
 import { createId } from '../domain/model';
 import { idbGet, idbSet } from '../storage/idb';
 import { PlannerStore } from '../storage/planner-store.service';
 import {
-  AssistantSettings, ChatMessage, DEFAULT_ASSISTANT_SETTINGS, ProviderId, SseParser, buildChatRequest, buildModelsRequest,
+  AssistantSettings, ChatMessage, DEFAULT_ASSISTANT_SETTINGS, PROVIDERS, ProviderId, SseParser, buildChatRequest, buildModelsRequest,
   deltaText, errorText, isReady, modelFor, parseModels, plannerContext, providerDef, readSettings, streamError, systemPrompt,
 } from './assistant';
-import { ActionResult, actionInstructions, parseActions, plannerSchema, resolveAction, visibleWhileStreaming } from './assistant-actions';
-import { DailyQuota, groqDailyQuota, isOpenRouterFreeModel, openRouterDailyQuota } from './assistant-quota';
+import { ActionResult, actionInstructions, nextDayPlans, parseActions, plannerSchema, resolveAction, visibleWhileStreaming } from './assistant-actions';
+import {
+  DailyQuota, FREE_CHAT_MODELS, UsageDay, UsageView, countUse, groqDailyQuota, isOpenRouterFreeModel, knownDailyLimit,
+  openRouterDailyQuota, readUsage, usageKey, usageView, usedToday,
+} from './assistant-quota';
 
 const SETTINGS_KEY = 'assistant-settings';
 const CHAT_KEY = 'assistant-chat';
 const CHAT_LIMIT = 100;
+const USAGE_KEY = 'assistant-usage';
+
+/** One entry in the model switcher: a model of the current service, or another service you already set up. */
+export interface ModelChoice { value: string; label: string; }
+const choiceValue = (provider: ProviderId, model: string) => `${provider}|${model}`;
 
 class AssistantError extends Error {}
 
@@ -38,6 +46,23 @@ export class AssistantService {
   readonly quotaBusy = signal(false);
   readonly canCheckOpenRouterQuota = computed(() => this.ready() && this.settings().provider === 'openrouter' && isOpenRouterFreeModel(this.model()));
   private quotaGeneration = 0;
+  /** Requests sent from this browser today. The provider may count more (other devices share the allowance). */
+  readonly usage = signal<UsageDay | null>(null);
+  /** Model names loaded from each service, for the switcher above the chat. */
+  readonly modelLists = signal<Partial<Record<ProviderId, string[]>>>({});
+  private readonly modelsAsked = new Set<string>();
+  readonly modelChoices = computed<ModelChoice[]>(() => {
+    const s = this.settings();
+    const current = this.model();
+    const loaded = this.modelLists()[s.provider] ?? [];
+    const usable = s.provider === 'openrouter' ? loaded.filter(isOpenRouterFreeModel) : loaded;
+    const names = [...new Set([current, ...(FREE_CHAT_MODELS[s.provider] ?? []), ...usable])].filter(Boolean);
+    const own = names.map((model) => ({ value: choiceValue(s.provider, model), label: this.modelLabel(s.provider, model) }));
+    const others = PROVIDERS.filter((p) => p.id !== s.provider && isReady({ ...s, provider: p.id }))
+      .map((p) => ({ value: choiceValue(p.id, modelFor({ ...s, provider: p.id })), label: `Switch to ${p.label.replace(/ \(.*\)$/, '')} · ${modelFor({ ...s, provider: p.id })}` }));
+    return [...own, ...others];
+  });
+  readonly currentChoice = computed(() => choiceValue(this.settings().provider, this.model()));
 
   /** Swappable in tests. */
   fetcher: (url: string, init: RequestInit) => Promise<Response> = (url, init) => fetch(url, init);
@@ -54,8 +79,9 @@ export class AssistantService {
 
   private async load(): Promise<void> {
     try {
-      const [settings, chat] = await Promise.all([idbGet<unknown>(SETTINGS_KEY), idbGet<ChatMessage[]>(CHAT_KEY)]);
+      const [settings, chat, usage] = await Promise.all([idbGet<unknown>(SETTINGS_KEY), idbGet<ChatMessage[]>(CHAT_KEY), idbGet<unknown>(USAGE_KEY)]);
       this.settings.set(readSettings(settings));
+      this.usage.set(readUsage(usage));
       if (Array.isArray(chat)) this.messages.set(chat.filter((m) => m && typeof m.text === 'string'));
     } catch (error) {
       console.error('Could not read the assistant settings', error);
@@ -119,6 +145,50 @@ export class AssistantService {
   setModel(model: string): void {
     const s = this.settings();
     this.updateSettings({ models: { ...s.models, [s.provider]: model.trim() } });
+  }
+
+  /** Picks a model (or another service you set up) from the switcher above the chat. */
+  chooseModel(value: string): void {
+    const at = value.indexOf('|');
+    const provider = value.slice(0, at) as ProviderId;
+    const model = value.slice(at + 1).trim();
+    if (at < 0 || !PROVIDERS.some((p) => p.id === provider) || !model || this.busy()) return;
+    const s = this.settings();
+    if (provider === s.provider && model === this.model()) return;
+    this.updateSettings({ provider, models: { ...s.models, [provider]: model } });
+    void this.ensureModels();
+  }
+
+  /** Loads the model list of the current service once, quietly. The switcher still works without it. */
+  async ensureModels(): Promise<void> {
+    const s = this.settings();
+    const key = `${s.provider}|${s.keys[s.provider] ?? ''}|${s.baseUrl}`;
+    if (!this.ready() || this.modelsAsked.has(key)) return;
+    this.modelsAsked.add(key);
+    try {
+      const list = await this.loadModels();
+      this.modelLists.update((all) => ({ ...all, [s.provider]: list }));
+    } catch {
+      this.modelsAsked.delete(key);
+    }
+  }
+
+  private modelLabel(provider: ProviderId, model: string): string {
+    const limit = knownDailyLimit(provider, model);
+    return limit === null ? model : `${model} · ${limit} free a day`;
+  }
+
+  /** Requests used today from this browser for the current model, and how many are left when the allowance is known. */
+  usageToday(): UsageView {
+    const s = this.settings();
+    const model = this.model();
+    return usageView(usedToday(this.usage(), usageKey(s.provider, model), todayIso()), knownDailyLimit(s.provider, model));
+  }
+
+  private countRequest(settings: AssistantSettings): void {
+    const next = countUse(this.usage(), usageKey(settings.provider, modelFor(settings)), todayIso());
+    this.usage.set(next);
+    void idbSet(USAGE_KEY, next).catch(() => undefined);
   }
 
   async send(text: string): Promise<void> {
@@ -197,7 +267,10 @@ export class AssistantService {
         this.dailyQuota.set(quota);
         this.quotaUnavailable.set(!quota);
       }
-      if (!response.ok || !response.body) throw new AssistantError(errorText(response.status, await response.text().catch(() => ''), def));
+      if (!response.ok || !response.body) {
+        throw new AssistantError(errorText(response.status, await response.text().catch(() => ''), def, response.headers.get('retry-after') ?? ''));
+      }
+      this.countRequest(settings);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       const parser = new SseParser();
@@ -261,6 +334,47 @@ export class AssistantService {
     const actions = message.actions!.map((a, i) => (i === index ? { ...a, undone: true } : a));
     this.patch(messageId, { actions });
     void idbSet(CHAT_KEY, this.messages().slice(-CHAT_LIMIT)).catch(() => undefined);
+  }
+
+  /** True when an answer added dated items that can be copied to the next day. */
+  canRepeat(message: ChatMessage): boolean {
+    const data = this.store.data();
+    return Boolean(data && message.role === 'assistant' && message.actions?.length && nextDayPlans(data, message.actions, this.dayOf(message), todayIso()).length);
+  }
+
+  /**
+   * Copies the items an answer added (a routine, for example) to the next day, not done.
+   * Items already there are skipped. The copies show as a new answer with Open and Undo.
+   */
+  repeatNextDay(messageId: string): void {
+    const data = this.store.data();
+    const message = this.messages().find((m) => m.id === messageId);
+    if (!data || !message?.actions?.length || this.busy()) return;
+    const plans = nextDayPlans(data, message.actions, this.dayOf(message), todayIso());
+    if (!plans.length) return;
+    const results: ActionResult[] = [];
+    let skipped = 0;
+    for (const plan of plans) {
+      if (plan.duplicate) { skipped++; continue; }
+      const recordId = this.store.addRecord(plan.collectionId, plan.values);
+      results.push(recordId
+        ? { ok: true, kind: 'item', label: plan.label, collectionId: plan.collectionId, recordId }
+        : { ok: false, kind: 'item', label: 'The planner could not save a copy.', collectionId: '', recordId: '' });
+    }
+    const added = results.filter((r) => r.ok).length;
+    const text = added
+      ? `Repeated ${added} ${added === 1 ? 'item' : 'items'} for the next day.${skipped ? ` Skipped ${skipped} already there.` : ''}`
+      : 'Everything is already on the next day. Nothing was added.';
+    const reply: ChatMessage = { ...this.message('assistant', text), ...(results.length ? { actions: results } : {}) };
+    this.messages.update((list) => [...list, reply]);
+    void idbSet(CHAT_KEY, this.messages().slice(-CHAT_LIMIT)).catch(() => undefined);
+  }
+
+  /** The local day an answer was given on. */
+  private dayOf(message: ChatMessage): string {
+    const at = new Date(message.at);
+    if (Number.isNaN(at.getTime())) return todayIso();
+    return toIsoDate(at);
   }
 
   /** True while the item an action made or changed still exists. */
