@@ -21,6 +21,9 @@
   }
   <div class="mt-4 grid gap-3">
     <ui-select label="Save to" [value]="forced()" [choices]="listChoices()" (valueChange)="forced.set($event)" />
+    @if (periodField()) {
+      <ui-select label="Time of day" [value]="period()" [choices]="periodChoices()" (valueChange)="period.set($event)" />
+    }
     @if (!text()) {
       <div class="flex flex-wrap items-center gap-1.5">
         <span class="mr-1 text-sm text-ink-faint">Try</span>

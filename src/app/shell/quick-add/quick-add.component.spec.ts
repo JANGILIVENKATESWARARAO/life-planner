@@ -50,4 +50,20 @@ describe('QuickAddComponent', () => {
     expect(nights.length).toBe(1);
     expect(nights[0].values).toMatchObject({ sleep: '23:40', wake: '07:10' });
   });
+
+  it('saves a time of day on tasks without adding it to other lists', () => {
+    const fixture = TestBed.createComponent(QuickAddComponent);
+    const component = fixture.componentInstance;
+    component.forced.set('c-tasks');
+    component.text.set('task Morning stretch');
+    component.period.set('Morning');
+    component.save(new Event('submit'));
+    expect(store.records('c-tasks')[0].values).toMatchObject({ title: 'Morning stretch', timeOfDay: 'Morning' });
+    expect(component.period()).toBe('');
+    component.forced.set('');
+    component.text.set('spent 450 food');
+    expect(component.periodField()).toBeUndefined();
+    component.save(new Event('submit'));
+    expect(store.records('c-expenses')[0].values['timeOfDay']).toBeUndefined();
+  });
 });
