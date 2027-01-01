@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { BLOCK_TYPES } from '../../core/domain/model';
 import { PlannerStore } from '../../core/storage/planner-store.service';
 import { BlockHostComponent } from './block-host.component';
 
@@ -21,6 +22,7 @@ describe('BlockHostComponent', () => {
         types.add(block.type);
       }
     }
-    expect(types.size).toBe(11);
+    // Every kind of block appears somewhere in a new planner, so each one is rendered here.
+    expect([...types].sort()).toEqual([...BLOCK_TYPES].sort());
   });
 });
